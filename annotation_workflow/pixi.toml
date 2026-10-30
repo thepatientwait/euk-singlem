@@ -13,6 +13,7 @@ python = "3.12.*"
 snakemake = ">=9.0"
 snakemake-executor-plugin-cluster-generic = "*"
 polars = ">=1.39.3,<2"
+numpy = "*"
 pyyaml = "*"
 curl = "*"
 

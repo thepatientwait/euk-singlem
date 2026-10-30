@@ -65,11 +65,13 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 | `tests/` | source groups, unresolved genomes, assign_taxonomy, monotone RED, label masking, copy selection, alignment, diagnostics, accuracy, publish, subset, narrative |
 | `quick_dist.py`, `test_trimmed_alignment.faa`, `*_example.*` | Misc/example inputs |
 
-## annotation_workflow/ (new, skeleton)
+## annotation_workflow/ (branch `annotation`)
 
-`snakefile` (rules `fetch_orthodb_file`/`link_orthodb_file`, `orthodb_subset`, `orthodb_fasta`, `orthodb_diamond_index`), `config/config.yaml` (OrthoDB version/URLs/files; unverified),
-`scripts/fetch_file.py` (resumable atomic download), `orthodb_tables.py`, `download_summary.py`, `tests/`.
-Not yet: gene calling, pilot, marker-set analysis.
+See `annotation_workflow/README.md`. `snakefile` (rules `fetch_orthodb_file`/`link_orthodb_file`, `fetch_orthodb_sequence_head` /
+`head_orthodb_sequences` for the test subset, `orthodb_subset`, `orthodb_fasta`, `orthodb_diamond_index`), `config/config.yaml`
+(OrthoDB v13 files with MD5s; `test_subset`), `scripts/fetch_file.py` (resumable atomic download, `--max-bytes` ranged head),
+`scripts/orthodb_tables.py` (`subset`, `join-fasta`, streaming zlib reader that tolerates truncated gzip), `scripts/download_summary.py`,
+`tests/`. Not yet: gene calling, pilot, marker-set analysis.
 
 ## benchmarking_workflow/
 

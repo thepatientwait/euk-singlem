@@ -53,6 +53,12 @@ class TestFetch(unittest.TestCase):
         ff.download(self.url, self.out, md5=hashlib.md5(self.src.read_bytes()).hexdigest(), sleep=lambda s: None)
         self.assertEqual(self.out.read_bytes(), self.src.read_bytes())
 
+    def test_max_bytes_fetches_only_the_head_and_skips_the_checksum(self):
+        # a ranged request is how the test subset reads the head of a 35 GB file; the md5 of the whole file cannot match
+        ff.download(self.url, self.out, md5="0" * 32, max_bytes=40, sleep=lambda s: None)
+        self.assertEqual(self.out.read_bytes(), self.src.read_bytes()[:40])
+        self.assertFalse(self.out.with_name("dst.txt.partial").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

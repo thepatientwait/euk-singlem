@@ -14,9 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def collect(config):
     raw = Path(config["paths"]["orthodb_raw"])
+    test = str(config.get("test_subset", False)).strip().lower() not in ("false", "0", "no", "n", "")
     rows = []
     for key, entry in config["orthodb"]["files"].items():
-        path = raw / entry["name"]
+        # the test subset only fetches the head of the sequence file, into its own folder
+        path = raw / "test_subset" / entry["name"] if test and entry.get("kind") == "fasta" else raw / entry["name"]
         partial = path.with_name(path.name + ".partial")
         if path.exists() and path.stat().st_size >= int(config.get("min_download_bytes", 1)):
             rows.append((key, entry["name"], "present", path.stat().st_size))
@@ -38,6 +40,8 @@ def summarise(config=None, out=sys.stdout):
     report.write_text("key\tfile\tstatus\tbytes\n" + "".join("\t".join(map(str, r)) + "\n" for r in rows))
     bar = "=" * 70
     print(bar + "\nORTHODB DOWNLOAD SUMMARY\n" + bar, file=out)
+    if str(config.get("test_subset", False)).strip().lower() not in ("false", "0", "no", "n", ""):
+        print("TEST SUBSET: only the head of the sequence file is used", file=out)
     local = config["orthodb"].get("local_dir")
     if local:
         print(f"Using local copy: {local}", file=out)

@@ -23,7 +23,7 @@ submit via `snakemake_mqsub`, the user starts big runs.
 | TSA transcriptomes | Code written on branch `transcripts`: discovery (377 novel projects, ~7 GB), download, manifest, BUSCO transcriptome mode, aggregation, CDS extraction, intron-survey exclusion. Coolia BUSCO trial OK. Nothing downloaded into `outputs/genomes/tsa/` yet; BUSCO on TSA not run |
 | Derep | galah on marker CDS implemented (`extract_marker_cds`, `dereplicate_genomes`); validated on 1,303 genomes. Not run on the full set (needs phase-2 BUSCO) |
 | tree_workflow | RED monotone fix, MIXED majority naming, peer copy selection, label masking all done; tested on `family5` only. Full tree not run |
-| annotation_workflow | OrthoDB download rules written; file names/columns unverified (403 from sandbox) |
+| annotation_workflow | OrthoDB **v13** download/subset/join/DIAMOND index implemented and verified on real data (`annotation` branch); `test_subset` flag; gene calling, pilot and marker analysis not started |
 | benchmarking_workflow | Early stage; needs `final.smpkg`; `plan.md` uncommitted in nested repo |
 
 ## Decisions in force
@@ -54,7 +54,8 @@ submit via `snakemake_mqsub`, the user starts big runs.
 - BUSCO transcriptome mode has no `Gene Start/End/Strand` columns (Sequence = `contig:start-end`, strand only in FASTA headers); `scripts/busco_table.py` normalises both modes.
 - Running a BUSCO job from the tool shell with `nohup &` dies when the tool call times out; use `setsid nohup ... < /dev/null &`.
 - The tree reads `metapackage_workflow/outputs/singlem/input` (only `complete`/`partial` taxonomy); unresolved genomes reach it through the external route instead (dry run: 263 extra `run_external_busco` jobs). Use `--rerun-triggers input mtime` for dry runs: with `mtime` alone new jobs do not cascade to their consumers.
-- NCBI needs an explicit CA bundle (`/etc/pki/tls/certs/ca-bundle.crt`) in the sandbox. OrthoDB returns 403 there.
+- NCBI needs an explicit CA bundle (`/etc/pki/tls/certs/ca-bundle.crt`) in the sandbox. OrthoDB: `data.orthodb.org/<v>/download` answers 403, but `.../download/odb_data_dump/` works (also from the sandbox, ~7 MB/s).
+- BUSCO `eukaryota_odb12` OG ids are OrthoDB v12; the annotation workflow uses v13 (user's choice), so BUSCO genes must be mapped to OGs by sequence (DIAMOND), not by id.
 - The sandbox cannot see `/work/microbiome/users/n9985158/` (the user's conda envs).
 - Sandbox `/tmp/pbs.*/opencode` is the writable scratch space; its job id changes per session.
 - Old Sep-29 `merged_input` had copy numbers up to 23; stale outputs in `output*` are a common source of confusing results.

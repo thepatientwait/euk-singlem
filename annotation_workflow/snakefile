@@ -20,7 +20,20 @@ INDEX       = PATHS["orthodb_index"]
 BASE_MEM_MB = int(config["resources"]["base_mem_mb"])
 ATTEMPTS    = int(config["resources"]["total_attempts"])
 
-SEQ_KEY = next((k for k, v in FILES.items() if v.get("kind") == "sequences"), None)
+# the sequence file (kind "fasta") is joined with the OG -> gene table (key "og_genes") into `>gene|og` records
+SEQ_KEY = next((k for k, v in FILES.items() if v.get("kind") == "fasta"), None)
+GENES_KEY = "og_genes"
+
+def _flag(name, default=False):
+    """Boolean config value; `--config name=false` arrives as the string "false"."""
+    return str(config.get(name, default)).strip().lower() not in ("false", "0", "no", "n", "")
+
+# Test subset: the real pipeline on the head of the sequence file only (see config.yaml). Own folders for what differs.
+TEST = _flag("test_subset", False)
+HEAD_BYTES = int(float(config.get("test_subset_fasta_head_mb", 300)) * 1024 * 1024)
+SEQ_NAME = FILES[SEQ_KEY]["name"] if SEQ_KEY else None
+SEQ_RAW = f"{RAW}/test_subset/{SEQ_NAME}" if TEST else (f"{RAW}/{SEQ_NAME}" if SEQ_KEY else None)
+INDEX_DIR = f"{INDEX}/test_subset" if TEST else INDEX
 FILE_NAME = {key: entry["name"] for key, entry in FILES.items()}
 NAME_TO_KEY = {name: key for key, name in FILE_NAME.items()}
 
@@ -65,8 +78,8 @@ onerror:
 
 rule all:
     input:
-        f"{INDEX}/orthodb_{LEVEL}.dmnd",
-        [f"{EUK}/{FILE_NAME[k]}" for k, v in FILES.items() if v.get("kind") != "sequences"],
+        f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd",
+        [f"{EUK}/{FILE_NAME[k]}" for k, v in FILES.items() if v.get("kind") != "fasta"],
 
 
 # --- getting the raw files ------------------------------------------------------------------------------------
@@ -85,6 +98,21 @@ if LOCAL_DIR:
         shell:
             "exec > {log} 2>&1; test -s {params.source} || {{ echo 'missing or empty: {params.source}'; exit 1; }}; "
             "ln -sf {params.source} {output}"
+
+    if TEST and SEQ_KEY:
+        rule head_orthodb_sequences:
+            """Test subset: the first bytes of the hand-downloaded sequence file (a truncated gzip stream)."""
+            output:
+                SEQ_RAW
+            params:
+                source = str(Path(LOCAL_DIR) / SEQ_NAME),
+                nbytes = HEAD_BYTES
+            localrule: True
+            log:
+                log_path("head_orthodb_sequences")
+            shell:
+                "exec > {log} 2>&1; test -s {params.source} || {{ echo 'missing or empty: {params.source}'; exit 1; }}; "
+                "head -c {params.nbytes} {params.source} > {output}"
 else:
     rule fetch_orthodb_file:
         """Download one OrthoDB file (resumable, atomic, retried; see scripts/fetch_file.py)."""
@@ -109,6 +137,29 @@ else:
             "exec > {log} 2>&1; "
             "{PYTHON} {params.script} {params.url} {output} --min-bytes {params.min_bytes} "
             "$([ -n '{params.md5}' ] && echo --md5 {params.md5})"
+
+
+if not LOCAL_DIR and TEST and SEQ_KEY:
+    rule fetch_orthodb_sequence_head:
+        """Test subset: only the first bytes of the (35 GB) sequence file, by a ranged request."""
+        output:
+            SEQ_RAW
+        params:
+            url = f"{ORTHODB['base_url'].rstrip('/')}/{SEQ_NAME}",
+            nbytes = HEAD_BYTES,
+            min_bytes = int(config.get("min_download_bytes", 1)),
+            script = str(SCRIPTS_DIR / "fetch_file.py")
+        threads: 1
+        retries: ATTEMPTS - 1
+        resources:
+            orthodb_conn = 1,
+            mem_mb = 1000,
+            runtime = "2h"
+        log:
+            log_path("fetch_orthodb_sequence_head")
+        shell:
+            "exec > {log} 2>&1; "
+            "{PYTHON} {params.script} {params.url} {output} --min-bytes {params.min_bytes} --max-bytes {params.nbytes}"
 
 
 # --- eukaryote subset -------------------------------------------------------------------------------------------
@@ -144,41 +195,40 @@ rule orthodb_subset:
 # --- DIAMOND database of the OG sequences -----------------------------------------------------------------------
 if SEQ_KEY:
     rule orthodb_fasta:
-        """OG sequence table -> FASTA with `>gene|og` headers, restricted to the chosen level."""
+        """Sequence file + OG -> gene table -> FASTA with `>gene|og` headers for the OGs of the chosen level."""
         input:
-            f"{RAW}/{FILES[SEQ_KEY]['name']}"
+            og_genes = f"{EUK}/{FILE_NAME[GENES_KEY]}",
+            sequences = SEQ_RAW
         output:
-            temp(f"{INDEX}/orthodb_{LEVEL}.faa")
+            temp(f"{INDEX_DIR}/orthodb_{LEVEL}.faa")
         params:
             script = str(SCRIPTS_DIR / "orthodb_tables.py"),
-            og = int(FILES[SEQ_KEY].get("og_column", 0)),
-            gene = int(FILES[SEQ_KEY].get("gene_column", 1)),
-            seq = int(FILES[SEQ_KEY].get("seq_column", 2)),
-            level = LEVEL
+            level = LEVEL,
+            truncated = "--allow-truncated" if TEST else ""
         retries: ATTEMPTS - 1
         resources:
-            mem_mb = 2000,
-            runtime = "6h"
+            mem_mb = 24000,
+            runtime = "24h"
         log:
             log_path("orthodb_fasta")
         shell:
-            "exec > {log} 2>&1; {PYTHON} {params.script} fasta {input} {output} "
-            "--og-column {params.og} --gene-column {params.gene} --seq-column {params.seq} --level-taxid {params.level}"
+            "exec > {log} 2>&1; {PYTHON} {params.script} join-fasta {input.og_genes} {input.sequences} {output} "
+            "--level-taxid {params.level} {params.truncated}"
 
     rule orthodb_diamond_index:
         """DIAMOND database of the OG sequences (hits are named gene|og)."""
         input:
-            f"{INDEX}/orthodb_{LEVEL}.faa"
+            f"{INDEX_DIR}/orthodb_{LEVEL}.faa"
         output:
-            f"{INDEX}/orthodb_{LEVEL}.dmnd"
+            f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd"
         threads: 8
         retries: ATTEMPTS - 1
         resources:
             mem_mb = 32000,
-            runtime = "6h"
+            runtime = "24h"
         log:
             log_path("orthodb_diamond_index")
         conda:
             env("diamond")
         shell:
-            "exec > {log} 2>&1; diamond makedb --in {input} --db {INDEX}/orthodb_{LEVEL} --threads {threads}"
+            "exec > {log} 2>&1; diamond makedb --in {input} --db {INDEX_DIR}/orthodb_{LEVEL} --threads {threads}"

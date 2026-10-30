@@ -2,43 +2,66 @@
 # of our own. BUSCO stays in metapackage_workflow; this workflow only adds the OG-based route.
 
 orthodb:
-  version: "v12"
+  version: "v13"
+  release: "odb13v0"
   # Level whose OGs are used (2759 = Eukaryota; OG ids look like 12345at2759, as in BUSCO).
   level_taxid: 2759
   # Use a copy you downloaded yourself: a directory that holds the files named below. When set, nothing is
-  # downloaded and the files are linked in. Leave empty to download (needs the cluster to reach OrthoDB).
+  # downloaded and the files are linked in. Leave empty to download.
   local_dir: ""
-  base_url: "https://data.orthodb.org/v12/download"
+  # The data dump directory (listing with sizes and MD5s: <base_url>/). data.orthodb.org/<version>/download itself
+  # answers 403; the files live in odb_data_dump/. Reachable from the sandbox and (to be checked) the cluster.
+  base_url: "https://data.orthodb.org/v13/download/odb_data_dump"
   # Max simultaneous downloads (resource orthodb_conn; pass --resources orthodb_conn=<n>, the default below
   # applies when running through the profile).
   max_connections: 2
-  # Files to fetch. NOT VERIFIED: the sandbox that wrote this could not reach data.orthodb.org (HTTP 403), so
-  # file names and column numbers follow OrthoDB's documentation from memory. Check them against the download
-  # page and fix them here before the first run; `column` is the 0-based column of the OG id.
+  # The dump's tables have no header lines. `column` is the 0-based column of the OG id (null: copy whole).
+  # Columns, from the dump's README.txt:
+  #   species:        tax id, organism id, name, assembly, n genes, n OGs, mapping type
+  #   levels:         level tax id, name, n genes, n OGs, n species
+  #   level2species:  top-most level tax id, organism id, hops, intermediate levels
+  #   OGs:            OG id, level tax id, OG name
+  #   OG2genes:       OG id, gene id
+  #   og_aa_fasta:    FASTA, header ">gene id<TAB>organism id"; no OG id (OG2genes supplies it)
+  # Sizes (v13): species 0.8 MB, levels 16 kB, level2species 0.2 MB, OGs 172 MB, OG2genes 4.6 GB, og_aa_fasta 35.4 GB.
   files:
-    og_sequences:
-      name: "odb12v1_all_og_fasta.tab.gz"
-      md5: ""            # optional
-      column: 0
-      kind: sequences    # a tab table of OG id, gene id, sequence (turned into the DIAMOND database)
-      og_column: 0
-      gene_column: 1
-      seq_column: 2
-    og_genes:
-      name: "odb12v1_OG2genes.tab.gz"
-      md5: ""
-      column: 0
+    species:
+      name: "odb13v0_species.tab.gz"
+      md5: "3ff52b9ca398d5749c248c617be353a6"
+      column: null
+      kind: table
+    levels:
+      name: "odb13v0_levels.tab.gz"
+      md5: "ac4b09d17eb004448fcb143795f94b85"
+      column: null
+      kind: table
+    level2species:
+      name: "odb13v0_level2species.tab.gz"
+      md5: "252399ef8a288daf9a7714bc0342b2f6"
+      column: null
       kind: table
     ogs:
-      name: "odb12v1_OGs.tab.gz"
-      md5: ""
+      name: "odb13v0_OGs.tab.gz"
+      md5: "6776f23fa1521ab0c7511c0dd355a21f"
       column: 0
       kind: table
-    species:
-      name: "odb12v1_species.tab.gz"
-      md5: ""
-      column: null       # copied whole (small)
+    og_genes:
+      name: "odb13v0_OG2genes.tab.gz"
+      md5: "2ac5620628353b74a2a27a6fe5dc0ae1"
+      column: 0
       kind: table
+    og_sequences:
+      name: "odb13v0_og_aa_fasta.gz"
+      md5: "97e40ae18b2bc74ea8a506cd70dd2e4c"
+      kind: fasta        # joined with `og_genes` into `>gene|og` records, then indexed with DIAMOND
+
+# Quick check of the new features: `test_subset: true` here, or `--config test_subset=true`. It is the real pipeline on a
+# small input: the small tables and OG2genes (4.6 GB) are used whole, but only the first `test_subset_fasta_head_mb` MB of
+# the sequence file are fetched (a ranged download; its head holds ~1,200 organisms, ~1,100 of them eukaryotes, in
+# lexicographic id order). The joined FASTA and the DIAMOND index then hold only those organisms' genes. Outputs go to
+# `.../test_subset/`, so a later full run is not affected. The truncated file has no md5 check.
+test_subset: false
+test_subset_fasta_head_mb: 300
 
 # A file smaller than this is an error page, not data
 min_download_bytes: 1000
