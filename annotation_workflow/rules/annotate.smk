@@ -4,6 +4,7 @@
 # The BUSCO set is produced by metapackage_workflow / tree_workflow (run_busco); here it is only read, for the comparison.
 
 import csv
+import os
 
 ANN = PATHS["annotation"] + ("/test_subset" if TEST else "")
 MARKERS = config["markers"]
@@ -26,6 +27,31 @@ def genome_rows():
 
 def place_targets(wildcards):
     return [f"{ANN}/orthodb/{r['group']}/{acc}/run_orthodb/full_table.tsv" for acc, r in sorted(genome_rows().items())]
+
+
+def placement_mem_mb(path, attempt=1):
+    """Memory for miniprot on a genome file: 3 GB + 150 MB per Mb of sequence (measured peak: 3.0 GB at 9 Mb and 5.0 GB at 33 Mb, i.e.
+    about 2.2 GB + 85 MB per Mb; the rule is deliberately generous, and a retry multiplies it).
+
+    A .gz file holds ~3.2x fewer bytes than the sequence; the size is read from the file system (0 if it cannot be read).
+    """
+    try:
+        size_mb = os.path.getsize(path) / 1e6
+    except OSError:
+        size_mb = 0
+    sequence_mb = size_mb * (3.2 if str(path).endswith(".gz") else 1.0)
+    return int((3000 + 150 * sequence_mb) * attempt)
+
+
+def placement_hours(path, refs_path, attempt=1):
+    """Wall hours for placement: measured ~0.09 CPU-s per reference protein plus ~3 CPU-s per Mb of sequence, 4 threads, x2 safety."""
+    try:
+        size_mb = os.path.getsize(path) / 1e6 * (3.2 if str(path).endswith(".gz") else 1.0)
+        n_refs = sum(1 for _ in open(refs_path) if _.startswith(">"))
+    except OSError:
+        size_mb, n_refs = 100, 20000
+    cpu_seconds = 0.09 * n_refs + 3 * size_mb
+    return max(1, int(2 * cpu_seconds / 4 / 3600) + 1) * attempt
 
 
 def _per_clade():
@@ -153,8 +179,8 @@ rule orthodb_place:
     threads: int(MARKERS["threads"])
     retries: ATTEMPTS - 1
     resources:
-        mem_mb = lambda w, attempt: 8000 * attempt,
-        runtime = lambda w, attempt: f"{4 * attempt}h"
+        mem_mb = lambda w, input, attempt: placement_mem_mb(input.genome, attempt),
+        runtime = lambda w, input, attempt: f"{placement_hours(input.genome, input.refs, attempt)}h"
     log:
         log_path("orthodb_place", "group", "acc")
     shell:

@@ -43,8 +43,11 @@ cd annotation_workflow
 $P                                                              # ~40 GB download; placement is one job per genome (21k genomes)
 pixi run python scripts/check_run.py
 ```
-Needs phase 2 (step 1) done first: it compares against the BUSCO results. Think about resources before submitting 21k miniprot
-jobs: each needs ~4 GB and a few CPU-minutes per 100 reference OGs; `markers.threads`, `refsets` and `per_clade` set the cost.
+Needs phase 2 (step 1) done first: it compares against the BUSCO results. **Cost** (measured with miniprot on a 33 Mb fungus, 4 threads):
+~100 CPU-s per genome plus ~0.09 CPU-s per reference protein, and ~5 GB for 33 Mb (memory grows with genome size: the rule sets
+3 GB + 150 MB per Mb). With ~8,000 references per refset that is ~13 CPU-min per 33 Mb genome, so the 21k-genome run is on the order of
+5,000 CPU-hours: check `per_clade`, `refs_per_clade` and `refsets` in `config/config.yaml` (they set the number of references) before
+submitting, e.g. run `check_run.py` on the test subset first and look at the placement times in `logs/orthodb_place/`.
 
 ## 3b. Annotator benchmark (which tool recovers the most markers; small)
 

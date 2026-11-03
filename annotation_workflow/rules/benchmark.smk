@@ -145,8 +145,8 @@ rule bm_miniprot:
     threads: int(BM["threads"])
     retries: ATTEMPTS - 1
     resources:
-        mem_mb = lambda w, attempt: 8000 * attempt,
-        runtime = lambda w, attempt: f"{4 * attempt}h"
+        mem_mb = lambda w, input, attempt: placement_mem_mb(input.genome, attempt),
+        runtime = lambda w, input, attempt: f"{placement_hours(input.genome, input.refs, attempt) * (4 if w.tool == 'miniprot_sensitive' else 1)}h"
     benchmark:
         f"{BM_DIR}/results/{{acc}}/{{tool}}.time.tsv"
     log:
