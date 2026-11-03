@@ -85,6 +85,36 @@ genomes:
     - manifest: "../tree_workflow/output/external/metadata/busco_quality_control_results.tsv"
       base: "../tree_workflow"
 
+# --- annotator benchmark (--config run_benchmark=true) ----------------------------------------------------------------------------------
+# Which annotator recovers the most marker genes, and with the right exon structure? Genomes with a published annotation (P10K
+# metadata: GFF + protein file) are annotated by each tool with the same reference proteins (the genome's own species and genus
+# left out), and the predictions are compared with the published gene models at the marker genes (compare_models.py).
+benchmark:
+  genomes_per_refset: 3
+  test_genomes_per_refset: 1   # in a test subset
+  min_genome_mb: 5
+  max_genome_mb: 150
+  exclude: genus               # leave out reference proteins of the genome's own species ("species") or genus ("genus")
+  truth_min_coverage: 0.5      # a published protein supports a marker OG when a reference protein aligns over this share of its length
+  min_overlap: 0.5             # a locus is found when the prediction shares this much of the reference CDS
+  threads: 8
+  tools: [miniprot, miniprot_sensitive, metaeuk, augustus]
+  miniprot_sensitive_args: "-k 5 -M 0"
+  p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
+  # Augustus has no protein evidence: it needs a trained species model. Closest available model per refset
+  # (models in the pixi env's config/species; "generic"-like fallbacks for clades without one).
+  augustus_species:
+    ascomycota: aspergillus_nidulans
+    basidiomycota: coprinus_cinereus
+    fungi: Conidiobolus_coronatus
+    chlorophyta: chlamydomonas
+    rhodophyta: Naegleria_gruberi
+    stramenopiles: Phaeodactylum_tricornutum
+    alveolata: Cryptosporidium_hominis
+    euglenozoa: Trypanosoma_cruzi
+    amoebozoa: Naegleria_gruberi
+    other: Naegleria_gruberi
+
 # --- markers ------------------------------------------------------------------------------------------------------------
 # Which reference proteins are searched in a genome depends on its clade (a refset = a list of clades of clades.tsv whose
 # candidate OGs are used). Cheaper than searching everything everywhere; "other" (unknown or unlisted phyla) searches

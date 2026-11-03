@@ -3,7 +3,7 @@
 
     build_genome_list.py CONFIG.yaml OUT.tsv [--limit-per-group N]
 
-Columns: ``group, genome_acc, genome_path, phylum, tax_status, refset``.
+Columns: ``group, genome_acc, genome_path, phylum, tax_status, refset, taxid`` (NCBI tax id; empty if unknown).
 
 Sources (config ``genomes:``):
 
@@ -29,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-COLUMNS = ["group", "genome_acc", "genome_path", "phylum", "tax_status", "refset"]
+COLUMNS = ["group", "genome_acc", "genome_path", "phylum", "tax_status", "refset", "taxid"]
 SUFFIXES = (".fasta.gz", ".fna.gz", ".fa.gz", ".fasta", ".fna", ".fa")
 
 
@@ -63,14 +63,14 @@ def read_cluster_table(path, base_dir):
 
 
 def read_taxonomy(path):
-    """``{acc: (phylum, tax_status)}`` from a taxonomy mapping."""
+    """``{acc: (phylum, tax_status, ncbi_id)}`` from a taxonomy mapping."""
     out = {}
     path = Path(str(path))
     if not path.is_file():
         return out
     with open(path, newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
-            out[row["acc"]] = (row.get("phylum", "") or "", row.get("tax_status", "") or "")
+            out[row["acc"]] = (row.get("phylum", "") or "", row.get("tax_status", "") or "", row.get("ncbi_id", "") or "")
     return out
 
 
@@ -93,12 +93,12 @@ def build(config, limit_per_group=0, root=None):
         if acc in seen:
             return
         seen.add(acc)
-        phylum, status = tax.get(acc, ("", ""))
+        phylum, status, taxid = tax.get(acc, ("", "", ""))
         if phylum in skip:          # animals and plants: decoys of the metapackage, not what the markers are for
             skipped[phylum] += 1
             return
         rows.append({"group": group, "genome_acc": acc, "genome_path": str(path), "phylum": phylum, "tax_status": status,
-                     "refset": refset_of(phylum, by_phylum)})
+                     "refset": refset_of(phylum, by_phylum), "taxid": taxid})
 
     for line in read_lines(root / g["metapackage_manifest"]):
         path = Path(line) if Path(line).is_absolute() else meta_root / line

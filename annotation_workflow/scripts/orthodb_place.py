@@ -162,7 +162,7 @@ def write_run(called, run_dir):
     return dict(counts)
 
 
-def place(genome, refs, outdir, threads=4, min_coverage=0.8, min_fragment=0.3, miniprot="miniprot"):
+def place(genome, refs, outdir, threads=4, min_coverage=0.8, min_fragment=0.3, miniprot="miniprot", extra_args=()):
     """Run miniprot and write the run directory ``outdir/run_orthodb``. Returns the status counts."""
     genome, refs, outdir = Path(genome), Path(refs), Path(outdir)
     lengths = fasta_lengths(refs)
@@ -176,7 +176,7 @@ def place(genome, refs, outdir, threads=4, min_coverage=0.8, min_fragment=0.3, m
                 shutil.copyfileobj(src, dst, 1 << 22)
         out = scratch / "miniprot.gff"
         with open(out, "w") as handle:
-            result = subprocess.run([miniprot, "-t", str(threads), "--gff", "--trans", str(fasta), str(refs)],
+            result = subprocess.run([miniprot, "-t", str(threads), *extra_args, "--gff", "--trans", str(fasta), str(refs)],
                                     stdout=handle, stderr=subprocess.PIPE, text=True)
         if result.returncode != 0:
             raise RuntimeError(f"miniprot failed ({result.returncode}): {result.stderr[-500:]}")
@@ -204,8 +204,10 @@ def main(argv=None):
     parser.add_argument("--min-coverage", type=float, default=0.8)
     parser.add_argument("--min-fragment", type=float, default=0.3)
     parser.add_argument("--miniprot", default="miniprot")
+    parser.add_argument("--miniprot-args", default="", help='extra miniprot options, e.g. "-k 5 -M 0" (more sensitive, slower)')
     args = parser.parse_args(argv)
-    counts = place(args.genome, args.refs, args.outdir, args.threads, args.min_coverage, args.min_fragment, args.miniprot)
+    counts = place(args.genome, args.refs, args.outdir, args.threads, args.min_coverage, args.min_fragment, args.miniprot,
+                   tuple(args.miniprot_args.split()))
     print(counts)
 
 

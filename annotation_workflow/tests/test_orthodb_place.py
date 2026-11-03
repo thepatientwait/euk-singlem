@@ -89,5 +89,23 @@ class TestPlace(unittest.TestCase):
             self.assertIsNotNone(bt.match_record([rec], row["Sequence"], row["Gene Start"], row["Gene End"], row["Strand"], set()))
 
 
+class TestArgs(unittest.TestCase):
+    def test_extra_miniprot_args_reach_the_command(self):
+        import os
+        import stat
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            fake = tmp / "miniprot"
+            fake.write_text("#!/bin/sh\necho \"$@\" > %s/args.txt\nexit 0\n" % tmp)
+            fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+            (tmp / "g.fa").write_text(">c\nACGT\n")
+            (tmp / "r.faa").write_text(">x|10at1\nMK\n")
+            op.place(tmp / "g.fa", tmp / "r.faa", tmp / "out", miniprot=str(fake), extra_args=("-k", "5", "-M", "0"))
+            args = (tmp / "args.txt").read_text().split()
+            self.assertEqual(args[:5], ["-t", "4", "-k", "5", "-M"])
+            self.assertIn("--gff", args)
+            self.assertTrue((tmp / "out" / "run_orthodb" / "full_table.tsv").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

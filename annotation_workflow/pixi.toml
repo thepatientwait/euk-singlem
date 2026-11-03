@@ -26,6 +26,8 @@ diamond = ">=2.1"
 # gene placement (orthodb_place.py runs miniprot) and the annotator benchmark
 [feature.annotate.dependencies]
 miniprot = "*"
+metaeuk = "*"
+augustus = "*"
 
 # executing the QC / benchmark notebooks
 [feature.notebook.dependencies]

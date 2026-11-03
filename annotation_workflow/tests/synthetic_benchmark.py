@@ -1,0 +1,54 @@
+"""A small, realistic benchmark result set (for tests of the collector and the notebook)."""
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import collect_benchmark as cb  # noqa: E402
+import compare_models as cm  # noqa: E402
+
+TOOLS = {"miniprot": 0.55, "miniprot_sensitive": 0.7, "metaeuk": 0.5, "augustus": 0.3}      # chance to find a reference marker
+REFSETS = ["ascomycota", "alveolata", "chlorophyta"]
+
+
+def build(root: Path, n_genomes=6, n_markers=40, seed=0):
+    rng = np.random.default_rng(seed)
+    results = Path(root) / "results"
+    genomes = []
+    for i in range(n_genomes):
+        acc, refset = f"G{i}", REFSETS[i % len(REFSETS)]
+        genomes.append({"genome_acc": acc, "group": "p10k", "refset": refset, "genome_path": f"/x/{acc}.fa", "name": f"Species {i}", "taxid": str(i),
+                        "genus": "Species", "genome_mb": 10 + 5 * i, "gff_url": "u", "protein_url": "u"})
+        folder = results / acc
+        folder.mkdir(parents=True)
+        n = n_markers if i != n_genomes - 1 else 5            # the last genome is too small to judge
+        with open(folder / "truth.tsv", "w") as h:
+            h.write("og\tprotein\tgene\tstatus\tscore\n" + "".join(f"OG{j}\tP{j}\tg{j}\tsingle\t100\n" for j in range(n)))
+        shared = rng.random(n)
+        for tool, p in TOOLS.items():
+            rows = []
+            for j in range(n):
+                found = shared[j] < p
+                row = {"tool": tool, "og": f"OG{j}", "protein": f"P{j}", "reference_model": f"r{j}", "contig": "c1", "strand": "+", "ref_exons": 5, "ref_cds": 1500,
+                       "found": int(found), "pred_model": f"p{j}" if found else "", "shared_fraction": round(float(rng.uniform(0.6, 1)), 3) if found else 0.0}
+                if found:
+                    ref_i = 4
+                    rec = int(rng.binomial(ref_i, 0.8 if tool.startswith("miniprot") else 0.4 if tool == "metaeuk" else 0.3))
+                    row.update({"pred_exons": 5, "exons_exact": 3, "exon_sensitivity": 0.6, "exon_precision": 0.6, "ref_internal_exons": 3, "pred_internal_exons": 3,
+                                "internal_exons_exact": 2, "ref_introns": ref_i, "ref_introns_recovered": rec, "pred_introns": 4, "pred_introns_correct": rec,
+                                "same_intron_count": 1, "identical": int(rec == ref_i), "cds_ratio": 1.0})
+                rows.append(row)
+            cm.write_tsv(rows, folder / f"{tool}.per_og.tsv", cm.PER_OG_COLUMNS)
+            summary = cm.summarise(rows, tool, {})
+            cm.write_tsv([summary], folder / f"{tool}.summary.tsv", list(summary))
+            (folder / f"{tool}.time.tsv").write_text("s\th:m:s\tmax_rss\tmax_vms\tmax_uss\tmax_pss\tio_in\tio_out\tmean_load\tcpu_time\n"
+                                                      f"{(10 + 5 * i) * (1 if tool == 'metaeuk' else 3 if tool == 'augustus' else 0.5):.1f}\t0:00:10\t{2000 + 300 * i}\t0\t0\t0\t0\t0\t0\t5\n")
+    genomes_path = Path(root) / "genomes.tsv"
+    with open(genomes_path, "w", newline="") as h:
+        w = csv.DictWriter(h, fieldnames=list(genomes[0]), delimiter="\t")
+        w.writeheader(); w.writerows(genomes)
+    summary, per_og, runtime = cb.collect(cb.read_rows(genomes_path), results)
+    cb.write(summary, Path(root) / "summary.tsv", []); cb.write(per_og, Path(root) / "per_og.tsv", []); cb.write(runtime, Path(root) / "runtime.tsv", [])
+    return Path(root)

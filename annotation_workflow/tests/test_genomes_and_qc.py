@@ -48,6 +48,7 @@ class TestGenomeList(unittest.TestCase):
         self.assertEqual(rows["E1"]["refset"], "ascomycota")        # phylum from the external taxonomy
         self.assertEqual(rows["F1"]["genome_path"], str((self.root / "meta").resolve() / "outputs/genomes/fungi/F1.fasta.gz"))
         self.assertEqual(rows["E3"]["genome_path"], "/abs/E3.fna")
+        self.assertEqual((rows["F1"]["taxid"], rows["E1"]["taxid"], rows["E2"]["taxid"]), ("1", "9", ""))
 
     def test_skip_phyla_leaves_animals_out(self):
         (self.root / "meta" / "tax.tsv").write_text(TAX + "Z1\t7\tChordata\tcomplete\n")
