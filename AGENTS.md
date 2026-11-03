@@ -18,6 +18,7 @@ their profile and envs). Do not launch real Snakemake runs (download, generate, 
 locally or in the background. Dry runs (`-n`) to check the DAG, unit tests, and small scratch trials of single
 scripts are fine. When a workflow needs rerunning, say which command to run and what to expect.
 
-**Working style (agreed Nov 3):** the assistant's PBS job has a wall-time limit and tool calls time out, so long jobs are not run
-in the sandbox. Write the code, test it on small synthetic data, then add the command to run (and what to expect) to `RUNBOOK.md`
-for the user to run. Commit often; scratch in `/tmp` can vanish at any time.
+**Working style (agreed Nov 3):** the assistant's PBS job has a wall-time limit and tool calls time out (~2 min). Small runs, tests,
+dry runs and quick trials on a few genomes are done directly. Big jobs (many genomes, large downloads, anything that should be on the
+queue) are not run in the sandbox: write the code, test it on small data, and put the command and expected output in `RUNBOOK.md`.
+Commit often; scratch in `/tmp` can vanish at any time (the job can end).
