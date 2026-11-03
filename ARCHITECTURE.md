@@ -70,12 +70,16 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 See `annotation_workflow/README.md`. `snakefile` (rules `fetch_orthodb_file`/`link_orthodb_file`, `fetch_orthodb_sequence_head` /
 `head_orthodb_sequences` for the test subset, `orthodb_subset`, `orthodb_fasta`, `orthodb_diamond_index`), `config/config.yaml`
 (OrthoDB v13 files with MD5s; `test_subset`), `scripts/fetch_file.py` (resumable atomic download, `--max-bytes` ranged head),
-`scripts/orthodb_tables.py` (`subset`, `join-fasta`, streaming zlib reader that tolerates truncated gzip), `scripts/download_summary.py`,
+`scripts/orthodb_tables.py` (`subset`, `join-fasta`, streaming zlib reader that tolerates truncated gzip), `scripts/og_candidates.py` (per-clade OG statistics, candidate selection, reference sequences, refset split), `scripts/orthodb_place.py` (miniprot placement -> BUSCO-compatible run dir), `scripts/build_genome_list.py`, `scripts/annotation_qc.py` (BUSCO vs OrthoDB tables, QC manifests), `scripts/select_markers.py` (greedy multi-cover), `scripts/check_run.py` (report on a finished run), `rules/annotate.smk`, `scripts/download_summary.py`,
 `tests/`. Not yet: gene calling, pilot, marker-set analysis.
 
 ## benchmarking_workflow/
 
 Separate nested git repo (gitignored here). Early stage; `plan.md` holds the expansion plan. Needs `final.smpkg`.
+
+## Top level
+
+`RUNBOOK.md` = the commands the user runs, in order, with expected output. `AGENTS.md`, `MEMORY.md`, `TODO.md`, `HISTORY.md`, this file = the docs.
 
 ## Conventions
 

@@ -17,3 +17,7 @@ Conventions: tests are `unittest` (see `ARCHITECTURE.md`); heavy jobs go through
 their profile and envs). Do not launch real Snakemake runs (download, generate, tree) from the sandbox, even
 locally or in the background. Dry runs (`-n`) to check the DAG, unit tests, and small scratch trials of single
 scripts are fine. When a workflow needs rerunning, say which command to run and what to expect.
+
+**Working style (agreed Nov 3):** the assistant's PBS job has a wall-time limit and tool calls time out, so long jobs are not run
+in the sandbox. Write the code, test it on small synthetic data, then add the command to run (and what to expect) to `RUNBOOK.md`
+for the user to run. Commit often; scratch in `/tmp` can vanish at any time.

@@ -12,6 +12,8 @@ Last updated: 2026-10-28. Mark items done (move to `HISTORY.md` with a line) rat
    Raise `build_tree` memory to ~24 GB first. Decide a cap for NCBI genomes (the `all` tree may exceed 30k tips).
 4. Check the new tree machinery on full data: peer copy selection (switch rate, `copy_selection` notebook), MIXED naming (`mixed_nodes.tsv`), label masking.
 
+The ordered list of commands to run is in `RUNBOOK.md`.
+
 ## Disk space (do before phase 2 finishes)
 
 A. Condense the BUSCO results that already exist (about 9k metapackage genomes + 263 external): `cd metapackage_workflow && pixi run python scripts/condense_busco_runs.py outputs/busco` (report only), then add `--apply --threads 8` (or `mqsub`); same for `../tree_workflow/output/external/busco`. A BUSCO result is ~340 MB (a 167 MB miniprot index, 120 MB logs, 48 MB `tmp`) and becomes ~0.2 MB. New runs condense themselves (`busco.condense: true`).
