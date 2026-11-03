@@ -42,7 +42,7 @@ def log_path(rule_name, *wildcards):
     return f"logs/{rule_name}" + "".join("/{" + w + "}" for w in wildcards) + ".log"
 
 
-ENVS_USED = ["diamond", "annotate"]
+ENVS_USED = ["diamond", "annotate", "notebook"]
 
 
 def env(name):
@@ -87,6 +87,7 @@ rule all:
         f"{ANN}/qc/genome_stats.tsv",
         f"{ANN}/export/orthodb_markers.txt",
         f"{ANN}/export/busco_markers.txt",
+        f"{NOTEBOOK_DIR}/annotation_qc.ipynb",
 
 
 # --- getting the raw files ------------------------------------------------------------------------------------

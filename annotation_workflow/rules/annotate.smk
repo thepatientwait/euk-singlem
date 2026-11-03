@@ -173,6 +173,7 @@ rule annotation_qc:
         presence_busco = f"{ANN}/qc/presence_busco.tsv.gz",
         presence_orthodb = f"{ANN}/qc/presence_orthodb.tsv.gz",
         clades = f"{ANN}/qc/clades.tsv",
+        marker_stats = expand(f"{ANN}/qc/marker_stats_{{kind}}.tsv", kind=["busco", "orthodb"]),
         manifest_all = f"{ANN}/export/orthodb_qc_manifest.tsv",
         manifest_metapackage = f"{ANN}/export/orthodb_qc_manifest.metapackage.tsv"
     params:
@@ -241,3 +242,40 @@ rule export_markers:
     shell:
         "exec > {log} 2>&1; tail -n +2 {input.orthodb} | head -n {params.n} | cut -f2 > {output.orthodb}; "
         "tail -n +2 {input.busco} | cut -f2 > {output.busco}; wc -l {output.orthodb} {output.busco}"
+
+
+# --- QC notebook ----------------------------------------------------------------------------------------------------------------
+NOTEBOOK_DIR = "notebooks/rendered" + ("/test_subset" if TEST else "")
+TREE_SCRIPTS = (ROOT.parent / "tree_workflow" / "scripts").resolve()
+
+
+rule annotation_qc_notebook:
+    """Executed QC notebook: BUSCO set vs OrthoDB set, marker prevalence, greedy curves (template: notebooks/annotation_qc.ipynb)."""
+    input:
+        template = str(ROOT / "notebooks" / "annotation_qc.ipynb"),
+        stats = f"{ANN}/qc/genome_stats.tsv",
+        marker_stats = expand(f"{ANN}/qc/marker_stats_{{kind}}.tsv", kind=["busco", "orthodb"]),
+        orders = expand(f"{ANN}/selection/{{kind}}_order.tsv", kind=["busco", "orthodb"])
+    output:
+        notebook = f"{NOTEBOOK_DIR}/annotation_qc.ipynb"
+    params:
+        notebook = str(ROOT / "notebooks" / "annotation_qc.ipynb"),
+        nb_params = lambda w: {
+            "label": "test subset" if TEST else "all genomes",
+            "annotation_dir": str((ROOT / ANN).resolve()),
+            "out_dir": str((ROOT / NOTEBOOK_DIR / "tables" / "annotation_qc").resolve()),
+            "narrative_dir": str(TREE_SCRIPTS),
+            "target_per_genome": int(MARKERS["target_per_genome"]),
+            "export_markers": int(MARKERS["export_markers"]),
+        }
+    threads: 1
+    retries: ATTEMPTS - 1
+    resources:
+        mem_mb = 8000,
+        runtime = "1h"
+    log:
+        log_path("annotation_qc_notebook")
+    conda:
+        env("notebook")
+    script:
+        str(TREE_SCRIPTS / "run_notebook.py")

@@ -10,6 +10,9 @@ For every genome of the list it reads the BUSCO ``full_table.tsv`` (from the BUS
                             markers searched (``busco_n``, ``orthodb_n``; the OrthoDB number depends on the genome's refset);
 * ``presence_busco.tsv.gz`` / ``presence_orthodb.tsv.gz``   ``genome_acc<TAB>marker`` for every marker found with one of
                             ``--statuses`` (default Complete: a single-copy hit), the input of select_markers.py;
+* ``marker_stats_busco.tsv`` / ``marker_stats_orthodb.tsv``   per marker: in how many genomes it was searched and how often it was
+                            Complete / Duplicated / Fragmented / Missing (its prevalence is complete / searched: OrthoDB markers are
+                            searched only in the genomes of the refsets that contain them);
 * ``clades.tsv``            ``genome_acc<TAB>refset`` (the clade used to weight genomes).
 
 Genomes without a BUSCO or an OrthoDB result are listed with empty counts, so missing runs are visible.
@@ -18,7 +21,7 @@ import argparse
 import csv
 import gzip
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -61,7 +64,7 @@ def busco_tables(qc_manifests):
 
 
 def summarise(table_path, statuses):
-    """``(counts by status, markers searched, markers with one of statuses)`` or None when the file is absent."""
+    """``(counts by status, markers searched, markers with one of statuses, {marker: status})`` or None when the file is absent."""
     if not table_path or not Path(table_path).is_file() or Path(table_path).stat().st_size == 0:
         return None
     rows = read_status_table(table_path)
@@ -72,7 +75,7 @@ def summarise(table_path, statuses):
             per_marker[marker] = status
     counts = Counter(per_marker.values())
     present = sorted(m for m, s in per_marker.items() if s in statuses)
-    return counts, len(per_marker), present
+    return counts, len(per_marker), present, per_marker
 
 
 def run(genomes, qc_manifests, orthodb_dir, outdir, statuses=("Complete",), threads=4):
@@ -106,11 +109,22 @@ def run(genomes, qc_manifests, orthodb_dir, outdir, statuses=("Complete",), thre
                 if result is None:
                     line += [""] * (1 + len(STATUSES))
                     continue
-                counts, n, present = result
+                counts, n, present, _ = result
                 line += [n] + [counts.get(s, 0) for s in STATUSES]
                 out.writelines(f"{row['genome_acc']}\t{m}\n" for m in present)
             writer.writerow(line)
             cl.write(f"{row['genome_acc']}\t{row['refset']}\n")
+    for kind, index in (("busco", 1), ("orthodb", 2)):
+        per_marker = defaultdict(Counter)
+        for result in results:
+            if result[index] is not None:
+                for marker, status in result[index][3].items():
+                    per_marker[marker][status] += 1
+        with open(outdir / f"marker_stats_{kind}.tsv", "w", encoding="utf-8") as handle:
+            handle.write("marker\tsearched\t" + "\t".join(s.lower() for s in STATUSES) + "\n")
+            for marker in sorted(per_marker):
+                c = per_marker[marker]
+                handle.write(f"{marker}\t{sum(c.values())}\t" + "\t".join(str(c.get(s, 0)) for s in STATUSES) + "\n")
     return len(results), sum(r[1] is not None for r in results), sum(r[2] is not None for r in results)
 
 

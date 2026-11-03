@@ -140,6 +140,8 @@ def _curve_row(rank, marker, gain, newly, state):
     n = len(state.presence.genomes)
     row = {"rank": rank, "marker": marker, "gain": round(float(gain), 4), "newly_at_target": newly,
            "at_target": state.n_at_target(), "at_target_fraction": round(state.n_at_target() / n, 5) if n else 0.0,
+           # of the genomes that carry >= target candidates at all (the others can never be satisfied by any selection)
+           "at_target_of_reachable": round(state.n_at_target() / state.reachable, 5) if state.reachable else 0.0,
            "mean_markers_per_genome": round(state.mean_markers(), 3)}
     for i, name in enumerate(state.clade_names):
         size = state.clade_sizes[i]

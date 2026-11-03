@@ -99,6 +99,9 @@ class TestQc(unittest.TestCase):
                 self.assertEqual(h.read().split(), ["genome_acc", "marker", "g1", "o1", "g1", "o2"])
             with gzip.open(tmp / "out" / "presence_busco.tsv.gz", "rt") as h:
                 self.assertEqual(h.read().split(), ["genome_acc", "marker", "g1", "b1"])
+            with open(tmp / "out" / "marker_stats_orthodb.tsv") as h:
+                ms = {r["marker"]: r for r in csv.DictReader(h, delimiter="\t")}
+            self.assertEqual((ms["o1"]["searched"], ms["o1"]["complete"], ms["o3"]["fragmented"], ms["o4"]["missing"]), ("1", "1", "1", "1"))
             # the presence file feeds the selector directly
             p = sm.Presence.read(tmp / "out" / "presence_orthodb.tsv.gz", genomes=["g1", "g2"])
             self.assertEqual(p.markers, ["o1", "o2"])
