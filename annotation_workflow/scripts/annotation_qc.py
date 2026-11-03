@@ -108,6 +108,29 @@ def run(genomes, qc_manifests, orthodb_dir, outdir, statuses=("Complete",), thre
     return len(results), sum(r[1] is not None for r in results), sum(r[2] is not None for r in results)
 
 
+def write_manifest(genomes, orthodb_dir, path, groups=None):
+    """QC manifest of the OrthoDB runs in the layout the BUSCO consumers read (``group, genome_acc, busco_result, complete_count``).
+
+    ``scripts/aggregate_busco_sequences.py`` (metapackage and tree workflows) takes this as its ``busco_manifest`` together
+    with a marker list (param ``marker_list``), so the selected OrthoDB markers flow through the existing aggregation,
+    peer copy selection and everything after it. Only genomes whose run exists are listed; ``groups`` restricts the groups
+    (the metapackage does not use ``external``). ``busco_result`` paths are absolute.
+    """
+    n = 0
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("group\tgenome_acc\tbusco_result\tcomplete_count\n")
+        for row in genomes:
+            if groups is not None and row["group"] not in groups:
+                continue
+            table = (Path(orthodb_dir) / row["group"] / row["genome_acc"] / "run_orthodb" / "full_table.tsv").resolve()
+            summary = summarise(table, ("Complete",))
+            if summary is None:
+                continue
+            handle.write(f"{row['group']}\t{row['genome_acc']}\t{table}\t{summary[0].get('Complete', 0)}\n")
+            n += 1
+    return n
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("genomes"); parser.add_argument("outdir")
@@ -115,12 +138,17 @@ def main(argv=None):
     parser.add_argument("--orthodb-dir", required=True)
     parser.add_argument("--statuses", default="Complete")
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--manifest-out", default=None, help="also write a QC manifest of the OrthoDB runs (see write_manifest)")
+    parser.add_argument("--manifest-groups", default=None, help="comma-separated groups for --manifest-out (default: all)")
     parser.add_argument("--busco-root", default=None, help="folder that relative busco_result paths in the manifests are relative to")
     args = parser.parse_args(argv)
     with open(args.genomes, newline="", encoding="utf-8") as handle:
         genomes = list(csv.DictReader(handle, delimiter="\t"))
     n, nb, no = run(genomes, args.busco_qc, args.orthodb_dir, args.outdir, tuple(args.statuses.split(",")), args.threads, args.busco_root)
     print(f"{n:,} genomes; BUSCO result for {nb:,}, OrthoDB result for {no:,}")
+    if args.manifest_out:
+        groups = set(args.manifest_groups.split(",")) if args.manifest_groups else None
+        print(f"manifest: {write_manifest(genomes, args.orthodb_dir, args.manifest_out, groups):,} OrthoDB runs -> {args.manifest_out}")
 
 
 if __name__ == "__main__":

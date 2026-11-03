@@ -13,6 +13,9 @@ Sources (config ``genomes:``):
   ``./`` replaced by ``cluster_base_dir``) plus the paths listed in ``external.manifest``. They are tree-only: the
   metapackage does not use them, the tree uses everything.
 
+Genomes of the phyla in ``skip_phyla`` (animals, land plants: the metapackage keeps them only as off-target decoys) are
+left out.
+
 ``phylum`` and ``tax_status`` come from the taxonomy mappings (metapackage, and the tree's rebuilt one for the external
 genomes); ``refset`` (which reference proteins are searched, see ``refsets`` in the config) from ``refset_by_phylum``,
 ``other`` when the phylum is unknown. ``--limit-per-group`` keeps a reproducible handful per group (the test subset).
@@ -82,13 +85,18 @@ def build(config, limit_per_group=0, root=None):
     taxonomy = read_taxonomy(root / g["taxonomy_mapping"])
     external_taxonomy = read_taxonomy(root / g["external_taxonomy"]) if g.get("external_taxonomy") else {}
     by_phylum = config.get("refset_by_phylum", {})
+    skip = set(config.get("skip_phyla", []) or [])
     rows, seen = [], set()
+    skipped = defaultdict(int)
 
     def add(group, acc, path, tax):
         if acc in seen:
             return
         seen.add(acc)
         phylum, status = tax.get(acc, ("", ""))
+        if phylum in skip:          # animals and plants: decoys of the metapackage, not what the markers are for
+            skipped[phylum] += 1
+            return
         rows.append({"group": group, "genome_acc": acc, "genome_path": str(path), "phylum": phylum, "tax_status": status,
                      "refset": refset_of(phylum, by_phylum)})
 
@@ -103,6 +111,8 @@ def build(config, limit_per_group=0, root=None):
         for p in paths:
             add(ext.get("group_name", "external"), genome_acc_from_path(p), p, external_taxonomy or taxonomy)
 
+    if skipped:
+        print(f"skipped {sum(skipped.values()):,} genomes of {len(skipped)} phyla listed in skip_phyla", file=sys.stderr)
     if limit_per_group:
         kept, count = [], defaultdict(list)
         for row in rows:

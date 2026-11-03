@@ -23,6 +23,19 @@ env = { PATH = "/mnt/weka/pkg/cmr/sw/conda/condabin:$PATH" }
 [feature.diamond.dependencies]
 diamond = ">=2.1"
 
+# gene placement (orthodb_place.py runs miniprot) and the annotator benchmark
+[feature.annotate.dependencies]
+miniprot = "*"
+
+# executing the QC / benchmark notebooks
+[feature.notebook.dependencies]
+nbconvert = "*"
+ipykernel = "*"
+matplotlib-base = "*"
+scipy = "*"
+
 [environments]
 default = { solve-group = "all" }
 diamond = { features = ["diamond"], no-default-feature = true }
+annotate = { features = ["annotate"], no-default-feature = true }
+notebook = { features = ["notebook"], no-default-feature = false }

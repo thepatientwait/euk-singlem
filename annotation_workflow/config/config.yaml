@@ -99,6 +99,37 @@ refsets:
   euglenozoa:    [Eukaryota, Euglenozoa]
   amoebozoa:     [Eukaryota, Amoebozoa]
   other:         [Eukaryota, Fungi, Ascomycota, Basidiomycota, Chlorophyta, Rhodophyta, Stramenopiles, Alveolata, Euglenozoa, Amoebozoa]
+# Animals and land plants are in the metapackage only as off-target decoys; the markers are for the rest of the eukaryotes,
+# so these phyla are not annotated (remove a phylum from this list to include it).
+skip_phyla:
+  - Chordata
+  - Arthropoda
+  - Streptophyta
+  - Mollusca
+  - Cnidaria
+  - Nematoda
+  - Annelida
+  - Echinodermata
+  - Platyhelminthes
+  - Porifera
+  - Rotifera
+  - Nemertea
+  - Bryozoa
+  - Ctenophora
+  - Xenacoelomorpha
+  - Nematomorpha
+  - Tardigrada
+  - Hemichordata
+  - Acanthocephala
+  - Brachiopoda
+  - Phoronida
+  - Chaetognatha
+  - Onychophora
+  - Priapulida
+  - Gastrotricha
+  - Placozoa
+  - Dicyemida
+  - Orthonectida
 refset_by_phylum:
   Ascomycota: ascomycota
   Basidiomycota: basidiomycota

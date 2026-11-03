@@ -49,6 +49,17 @@ class TestGenomeList(unittest.TestCase):
         self.assertEqual(rows["F1"]["genome_path"], str((self.root / "meta").resolve() / "outputs/genomes/fungi/F1.fasta.gz"))
         self.assertEqual(rows["E3"]["genome_path"], "/abs/E3.fna")
 
+    def test_skip_phyla_leaves_animals_out(self):
+        (self.root / "meta" / "tax.tsv").write_text(TAX + "Z1\t7\tChordata\tcomplete\n")
+        with open(self.root / "meta" / "manifest.paths", "a") as h:
+            h.write("outputs/genomes/ncbi/Z1.fasta.gz\n")
+        self.config["skip_phyla"] = ["Chordata"]
+        accs = {r["genome_acc"] for r in bgl.build(self.config, root=self.root)}
+        self.assertNotIn("Z1", accs)
+        self.assertIn("F1", accs)
+        del self.config["skip_phyla"]
+        self.assertIn("Z1", {r["genome_acc"] for r in bgl.build(self.config, root=self.root)})
+
     def test_limit_per_group_is_reproducible(self):
         a = bgl.build(self.config, limit_per_group=1, root=self.root)
         b = bgl.build(self.config, limit_per_group=1, root=self.root)
@@ -92,6 +103,21 @@ class TestQc(unittest.TestCase):
             p = sm.Presence.read(tmp / "out" / "presence_orthodb.tsv.gz", genomes=["g1", "g2"])
             self.assertEqual(p.markers, ["o1", "o2"])
             self.assertEqual((tmp / "out" / "clades.tsv").read_text().split(), ["genome_acc", "clade", "g1", "ascomycota", "g2", "ascomycota"])
+
+
+class TestManifest(unittest.TestCase):
+    def test_manifest_lists_existing_runs_and_filters_groups(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            write_table(tmp / "odb" / "fungi" / "g1" / "run_orthodb" / "full_table.tsv", [("o1", "Complete"), ("o2", "Complete"), ("o3", "Missing")])
+            write_table(tmp / "odb" / "external" / "e1" / "run_orthodb" / "full_table.tsv", [("o1", "Complete")])
+            genomes = [{"group": "fungi", "genome_acc": "g1"}, {"group": "fungi", "genome_acc": "g2"}, {"group": "external", "genome_acc": "e1"}]
+            out = tmp / "m.tsv"
+            self.assertEqual(qc.write_manifest(genomes, tmp / "odb", out), 2)          # g2 has no run
+            rows = list(csv.DictReader(open(out), delimiter="\t"))
+            self.assertEqual([(r["group"], r["genome_acc"], r["complete_count"]) for r in rows], [("fungi", "g1", "2"), ("external", "e1", "1")])
+            self.assertTrue(Path(rows[0]["busco_result"]).is_absolute())
+            self.assertEqual(qc.write_manifest(genomes, tmp / "odb", out, groups={"fungi"}), 1)    # the metapackage skips external
 
 
 class TestSplit(unittest.TestCase):

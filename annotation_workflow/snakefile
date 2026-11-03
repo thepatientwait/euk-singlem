@@ -42,7 +42,7 @@ def log_path(rule_name, *wildcards):
     return f"logs/{rule_name}" + "".join("/{" + w + "}" for w in wildcards) + ".log"
 
 
-ENVS_USED = ["diamond"]
+ENVS_USED = ["diamond", "annotate"]
 
 
 def env(name):
@@ -76,10 +76,17 @@ onerror:
     _print_summary()
 
 
+include: "rules/annotate.smk"
+
+
 rule all:
     input:
         f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd",
         [f"{EUK}/{FILE_NAME[k]}" for k, v in FILES.items() if v.get("kind") != "fasta"],
+        # candidate markers, QC for both marker sets, and the greedy selection / exported marker lists
+        f"{ANN}/qc/genome_stats.tsv",
+        f"{ANN}/export/orthodb_markers.txt",
+        f"{ANN}/export/busco_markers.txt",
 
 
 # --- getting the raw files ------------------------------------------------------------------------------------
