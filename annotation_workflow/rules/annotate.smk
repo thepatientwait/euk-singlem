@@ -179,8 +179,7 @@ rule annotation_qc:
         script = str(SCRIPTS_DIR / "annotation_qc.py"),
         outdir = f"{ANN}/qc",
         orthodb_dir = f"{ANN}/orthodb",
-        busco = " ".join(f"--busco-qc {ROOT / p}" for p in GENOME_CFG["busco_qc"]),
-        busco_root = str(ROOT / GENOME_CFG["busco_root"]),
+        busco = " ".join(f"--busco-qc {(ROOT / e['manifest']).resolve()}@{(ROOT / e['base']).resolve()}" for e in GENOME_CFG["busco_qc"]),
         statuses = MARKERS["presence_statuses"],
         # the metapackage uses every group except the tree-only external genomes
         meta_groups = ",".join(["fungi", "algae", "p10k", "ncbi", "tsa"])
@@ -192,9 +191,9 @@ rule annotation_qc:
         log_path("annotation_qc")
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.outdir} {params.busco} "
-        "--busco-root {params.busco_root} --orthodb-dir {params.orthodb_dir} --statuses {params.statuses} --threads {threads} "
+        "--orthodb-dir {params.orthodb_dir} --statuses {params.statuses} --threads {threads} "
         "--manifest-out {output.manifest_all} && "
-        "{PYTHON} {params.script} {input.genomes} {params.outdir}/_unused {params.busco} --busco-root {params.busco_root} "
+        "{PYTHON} {params.script} {input.genomes} {params.outdir}/_unused {params.busco} "
         "--orthodb-dir {params.orthodb_dir} --threads {threads} --manifest-out {output.manifest_metapackage} "
         "--manifest-groups {params.meta_groups} && rm -rf {params.outdir}/_unused"
 

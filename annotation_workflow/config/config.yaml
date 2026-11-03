@@ -79,10 +79,11 @@ genomes:
     cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
     manifest: "../tree_workflow/inputs/external_genomes.paths"
   # BUSCO results to compare with (the BUSCO set is produced by the metapackage / tree workflows)
-  busco_qc:
-    - "../metapackage_workflow/outputs/metadata/qc/busco_quality_control_results.tsv"
-    - "../tree_workflow/output/external/metadata/busco_quality_control_results.tsv"
-  busco_root: "../metapackage_workflow"       # relative busco_result paths in the first manifest are relative to this
+  busco_qc:                       # manifest + the folder its relative busco_result paths are relative to
+    - manifest: "../metapackage_workflow/outputs/metadata/qc/busco_quality_control_results.tsv"
+      base: "../metapackage_workflow"
+    - manifest: "../tree_workflow/output/external/metadata/busco_quality_control_results.tsv"
+      base: "../tree_workflow"
 
 # --- markers ------------------------------------------------------------------------------------------------------------
 # Which reference proteins are searched in a genome depends on its clade (a refset = a list of clades of clades.tsv whose

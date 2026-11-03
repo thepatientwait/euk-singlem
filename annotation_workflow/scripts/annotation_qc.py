@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-genome and per-marker tables comparing the BUSCO set and the OrthoDB set.
 
-    annotation_qc.py GENOMES.tsv OUTDIR --busco-qc QC.tsv [--busco-qc QC2.tsv] --orthodb-dir DIR [--statuses Complete]
+    annotation_qc.py GENOMES.tsv OUTDIR --busco-qc QC.tsv@BASE [--busco-qc QC2.tsv@BASE2] --orthodb-dir DIR [--statuses Complete]
 
 For every genome of the list it reads the BUSCO ``full_table.tsv`` (from the BUSCO QC manifests: columns
 ``genome_acc, busco_result``) and the OrthoDB run ``DIR/<group>/<acc>/run_orthodb/full_table.tsv`` and writes
@@ -38,15 +38,25 @@ def read_status_table(path):
     return rows
 
 
+def split_manifest_arg(arg):
+    """``PATH`` or ``PATH@BASE``: a QC manifest and the folder its relative ``busco_result`` paths are relative to
+    (the metapackage and tree workflows each write paths relative to their own folder)."""
+    path, _, base = arg.partition("@")
+    return path, (base or None)
+
+
 def busco_tables(qc_manifests):
-    """``{acc: full_table path}`` from QC manifests (later manifests do not override earlier ones)."""
+    """``{acc: absolute full_table path}`` from QC manifests (``PATH`` or ``PATH@BASE``; earlier manifests win)."""
     found = {}
-    for manifest in qc_manifests:
+    for entry in qc_manifests:
+        manifest, base = split_manifest_arg(str(entry))
         if not Path(manifest).is_file():
             continue
+        base = Path(base) if base else Path(manifest).resolve().parent
         with open(manifest, newline="", encoding="utf-8") as handle:
             for row in csv.DictReader(handle, delimiter="\t"):
-                found.setdefault(row["genome_acc"], row["busco_result"])
+                path = Path(row["busco_result"])
+                found.setdefault(row["genome_acc"], str(path if path.is_absolute() else (base / path)))
     return found
 
 
@@ -65,19 +75,15 @@ def summarise(table_path, statuses):
     return counts, len(per_marker), present
 
 
-def run(genomes, qc_manifests, orthodb_dir, outdir, statuses=("Complete",), threads=4, busco_root=None):
+def run(genomes, qc_manifests, orthodb_dir, outdir, statuses=("Complete",), threads=4):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     tables = busco_tables(qc_manifests)
 
-    def resolve(path):
-        p = Path(path)
-        return p if p.is_absolute() or p.exists() or busco_root is None else Path(busco_root) / p
-
     def work(row):
         acc = row["genome_acc"]
         odb = Path(orthodb_dir) / row["group"] / acc / "run_orthodb" / "full_table.tsv"
-        b = summarise(resolve(tables[acc]) if acc in tables else None, statuses)
+        b = summarise(tables.get(acc), statuses)
         o = summarise(odb, statuses)
         return row, b, o
 
@@ -134,17 +140,17 @@ def write_manifest(genomes, orthodb_dir, path, groups=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("genomes"); parser.add_argument("outdir")
-    parser.add_argument("--busco-qc", action="append", default=[])
+    parser.add_argument("--busco-qc", action="append", default=[],
+                        help="BUSCO QC manifest, PATH or PATH@BASE (BASE: folder its relative busco_result paths are relative to); repeatable")
     parser.add_argument("--orthodb-dir", required=True)
     parser.add_argument("--statuses", default="Complete")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--manifest-out", default=None, help="also write a QC manifest of the OrthoDB runs (see write_manifest)")
     parser.add_argument("--manifest-groups", default=None, help="comma-separated groups for --manifest-out (default: all)")
-    parser.add_argument("--busco-root", default=None, help="folder that relative busco_result paths in the manifests are relative to")
     args = parser.parse_args(argv)
     with open(args.genomes, newline="", encoding="utf-8") as handle:
         genomes = list(csv.DictReader(handle, delimiter="\t"))
-    n, nb, no = run(genomes, args.busco_qc, args.orthodb_dir, args.outdir, tuple(args.statuses.split(",")), args.threads, args.busco_root)
+    n, nb, no = run(genomes, args.busco_qc, args.orthodb_dir, args.outdir, tuple(args.statuses.split(",")), args.threads)
     print(f"{n:,} genomes; BUSCO result for {nb:,}, OrthoDB result for {no:,}")
     if args.manifest_out:
         groups = set(args.manifest_groups.split(",")) if args.manifest_groups else None

@@ -88,7 +88,7 @@ class TestQc(unittest.TestCase):
                         [("o1", "Complete"), ("o2", "Complete"), ("o3", "Fragmented"), ("o4", "Missing")])
             genomes = [{"group": "fungi", "genome_acc": "g1", "phylum": "Asco", "refset": "ascomycota", "tax_status": "complete"},
                        {"group": "fungi", "genome_acc": "g2", "phylum": "Asco", "refset": "ascomycota", "tax_status": "complete"}]
-            n, nb, no = qc.run(genomes, [tmp / "busco_qc.tsv", tmp / "absent.tsv"], tmp / "odb", tmp / "out")
+            n, nb, no = qc.run(genomes, [f"{tmp}/busco_qc.tsv@{tmp}", tmp / "absent.tsv"], tmp / "odb", tmp / "out")
             self.assertEqual((n, nb, no), (2, 1, 1))
             with open(tmp / "out" / "genome_stats.tsv") as h:
                 rows = {r["genome_acc"]: r for r in csv.DictReader(h, delimiter="\t")}
@@ -103,6 +103,22 @@ class TestQc(unittest.TestCase):
             p = sm.Presence.read(tmp / "out" / "presence_orthodb.tsv.gz", genomes=["g1", "g2"])
             self.assertEqual(p.markers, ["o1", "o2"])
             self.assertEqual((tmp / "out" / "clades.tsv").read_text().split(), ["genome_acc", "clade", "g1", "ascomycota", "g2", "ascomycota"])
+
+
+class TestRelativeBusco(unittest.TestCase):
+    def test_each_manifest_has_its_own_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            write_table(tmp / "meta" / "outputs" / "busco" / "g1" / "full_table.tsv", [("b1", "Complete")])
+            write_table(tmp / "tree" / "output" / "busco" / "e1" / "full_table.tsv", [("b1", "Complete"), ("b2", "Complete")])
+            (tmp / "meta_qc.tsv").write_text("group\tgenome_acc\tbusco_result\tcomplete_count\nfungi\tg1\toutputs/busco/g1/full_table.tsv\t1\n")
+            (tmp / "tree_qc.tsv").write_text("group\tgenome_acc\tbusco_result\tcomplete_count\nexternal\te1\toutput/busco/e1/full_table.tsv\t2\n")
+            tables = qc.busco_tables([f"{tmp}/meta_qc.tsv@{tmp}/meta", f"{tmp}/tree_qc.tsv@{tmp}/tree"])
+            self.assertEqual(tables["g1"], f"{tmp}/meta/outputs/busco/g1/full_table.tsv")
+            self.assertEqual(tables["e1"], f"{tmp}/tree/output/busco/e1/full_table.tsv")
+            self.assertEqual(qc.summarise(tables["e1"], ("Complete",))[1], 2)
+            # without @BASE the folder of the manifest is used
+            self.assertEqual(qc.busco_tables([str(tmp / "meta_qc.tsv")])["g1"], f"{tmp}/outputs/busco/g1/full_table.tsv")
 
 
 class TestManifest(unittest.TestCase):
