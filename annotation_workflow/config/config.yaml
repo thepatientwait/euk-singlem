@@ -62,6 +62,96 @@ orthodb:
 # `.../test_subset/`, so a later full run is not affected. The truncated file has no md5 check.
 test_subset: false
 test_subset_fasta_head_mb: 300
+test_genomes_per_group: 4      # genomes annotated per group in a test subset
+test_per_clade: 60             # candidate OGs per clade in a test subset
+
+# --- genomes to annotate ------------------------------------------------------------------------------------------------
+# One list for everything: the metapackage genomes (fungi, algae, p10k, ncbi, tsa) and the tree workflow's own genomes
+# ("external", tree-only). Paths are relative to this folder.
+genomes:
+  metapackage_root: "../metapackage_workflow"
+  metapackage_manifest: "../metapackage_workflow/outputs/metadata/manifests/genomes_to_process.paths"
+  taxonomy_mapping: "../metapackage_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv"
+  external_taxonomy: "../tree_workflow/output/external/metadata/taxonomy_mapping_rebuilt.tsv"
+  external:                       # same settings as `external:` in tree_workflow/config.yaml
+    group_name: "external"
+    cluster_table: "/work/microbiome/binchicken/DeepOceanEukaryotes/clusters/genome_clusters_95.tsv"
+    cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
+    manifest: "../tree_workflow/inputs/external_genomes.paths"
+  # BUSCO results to compare with (the BUSCO set is produced by the metapackage / tree workflows)
+  busco_qc:
+    - "../metapackage_workflow/outputs/metadata/qc/busco_quality_control_results.tsv"
+    - "../tree_workflow/output/external/metadata/busco_quality_control_results.tsv"
+  busco_root: "../metapackage_workflow"       # relative busco_result paths in the first manifest are relative to this
+
+# --- markers ------------------------------------------------------------------------------------------------------------
+# Which reference proteins are searched in a genome depends on its clade (a refset = a list of clades of clades.tsv whose
+# candidate OGs are used). Cheaper than searching everything everywhere; "other" (unknown or unlisted phyla) searches
+# the candidates of every clade.
+refsets:
+  ascomycota:    [Eukaryota, Fungi, Ascomycota]
+  basidiomycota: [Eukaryota, Fungi, Basidiomycota]
+  fungi:         [Eukaryota, Fungi]
+  chlorophyta:   [Eukaryota, Chlorophyta]
+  rhodophyta:    [Eukaryota, Rhodophyta]
+  stramenopiles: [Eukaryota, Stramenopiles]
+  alveolata:     [Eukaryota, Alveolata]
+  euglenozoa:    [Eukaryota, Euglenozoa]
+  amoebozoa:     [Eukaryota, Amoebozoa]
+  other:         [Eukaryota, Fungi, Ascomycota, Basidiomycota, Chlorophyta, Rhodophyta, Stramenopiles, Alveolata, Euglenozoa, Amoebozoa]
+refset_by_phylum:
+  Ascomycota: ascomycota
+  Basidiomycota: basidiomycota
+  Mucoromycota: fungi
+  Mortierellomycota: fungi
+  Glomeromycota: fungi
+  Kickxellomycota: fungi
+  Zoopagomycota: fungi
+  Entomophthoromycota: fungi
+  Basidiobolomycota: fungi
+  Chytridiomycota: fungi
+  Neocallimastigomycota: fungi
+  Blastocladiomycota: fungi
+  Monoblepharomycota: fungi
+  Rozellomycota: fungi
+  Aphelidiomycota: fungi
+  Microsporidia: fungi
+  Sanchytriomycota: fungi
+  Calcarisporiellomycota: fungi
+  Olpidiomycota: fungi
+  Chlorophyta: chlorophyta
+  Prasinodermophyta: chlorophyta
+  Rhodophyta: rhodophyta
+  Oomycota: stramenopiles
+  Bacillariophyta: stramenopiles
+  Ochrophyta: stramenopiles
+  Apicomplexa: alveolata
+  Ciliophora: alveolata
+  Perkinsozoa: alveolata
+  Euglenozoa: euglenozoa
+  Evosea: amoebozoa
+  Discosea: amoebozoa
+  Tubulinea: amoebozoa
+
+markers:
+  # candidate OGs (og_candidates.py): present in >= min_presence of a clade's species, single-copy in >= min_single of those
+  min_presence: 0.8
+  min_single: 0.8
+  min_species: 10            # clades with fewer species in OrthoDB are skipped
+  per_clade: 1500            # best OGs kept per clade (by presence x single-copy share)
+  refs_per_clade: 2          # reference proteins per OG and clade
+  max_refs_per_og: 6
+  # placement (orthodb_place.py)
+  threads: 4
+  min_coverage: 0.8          # share of a reference protein that must align for a Complete / Duplicated call
+  min_fragment: 0.3
+  # greedy selection (select_markers.py): about `target_per_genome` markers per genome, from at most `max_markers`
+  target_per_genome: 200
+  max_markers: 2000
+  alpha: 0.5                 # 0 = every genome counts equally, 1 = every clade counts equally
+  presence_statuses: "Complete"
+  # export: take the first `export_markers` of the greedy order (tune with the benchmarking workflow)
+  export_markers: 500
 
 # A file smaller than this is an error page, not data
 min_download_bytes: 1000
@@ -72,6 +162,7 @@ resources:
   total_attempts: 3
 
 paths:
+  annotation: "outputs/annotation"
   orthodb_raw: "outputs/orthodb/raw"
   orthodb_eukaryota: "outputs/orthodb/eukaryota"
   orthodb_index: "outputs/orthodb/index"

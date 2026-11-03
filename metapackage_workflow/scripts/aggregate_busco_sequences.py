@@ -24,7 +24,7 @@ MAX_CANDIDATE_COPIES = 6  # candidate copies kept per Duplicated gene when copie
 
 
 def parse_busco_file(busco_file: Path, use_multi_copy: bool,
-                     keep_all_copies: bool = False) -> Tuple[str, str, pl.DataFrame]:
+                     keep_all_copies: bool = False, markers=None) -> Tuple[str, str, pl.DataFrame]:
     """
     Parse a BUSCO results file and extract group, genome_acc, and complete genes.
     
@@ -33,6 +33,8 @@ def parse_busco_file(busco_file: Path, use_multi_copy: bool,
         use_multi_copy: also include Duplicated genes
         keep_all_copies: keep up to MAX_CANDIDATE_COPIES copies of each Duplicated gene (best score
             first) instead of only the top one, so the aggregation can choose among them
+        markers: optional collection of marker ids; only these genes are used (a selected marker set,
+            e.g. from the annotation workflow, where a run lists thousands of candidate markers)
         
     Returns:
         Tuple of (group, genome_acc, complete_genes_dataframe)
@@ -51,6 +53,9 @@ def parse_busco_file(busco_file: Path, use_multi_copy: bool,
     # Debug: log the column names to understand the structure
     logger.debug(f"BUSCO file columns: {busco_df.columns}")
     
+    if markers is not None:
+        busco_df = busco_df.filter(pl.col('Busco id').is_in(list(markers)))
+
     # Validate that required columns exist
     if 'Status' not in busco_df.columns:
         raise ValueError(f"Missing 'Status' column in {busco_file}. Found columns: {busco_df.columns}")
@@ -176,7 +181,7 @@ def calculate_sequence_length(sequence: str) -> int:
 
 
 def process_single_busco_file(busco_file_str: str, use_multi_copy: bool,
-                              keep_all_copies: bool = False) -> Tuple[Dict[str, Dict], Optional[str]]:
+                              keep_all_copies: bool = False, markers=None) -> Tuple[Dict[str, Dict], Optional[str]]:
     """
     Process a single BUSCO file and return results.
     
@@ -196,7 +201,7 @@ def process_single_busco_file(busco_file_str: str, use_multi_copy: bool,
     
     try:
         # Parse BUSCO results
-        group, genome_acc, selected_genes = parse_busco_file(busco_file, use_multi_copy, keep_all_copies)
+        group, genome_acc, selected_genes = parse_busco_file(busco_file, use_multi_copy, keep_all_copies, markers)
         
         # Extract gene sequences
         gene_data = extract_gene_sequences(busco_file, selected_genes, group, genome_acc)
@@ -241,7 +246,7 @@ def merge_gene_sequences(results: List[Tuple[Dict[str, Dict], Optional[str]]]) -
 
 
 def process_all_busco_results(busco_files: List[str], use_multi_copy: bool,
-                              keep_all_copies: bool = False) -> Dict[str, Dict]:
+                              keep_all_copies: bool = False, markers=None) -> Dict[str, Dict]:
     """
     Process all BUSCO result files and extract gene sequences using multiprocessing.
     
@@ -260,7 +265,7 @@ def process_all_busco_results(busco_files: List[str], use_multi_copy: bool,
     # Process files in parallel
     logger.info("Starting parallel processing of BUSCO files...")
     results = Parallel(n_jobs=n_jobs, prefer="threads", verbose=1)(
-        delayed(process_single_busco_file)(busco_file, use_multi_copy, keep_all_copies)
+        delayed(process_single_busco_file)(busco_file, use_multi_copy, keep_all_copies, markers)
         for busco_file in busco_files
     )
     
@@ -692,6 +697,13 @@ def main():
     for stale in (genome_input_dir_early / "genomes").glob("*.faa"):
         stale.unlink()
     
+    # Optional marker list (param marker_list): one id per line; only these genes are aggregated
+    marker_list = str(snakemake.params.get('marker_list', '') or '')
+    markers = None
+    if marker_list:
+        markers = frozenset(line.split("\t")[0].strip() for line in open(marker_list) if line.strip() and not line.startswith("#"))
+        logger.info(f"Aggregating only the {len(markers)} markers listed in {marker_list}")
+
     # Load taxonomy mapping
     logger.info(f"Loading taxonomy mapping from {taxonomy_file}")
     taxonomy_df = pl.read_csv(taxonomy_file, separator='\t')
@@ -700,7 +712,7 @@ def main():
                 f"({len(usable_taxonomy)} with usable taxonomy)")
     
     # Process all BUSCO results - let errors bubble up
-    gene_sequences = process_all_busco_results(busco_results, use_multi_copy, keep_all_copies=peer_selection)
+    gene_sequences = process_all_busco_results(busco_results, use_multi_copy, keep_all_copies=peer_selection, markers=markers)
     
     # Validate we got meaningful results
     if not gene_sequences:

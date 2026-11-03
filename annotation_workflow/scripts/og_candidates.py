@@ -4,6 +4,7 @@
     og_candidates.py stats OG2GENES.gz LEVEL2SPECIES.gz clades.tsv OUT.tsv
     og_candidates.py select OUT.tsv candidates.tsv --min-presence 0.8 --min-single 0.8 --per-clade 400 --min-species 10
     og_candidates.py references candidates.tsv OGFASTA LEVEL2SPECIES.gz clades.tsv refs.faa --per-clade 2 --max-per-og 8
+    og_candidates.py split refs.faa candidates.tsv OUTDIR --refset fungi=Eukaryota,Fungi --refset alga=Eukaryota,Chlorophyta
 
 * ``stats``: for every OG, in each clade (``clades.tsv``: ``name<TAB>taxid``), how many species have it
   (``<clade>_present``) and in how many of those it is single-copy (``<clade>_single``). One streaming pass over the
@@ -188,6 +189,40 @@ def reference_sequences(candidates, og_fasta, members, n_clades, per_clade=2, ma
         yield from picked
 
 
+def split_refsets(refs_fasta, candidates, refsets, out_dir):
+    """Write ``<out_dir>/<refset>.faa`` with the reference sequences of the OGs that were chosen for any clade of the refset.
+
+    ``refsets``: ``{refset name: [clade names]}``. Returns ``{refset: (OGs, sequences)}``.
+    """
+    og_clades = {}
+    with open(candidates, encoding="utf-8") as handle:
+        next(handle)
+        for line in handle:
+            f = line.rstrip("\n").split("\t")
+            og_clades[f[0]] = set(f[1].split(","))
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    wanted = {name: {og for og, cl in og_clades.items() if cl & set(clades)} for name, clades in refsets.items()}
+    handles = {name: open(out_dir / f"{name}.faa", "w", encoding="utf-8") for name in refsets}
+    counts = {name: [len(wanted[name]), 0] for name in refsets}
+    try:
+        keep, header = [], None
+        with open_binary(refs_fasta) as handle:
+            for raw in handle:
+                line = raw.decode()
+                if line.startswith(">"):
+                    og = line[1:].strip().rpartition("|")[2]
+                    keep = [n for n in refsets if og in wanted[n]]
+                    for n in keep:
+                        counts[n][1] += 1
+                for n in keep:
+                    handles[n].write(line)
+    finally:
+        for h in handles.values():
+            h.close()
+    return {n: tuple(v) for n, v in counts.items()}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -203,6 +238,9 @@ def main(argv=None):
     c.add_argument("candidates"); c.add_argument("og_fasta"); c.add_argument("level2species"); c.add_argument("clades"); c.add_argument("out")
     c.add_argument("--per-clade", type=int, default=2)
     c.add_argument("--max-per-og", type=int, default=8)
+    d = sub.add_parser("split")
+    d.add_argument("refs"); d.add_argument("candidates"); d.add_argument("out_dir")
+    d.add_argument("--refset", action="append", required=True, help="NAME=clade1,clade2 (repeat)")
     args = parser.parse_args(argv)
     if args.command == "stats":
         n, clades, sizes = write_stats(args.og2genes, args.level2species, args.clades, args.out)
@@ -213,6 +251,10 @@ def main(argv=None):
         write_candidates(args.out, chosen, names, sizes, rows)
         per = Counter(c for v in chosen.values() for c in v)
         print(f"select: {len(chosen):,} candidate OGs; per clade {dict(per)}")
+    elif args.command == "split":
+        refsets = {a.split("=", 1)[0]: a.split("=", 1)[1].split(",") for a in args.refset}
+        counts = split_refsets(args.refs, args.candidates, refsets, args.out_dir)
+        print("split: " + ", ".join(f"{n}: {o} OGs, {q} sequences" for n, (o, q) in counts.items()))
     else:
         clades = read_clades(args.clades)
         members, _ = organism_clades(args.level2species, clades)

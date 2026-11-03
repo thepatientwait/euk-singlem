@@ -1,0 +1,11 @@
+#name	taxid	(clades of OrthoDB's level2species used to find markers that are widespread and single-copy WITHIN a clade; Eukaryota itself has almost none)
+Eukaryota	2759
+Fungi	4751
+Ascomycota	4890
+Basidiomycota	5204
+Chlorophyta	3041
+Rhodophyta	2763
+Stramenopiles	33634
+Alveolata	33630
+Euglenozoa	33682
+Amoebozoa	554915

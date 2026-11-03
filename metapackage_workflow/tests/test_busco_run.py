@@ -123,6 +123,12 @@ class TestBuscoRun(unittest.TestCase):
         self.assertEqual(legacy, condensed)
         self.assertEqual(set(legacy), {"1at2759", "2at2759"})
 
+    def test_marker_list_restricts_the_genes(self):
+        table = self.run / "full_table.tsv"
+        only, err = agg.process_single_busco_file(str(table), use_multi_copy=True, markers=frozenset({"2at2759"}))
+        self.assertIsNone(err)
+        self.assertEqual(set(only), {"2at2759"})
+
     def test_extraction_of_exon_blocks_matches_for_both_layouts(self):
         genome = self.root / "g.fasta"
         genome.write_text(">c1\n" + "".join("ACGT"[i % 4] for i in range(400)) + "\n>c2\n" + "ACGT" * 30 + "\n")

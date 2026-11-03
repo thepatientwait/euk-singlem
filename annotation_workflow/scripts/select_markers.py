@@ -24,6 +24,7 @@ lazy priority queue re-evaluates only the markers near the top.
 """
 import argparse
 import csv
+import gzip
 import heapq
 import sys
 from collections import defaultdict
@@ -62,7 +63,8 @@ class Presence:
 
     @classmethod
     def read(cls, path, genomes=None):
-        with open(path, newline="", encoding="utf-8") as handle:
+        opener = gzip.open if str(path).endswith(".gz") else open
+        with opener(path, "rt", newline="", encoding="utf-8") as handle:
             reader = csv.reader(handle, delimiter="\t")
             header = next(reader)
             if header[:2] != ["genome_acc", "marker"]:
