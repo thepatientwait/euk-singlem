@@ -88,6 +88,7 @@ rule all:
         f"{ANN}/qc/genome_stats.tsv",
         f"{ANN}/export/orthodb_markers.txt",
         f"{ANN}/export/busco_markers.txt",
+        f"{ANN}/export/hmm/markers_with_hmm.txt",
         f"{NOTEBOOK_DIR}/annotation_qc.ipynb",
         # annotator benchmark (only with --config benchmark=true)
         [f"{BM_DIR}/summary.tsv", f"{NOTEBOOK_DIR}/annotator_benchmark.ipynb"] if BENCH else [],

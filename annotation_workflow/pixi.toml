@@ -28,6 +28,8 @@ diamond = ">=2.1"
 miniprot = "*"
 metaeuk = "*"
 augustus = "*"
+mafft = "*"
+hmmer = "*"
 
 # executing the QC / benchmark notebooks
 [feature.notebook.dependencies]

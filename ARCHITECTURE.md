@@ -26,7 +26,7 @@ JGI / NCBI / P10K  --download_data.smk-->  outputs/genomes/{fungi,algae,ncbi,p10
 | `subworkflows/generate_metapackage.smk` | Phase 2 (~25 rules): `run_busco`, `busco_results_quality_control`, `extract_marker_cds`, `dereplicate_genomes` (galah on marker CDS), `aggregate_busco_sequences`, `graftm_create`, `intron_window`, `window_intron_summary`, `intron_survey_notebook`, `singlem_create`, off-target rules, `create_draft_metapackage`, `extract_transcripts`, `eukaryotic_transcripts`, `aggregate_transcript_taxonomy`, `make_nucleotide_sdb`, `create_final_metapackage` |
 | `config/config.yaml` | Behaviour (multicopy: `busco.quality_control.multi_copy_selection`/`multi_copy_min_gain`, `singlem.introns.*`, BUSCO, derep, download limits). `paths.yaml` = every output path. `secrets.yaml` = JGI token (gitignored). `dryrun.yaml` |
 | `helpers.py` | Config/paths loading, DAG filters (skip PURGED, present genomes), `get_genomes_with_transcripts_factory`, bool parsing of `--config` overrides |
-| `scripts/` | One script per rule. Key ones below |
+| `scripts/` | One script per rule. Key ones below. `marker_source: orthodb` (config or `--config`) builds from the annotation workflow's markers into `outputs/orthodb_markers/` |
 | `notebooks/` | `build_intron_survey.py` generates `intron_survey.ipynb`; executed copies in `notebooks/rendered/` (gitignored) |
 | `snapshots/intron_survey/` | Frozen survey results (gitignored); `scripts/snapshot_intron_survey.py create/compare/render` |
 | `tests/` | downloads, taxonomy, multicopy, peer copy selection, introns, transcripts, snapshot, tsa (discovery, download filter, transcriptome BUSCO tables, marker CDS, quality penalty) |
@@ -67,11 +67,15 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 
 ## annotation_workflow/ (branch `annotation`)
 
-See `annotation_workflow/README.md`. `snakefile` (rules `fetch_orthodb_file`/`link_orthodb_file`, `fetch_orthodb_sequence_head` /
-`head_orthodb_sequences` for the test subset, `orthodb_subset`, `orthodb_fasta`, `orthodb_diamond_index`), `config/config.yaml`
-(OrthoDB v13 files with MD5s; `test_subset`), `scripts/fetch_file.py` (resumable atomic download, `--max-bytes` ranged head),
-`scripts/orthodb_tables.py` (`subset`, `join-fasta`, streaming zlib reader that tolerates truncated gzip), `scripts/og_candidates.py` (per-clade OG statistics, candidate selection, reference sequences, refset split), `scripts/orthodb_place.py` (miniprot placement -> BUSCO-compatible run dir), `scripts/build_genome_list.py`, `scripts/annotation_qc.py` (BUSCO vs OrthoDB tables, QC manifests), `scripts/select_markers.py` (greedy multi-cover), `scripts/check_run.py` (report on a finished run), `rules/annotate.smk`, `scripts/download_summary.py`,
-`tests/`. Not yet: gene calling, pilot, marker-set analysis.
+See `annotation_workflow/README.md`. `snakefile` (OrthoDB download/subset/index rules, `test_subset`) includes `rules/annotate.smk`
+(genome list, OG statistics and candidates, references and refsets, `orthodb_place`, `annotation_qc`, `select_markers`, exports,
+`export_hmms`, QC notebook) and `rules/benchmark.smk` (annotator benchmark, `--config run_benchmark=true`).
+Scripts: `fetch_file.py`, `orthodb_tables.py` (subset, join-fasta, truncated-gzip-safe reader), `og_candidates.py`, `orthodb_place.py`,
+`build_genome_list.py`, `annotation_qc.py`, `select_markers.py`, `build_marker_hmms.py`, `check_run.py`, `download_summary.py`;
+benchmark: `benchmark_genomes.py`, `gff_models.py`, `reference_truth.py`, `compare_models.py`, `collect_benchmark.py`.
+Notebooks: `notebooks/annotation_qc.ipynb`, `notebooks/annotator_benchmark.ipynb` (templates built by `notebooks/build_*.py`; executed copies
+in `notebooks/rendered/`). `config/clades.tsv` = clades for candidate markers; `config/config.yaml` = refsets, markers, benchmark, genomes.
+`tests/` has `synthetic_run.py` / `synthetic_benchmark.py` fixtures. Not yet run on real data at scale.
 
 ## benchmarking_workflow/
 

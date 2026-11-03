@@ -40,6 +40,26 @@ TRANSCRIPTS  = config["generate"]["transcripts"]
 COMMON       = config["common"]
 INTRONS      = config["singlem"]["introns"]
 
+# Marker set the packages are built from (config singlem.marker_source, or `--config marker_source=orthodb`):
+#   busco    the 129 BUSCO genes (default): HMMs shipped with the lineage, hits from outputs/busco/
+#   orthodb  the markers chosen by annotation_workflow (greedy selection): hits from its OrthoDB runs, HMMs it built from the OG
+#            reference proteins. BUSCO still decides which genomes are used (QC manifest) and what is dereplicated.
+MARKER_SOURCE = str(config.get("marker_source", config["singlem"].get("marker_source", "busco"))).strip().lower()
+if MARKER_SOURCE not in ("busco", "orthodb"):
+    raise WorkflowError(f"marker_source must be busco or orthodb, not {MARKER_SOURCE!r}")
+if MARKER_SOURCE == "orthodb":
+    _export = Path(config["singlem"]["orthodb"]["annotation_dir"])
+    HMM_FILE = str(_export / "export" / "hmm" / "hmms" / "{busco_gene}.hmm")
+    GENE_NAMES = str(_export / "export" / "hmm" / "gene_names.tsv")
+    MARKER_MANIFEST = str(_export / "export" / "orthodb_qc_manifest.metapackage.tsv")
+    MARKER_LIST = str(_export / "export" / "hmm" / "markers_with_hmm.txt")
+    MARKER_FULL_TABLE = str(_export / "orthodb" / "{group}" / "{genome_acc}" / "run_orthodb" / "full_table.tsv")
+else:
+    HMM_FILE = COMMON["busco_hmm"]["file"]
+    GENE_NAMES = str(Path(COMMON["busco_hmm"]["dir"]).parent / "links_to_ODB12.txt")      # BUSCO id -> protein name
+    MARKER_MANIFEST = MARKER_LIST = ""
+    MARKER_FULL_TABLE = config["generate"]["busco"]["full_table"]
+
 # Intron variants (wildcard `introns`): corrected is always built, naive (the negative control) only on request
 # (singlem.introns.build_naive, or `--config build_naive=true`).
 def _as_bool(value):
@@ -56,25 +76,34 @@ SUBSET = str(config.get("subset", INTRONS.get("subset", "none")))
 SUBSET_ROOT = f"outputs/subset_{SUBSET}"
 
 
+# Where a non-default run writes: a subset run to outputs/subset_<name>/, a build from the OrthoDB markers to outputs/orthodb_markers/
+# (OrthoDB ids look like BUSCO ids, "12345at2759", but name other genes, so the two must never share paths).
+RELOCATE_ROOT = SUBSET_ROOT if SUBSET != "none" else ("outputs/orthodb_markers" if MARKER_SOURCE == "orthodb" else None)
+
+
 def _relocate(node):
-    """Move a subset run's outputs next to, not over, the real ones."""
+    """Move a run's outputs next to, not over, the real ones."""
     if isinstance(node, dict):
         return {key: _relocate(value) for key, value in node.items()}
     if isinstance(node, str):
-        for old, new in (("outputs/singlem/", f"{SUBSET_ROOT}/singlem/"), ("outputs/transcripts/", f"{SUBSET_ROOT}/transcripts/"),
-                         ("outputs/metadata/qc/valid_", f"{SUBSET_ROOT}/metadata/qc/valid_"),
-                         ("outputs/metadata/reports/", f"{SUBSET_ROOT}/metadata/reports/")):
+        for old, new in (("outputs/singlem/", f"{RELOCATE_ROOT}/singlem/"), ("outputs/transcripts/", f"{RELOCATE_ROOT}/transcripts/"),
+                         ("outputs/metadata/qc/valid_", f"{RELOCATE_ROOT}/metadata/qc/valid_"),
+                         ("outputs/metadata/reports/", f"{RELOCATE_ROOT}/metadata/reports/")):
             if node.startswith(old):
                 return new + node[len(old):]
     return node
 
 
-if SUBSET != "none":
+if RELOCATE_ROOT:
     SINGLEM, GRAFTM, TRANSCRIPTS = _relocate(SINGLEM), _relocate(GRAFTM), _relocate(TRANSCRIPTS)
-    SINGLEM["windows"]["notebook"] = f"notebooks/rendered/subset_{SUBSET}/intron_survey.ipynb"
+    SINGLEM["windows"]["notebook"] = (f"notebooks/rendered/subset_{SUBSET}/intron_survey.ipynb" if SUBSET != "none"
+                                      else "notebooks/rendered/orthodb_markers/intron_survey.ipynb")
 SUBSET_MANIFEST = f"{SUBSET_ROOT}/metadata/busco_quality_control_results.tsv"
+if MARKER_SOURCE == "orthodb" and SUBSET != "none":
+    raise WorkflowError("marker_source: orthodb does not support subset runs (the subset manifest points at BUSCO results)")
 # the genomes the survey, the aggregation and the transcript steps work on
-SURVEY_MANIFEST = BUSCO["quality_control_results"] if SUBSET == "none" else SUBSET_MANIFEST
+SURVEY_MANIFEST = (MARKER_MANIFEST if MARKER_SOURCE == "orthodb"
+                   else BUSCO["quality_control_results"] if SUBSET == "none" else SUBSET_MANIFEST)
 
 OFF_TARGET   = SINGLEM.get("off_target", {})
 OFF_TARGET_CONFIG = config["singlem"].get("off_target", {})
@@ -360,6 +389,10 @@ checkpoint dereplicate_genomes:
 
 
 def BUSCO_MANIFEST_FOR_AGGREGATION(wildcards):
+    if MARKER_SOURCE == "orthodb":
+        if DEREP_ENABLED:
+            raise WorkflowError("marker_source: orthodb does not support singlem.derep.enabled (the filtered manifest lists BUSCO results)")
+        return MARKER_MANIFEST
     if SUBSET != "none":
         return SUBSET_MANIFEST
     if DEREP_ENABLED:
@@ -401,7 +434,10 @@ checkpoint aggregate_busco_sequences:
         multi_copy_selection = config["busco"]["quality_control"].get("multi_copy_selection", "top_score"),
         multi_copy_min_gain = config["busco"]["quality_control"].get("multi_copy_min_gain", 0.02),
         # Keep sequences/genomes lacking a usable taxonomy (default: exclude them)
-        allow_missing_taxonomy = config["singlem"].get("allow_missing_taxonomy", False)
+        allow_missing_taxonomy = config["singlem"].get("allow_missing_taxonomy", False),
+        # marker_source: orthodb -> only the exported markers, with the HMMs built by the annotation workflow
+        marker_list = MARKER_LIST,
+        hmm_dir = str(Path(HMM_FILE).parent)
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     threads: 16
@@ -420,7 +456,7 @@ rule graftm_create:
         gpkg      = directory(GRAFTM["package"]),
         alignment = GRAFTM["alignment"]
     params:
-        hmm_path = lambda wildcards: COMMON["busco_hmm"]["file"].format(busco_gene=wildcards.busco_gene)
+        hmm_path = lambda wildcards: HMM_FILE.format(busco_gene=wildcards.busco_gene)
     threads: 1
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(mem_scale=2.0)
@@ -456,7 +492,7 @@ rule intron_window:
     """
     input:
         sequences      = SINGLEM["gene_input"]["gene"]["fasta"],
-        hmm            = lambda wildcards: COMMON["busco_hmm"]["file"].format(busco_gene=wildcards.busco_gene),
+        hmm            = lambda wildcards: HMM_FILE.format(busco_gene=wildcards.busco_gene),
         busco_manifest = SURVEY_MANIFEST
     output:
         position_naive     = intron_window_path("naive"),
@@ -508,7 +544,7 @@ rule intron_survey_notebook:
         introns  = COLLECT_INTRON_FILES("introns"),
         scans    = COLLECT_INTRON_FILES("scan"),
         taxonomy = DOWNLOAD["metadata"]["taxonomy"]["mapping"],
-        gene_names = str(Path(COMMON["busco_hmm"]["dir"]).parent / "links_to_ODB12.txt")  # BUSCO id -> protein name
+        gene_names = GENE_NAMES
     output:
         notebook = SINGLEM["windows"]["notebook"]
     params:
@@ -730,10 +766,11 @@ rule extract_transcripts:
     """Extract BUSCO gene sequences from the genome: corrected = cut at introns (one record per exon block), naive = whole gene span"""
     input:
         genome     = DOWNLOAD["genomes"]["by_group"],
-        full_table = BUSCO["full_table"]
+        full_table = MARKER_FULL_TABLE
     output:
         transcripts = TRANSCRIPTS["extracted"]
     params:
+        marker_list = MARKER_LIST,
         min_intron  = INTRONS["min_intron"],
         min_exon_nt = INTRONS["min_exon_nt"],
         mode        = lambda wildcards: "exon_blocks" if wildcards.introns == "corrected" else "gene_span"

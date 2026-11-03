@@ -1,8 +1,8 @@
 # annotation_workflow
 
 Gene families (orthologous groups, OGs) beyond the 129 BUSCO genes, to test a marker set of our own. BUSCO stays in
-`metapackage_workflow`; this workflow adds the OG route. Status: the OrthoDB download, eukaryote subset and DIAMOND index are
-implemented; gene calling, the pilot and the marker analysis are not (see the root `TODO.md`).
+`metapackage_workflow`; this workflow adds the OG route. Status: implemented end to end (download, candidate markers per clade, placement in every genome, QC for the BUSCO and
+OrthoDB sets, greedy marker selection, export, QC notebook, annotator benchmark); first real runs pending (see `../RUNBOOK.md`).
 
 ```bash
 cd annotation_workflow
@@ -23,6 +23,49 @@ pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-cond
 4. **Index** (`orthodb_diamond_index`): a DIAMOND database of those sequences; a hit names the gene and its OG.
 
 Memory of step 3: about 12 bytes per eukaryote gene (sorted 64-bit gene hashes + OG index), so a few GB; `mem_mb` is 24000.
+
+## The pipeline (rules/annotate.smk)
+
+1. **genome_list** (`build_genome_list.py`): every genome of the metapackage (fungi, algae, p10k, ncbi, tsa) and the tree's own genomes
+   (`external`, tree-only), minus animal/plant phyla (`skip_phyla`). Each genome gets a **refset** (clade group) from its phylum.
+2. **og_stats / og_candidates** (`og_candidates.py`): for each OG, in how many species of each clade (`config/clades.tsv`) it occurs and
+   how often single-copy. Whole Eukaryota has almost no universal OG (3 of 1.28 M in half the species), so candidates are **widespread
+   and single-copy within a clade** (>= `min_presence` and `min_single` of the clade's species, best `per_clade` per clade).
+3. **og_references / og_refsets**: 2 reference proteins per candidate OG and clade; the references of a refset's clades are what a genome
+   of that refset is searched with (so a fungus is not searched for Euglenozoa-specific markers).
+4. **orthodb_place** (`orthodb_place.py`, one job per genome): miniprot aligns the references to the genome; hits are grouped into loci
+   and each OG called Complete / Duplicated / Fragmented / Missing like BUSCO. Output: `orthodb/<group>/<acc>/run_orthodb/`
+   `{full_table.tsv, models.gff.gz, proteins.faa.gz}`, the layout of a condensed BUSCO run (`metapackage_workflow/scripts/busco_run.py`
+   reads it), so aggregation, intron survey, marker CDS and the tree work on it unchanged.
+5. **annotation_qc** (`annotation_qc.py`): per-genome counts and presence tables for the BUSCO set and the OrthoDB set, per-marker
+   prevalence, and QC manifests of the OrthoDB runs (`export/orthodb_qc_manifest*.tsv`, one without the tree-only genomes).
+6. **select_markers** (`select_markers.py`): greedy multi-cover. A marker is worth the (clade-weighted, `alpha`) number of genomes that
+   carry it and still lack `target_per_genome` markers; pick the best, update, repeat. The ordered list is the result: the first N rows
+   are the best N markers, with the coverage curve (what N buys). Run on both sets, so they can be compared.
+7. **export_markers / export_hmms**: the first `export_markers` OrthoDB markers, and a profile HMM per marker (MAFFT + hmmbuild of its
+   reference proteins; there are no shipped HMMs as for BUSCO) with a gene-name table. The metapackage uses these with
+   `marker_source: orthodb` (it writes to `outputs/orthodb_markers/`).
+8. **annotation_qc_notebook**: `notebooks/annotation_qc.ipynb` (template built by `notebooks/build_annotation_qc.py`), executed into
+   `notebooks/rendered/`: completeness per genome and group for both sets, duplication, marker prevalence, where the sets disagree,
+   greedy curves (how many markers are needed), generated key findings.
+
+`python scripts/check_run.py [--test-subset]` prints a report of a finished run and exits non-zero if something is wrong.
+
+## Annotator benchmark (`--config run_benchmark=true`, rules/benchmark.smk)
+
+Which annotator recovers the most marker genes, with the right exons? Genomes with a **published annotation** (P10K metadata: GFF + protein
+URLs; `benchmark.genomes_per_refset` per refset, size limits in the config) are annotated by `miniprot` (the pipeline's placement),
+`miniprot_sensitive` (`-k 5 -M 0`), `metaeuk` and `augustus` (ab initio with the closest species model, `benchmark.augustus_species`).
+The homology-based tools get the same reference proteins with the **genome's own species and genus removed** (otherwise a published
+genome finds its own proteins). Truth = the marker OGs that the published proteome contains (`reference_truth.py`: DIAMOND of the references
+against it, union of HSPs >= `truth_min_coverage` of a reference protein). `compare_models.py` then matches each predicted model to the
+reference gene (same strand, >= `min_overlap` of the reference CDS) and scores introns (sensitivity, precision, same count), internal
+exons and CDS overlap; `runtime.tsv` has seconds and peak memory (Snakemake `benchmark:`). The notebook
+`notebooks/annotator_benchmark.ipynb` shows recall per genome and clade, structure, which markers only one tool finds, and the cost, with
+generated key findings. First real trial (one Theileria genome, 9 Mb; 33 reference markers; BUSCO refseq proteins as evidence, 6 per OG):
+recall miniprot 36%, miniprot_sensitive 61%, metaeuk 42%, augustus 91%; intron sensitivity 0.52 / 0.47 / 0.07 / 0.32 (Augustus used the
+Cryptosporidium model); time 15 s / 40 s / 8 s / 6.6 min. One genome says little, but it already shows that the default miniprot setting
+misses many markers and that recall alone hides structure quality.
 
 ## Test subset
 

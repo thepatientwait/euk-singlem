@@ -244,6 +244,34 @@ rule export_markers:
         "tail -n +2 {input.busco} | cut -f2 > {output.busco}; wc -l {output.orthodb} {output.busco}"
 
 
+rule export_hmms:
+    """HMMs (MAFFT + hmmbuild of the reference proteins) and a gene-name table for the exported markers: what the metapackage needs
+    in place of the BUSCO lineage's HMMs (marker_source: orthodb)."""
+    input:
+        markers = f"{ANN}/export/orthodb_markers.txt",
+        refs = f"{ANN}/markers/references.faa",
+        ogs = f"{EUK}/{FILE_NAME['ogs']}"
+    output:
+        markers = f"{ANN}/export/hmm/markers_with_hmm.txt",
+        names = f"{ANN}/export/hmm/gene_names.tsv",
+        skipped = f"{ANN}/export/hmm/skipped.tsv"
+    params:
+        script = str(SCRIPTS_DIR / "build_marker_hmms.py"),
+        outdir = f"{ANN}/export/hmm",
+        bindir = env("annotate") + "/bin",
+        min_seqs = int(MARKERS.get("hmm_min_sequences", 5))
+    threads: 8
+    retries: ATTEMPTS - 1
+    resources:
+        mem_mb = 8000,
+        runtime = "4h"
+    log:
+        log_path("export_hmms")
+    shell:
+        "exec > {log} 2>&1; {PYTHON} {params.script} {input.markers} {input.refs} {input.ogs} {params.outdir} --min-seqs {params.min_seqs} "
+        "--threads {threads} --mafft {params.bindir}/mafft --hmmbuild {params.bindir}/hmmbuild"
+
+
 # --- QC notebook ----------------------------------------------------------------------------------------------------------------
 NOTEBOOK_DIR = "notebooks/rendered" + ("/test_subset" if TEST else "")
 TREE_SCRIPTS = (ROOT.parent / "tree_workflow" / "scripts").resolve()

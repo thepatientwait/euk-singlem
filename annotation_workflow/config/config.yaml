@@ -214,6 +214,7 @@ markers:
   presence_statuses: "Complete"
   # export: take the first `export_markers` of the greedy order (tune with the benchmarking workflow)
   export_markers: 500
+  hmm_min_sequences: 5       # markers with fewer reference sequences get no HMM and are not exported to the metapackage
 
 # A file smaller than this is an error page, not data
 min_download_bytes: 1000

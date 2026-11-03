@@ -23,10 +23,13 @@ submit via `snakemake_mqsub`, the user starts big runs.
 | TSA transcriptomes | Code written on branch `transcripts`: discovery (377 novel projects, ~7 GB), download, manifest, BUSCO transcriptome mode, aggregation, CDS extraction, intron-survey exclusion. Coolia BUSCO trial OK. Nothing downloaded into `outputs/genomes/tsa/` yet; BUSCO on TSA not run |
 | Derep | galah on marker CDS implemented (`extract_marker_cds`, `dereplicate_genomes`); validated on 1,303 genomes. Not run on the full set (needs phase-2 BUSCO) |
 | tree_workflow | RED monotone fix, MIXED majority naming, peer copy selection, label masking all done; tested on `family5` only. Full tree not run |
-| annotation_workflow | OrthoDB **v13** download/subset/join/DIAMOND index implemented and verified on real data (`annotation` branch); `test_subset` flag; gene calling, pilot and marker analysis not started |
+| annotation_workflow | Implemented end to end on branch `annotation` (download, candidates, placement, QC, greedy selection, export, HMMs, QC notebook, annotator benchmark); tested on synthetic data and a few real genomes; no full run yet |
 | benchmarking_workflow | Early stage; needs `final.smpkg`; `plan.md` uncommitted in nested repo |
 
 ## Decisions in force
+
+- Annotation (Nov 3): both marker sets (BUSCO and OrthoDB) feed both the metapackage and the tree, to compare; markers are chosen per clade (whole Eukaryota has almost no universal OG) by a greedy multi-cover that maximises the genomes reaching a target number of markers; the number of markers per genome is to be tuned with the benchmarking workflow once it works (TODO); the tree-only `external` genomes are annotated too; BUSCO ids and OrthoDB v13 ids are not mapped.
+- Working style: small runs are done directly; big jobs go on the queue and are listed in `RUNBOOK.md`.
 
 - Tree variants: `{derep: all|derep} x {copies: single|multi}`. `single` = Complete BUSCOs only; `multi` adds one Duplicated copy.
 - Duplicated copy choice: peer similarity (`multi_copy_selection: peer`) with `min_gain` 0.02; falls back to top BUSCO score.
@@ -42,6 +45,10 @@ submit via `snakemake_mqsub`, the user starts big runs.
 - The user always runs the Snakemake workflows; the assistant only does dry runs, tests and scratch trials (see `AGENTS.md`).
 
 ## Gotchas
+
+- The assistant's PBS job has a wall time (12 h) and `/tmp` scratch disappears when it ends; tool calls time out at ~2 min, so full-DAG dry runs of the metapackage (5-10+ min) go in the background (`setsid nohup`).
+- `--config benchmark=...` would overwrite the `benchmark:` settings block of the annotation config: the flag is `run_benchmark`.
+- OrthoDB ids look like BUSCO ids (`12345at2759`) but name other genes: builds from the two sets never share output paths (`outputs/orthodb_markers/`).
 
 - `--config key=false` arrives as the string `"false"`; use the helper that parses booleans.
 - Use `--rerun-triggers mtime` (or the orchestrator's flags) or code edits rerun hundreds of BUSCO jobs. `ancient()` guards `run_external_busco` inputs.

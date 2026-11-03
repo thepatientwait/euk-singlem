@@ -561,7 +561,7 @@ def reorganize_for_singlem_genome_input(
     
     # Create HMMs and names file for BUSCO genes
     hmms_and_names_file = output_dir / "hmms_and_names_busco.tsv"
-    busco_hmm_dir = Path("busco_downloads/lineages/eukaryota_odb12/hmms")
+    busco_hmm_dir = Path(str(snakemake.params.get('hmm_dir', '') or "busco_downloads/lineages/eukaryota_odb12/hmms"))
     
     with open(hmms_and_names_file, 'w') as f:
         f.write("gene\tname\tfilepath\tdescription\n")

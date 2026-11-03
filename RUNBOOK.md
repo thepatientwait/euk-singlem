@@ -46,6 +46,33 @@ pixi run python scripts/check_run.py
 Needs phase 2 (step 1) done first: it compares against the BUSCO results. Think about resources before submitting 21k miniprot
 jobs: each needs ~4 GB and a few CPU-minutes per 100 reference OGs; `markers.threads`, `refsets` and `per_clade` set the cost.
 
+## 3b. Annotator benchmark (which tool recovers the most markers; small)
+
+```bash
+cd annotation_workflow
+$P --config test_subset=true run_benchmark=true      # one benchmark genome per refset, ~20 min; needs the test subset's refsets
+pixi run python scripts/check_run.py --test-subset
+$P --config run_benchmark=true                       # 3 genomes per refset (config benchmark.*); 4 tools each, hours; or put on the queue
+```
+Results: `outputs/annotation/benchmark/{summary,per_og,runtime}.tsv` and the notebook `notebooks/rendered/annotator_benchmark.ipynb`
+(key findings at the top: best tool by recall, what a second tool adds, intron recovery, cost). The published annotations are
+downloaded from CNCB (the P10K links); if the cluster cannot reach them, `outputs/annotation/benchmark/reference/<acc>.{gff,faa}.gz`
+can be put there by hand and Snakemake will use them. The genome's own species and genus are removed from the references first.
+
+## 3c. Build the metapackage from the OrthoDB markers (after step 3)
+
+```bash
+cd metapackage_workflow
+$P -s subworkflows/generate_metapackage.smk --config marker_source=orthodb --rerun-triggers mtime -n   # dry run: check the DAG first
+```
+This reads the exported marker list, QC manifest and HMMs from `../annotation_workflow/outputs/annotation/export/` (`export_hmms` builds
+the HMMs: MAFFT + hmmbuild of each marker's reference proteins; markers with fewer than `markers.hmm_min_sequences` references are dropped).
+BUSCO still decides which genomes pass QC. Not supported with this setting: subset runs and `singlem.derep.enabled`.
+Packages, windows and transcripts are written to `outputs/orthodb_markers/` (not `outputs/singlem/`): OrthoDB ids look like BUSCO ids
+("12345at2759") but name other genes, so the two builds never share paths. The executed intron notebook goes to
+`notebooks/rendered/orthodb_markers/`. The tree workflow still reads `outputs/singlem/input` (BUSCO genes) unless its
+`metapackage.singlem_input_dir` is changed.
+
 ## 4. Tree workflow (after phase 2)
 
 ```bash
