@@ -53,6 +53,11 @@ Memory of step 3: about 12 bytes per eukaryote gene (sorted 64-bit gene hashes +
 
 ## Annotator benchmark (`--config run_benchmark=true`, rules/benchmark.smk)
 
+> **Read the numbers as agreement with a published annotation, not accuracy.** A published annotation is another pipeline's output (for
+> the trial genome a Funannotate/EvidenceModeler consensus of four ab initio predictors, RNA-seq and protein evidence, curated by hand),
+> often with closer evidence than the tools under test, and one of the tools (Augustus) may be among its inputs. Known weaknesses of this
+> first version, and the planned fixes, are the section "Annotator benchmark: make the yardstick defensible" (B1-B9) in the root `TODO.md`.
+
 Which annotator recovers the most marker genes, with the right exons? Genomes with a **published annotation** (P10K metadata: GFF + protein
 URLs; `benchmark.genomes_per_refset` per refset, size limits in the config) are annotated by `miniprot` (the pipeline's placement),
 `miniprot_sensitive` (`-k 5 -M 0`), `metaeuk` and `augustus` (ab initio with the closest species model, `benchmark.augustus_species`).

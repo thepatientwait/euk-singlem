@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-10-28. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
+Last updated: 2026-11-04. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
 
 ## Runs only the user can start (batch queue)
 
@@ -18,6 +18,33 @@ The ordered list of commands to run is in `RUNBOOK.md`.
 
 A. Condense the BUSCO results that already exist (about 9k metapackage genomes + 263 external): `cd metapackage_workflow && pixi run python scripts/condense_busco_runs.py outputs/busco` (report only), then add `--apply --threads 8` (or `mqsub`); same for `../tree_workflow/output/external/busco`. A BUSCO result is ~340 MB (a 167 MB miniprot index, 120 MB logs, 48 MB `tmp`) and becomes ~0.2 MB. New runs condense themselves (`busco.condense: true`).
 
+## Annotator benchmark: make the yardstick defensible (do before trusting its numbers)
+
+The first benchmark design called the published annotation "ground truth". It is not (Nov 4): it is a consensus of other tools, and it
+had closer evidence than the tools under test. Steps, in order:
+
+B1. **Stricter truth.** Today a marker counts as "in the reference" when a published protein is covered >= 50% by the union of DIAMOND HSPs
+    (`reference_truth.py`, `benchmark.truth_min_coverage`). That admits weak look-alikes (one OG had a bitscore-85 hit; miniprot alone found
+    nothing there). Require a strong, full-length match (e.g. reciprocal best hit, high coverage and score) and keep the `multi` exclusion.
+B2. **Gene-level precision**, not only recall. Recall counts a locus as found when *any* model overlaps it, so a tool that annotates every
+    gene (Augustus) wins by construction. Add: is the predicted model at the locus really the marker (protein match to the references)? and
+    how many predicted marker loci have no reference gene?
+B3. **Diagnose the 17-of-33 miniprot misses** (zero overlap) beyond the one OG checked: default sensitivity, six distant references per OG
+    (own genus removed), the Complete/Fragmented thresholds. `-k 5 -M 0` found 20 instead of 12.
+B4. **Independent intron truth from RNA-seq.** Align public RNA-seq of the same species to the genome (e.g. SRA DRR118936-9 for the Theileria
+    trial genome) and take splice junctions; score predicted introns against them. Independent of every gene predictor. Needs public RNA-seq
+    per species. (The TSA transcriptomes cannot serve: `discover_tsa` keeps only taxa WITHOUT a genome.)
+B5. **Record provenance per benchmark genome** (BioProject -> linked PubMed, "Annotation Method" in the GenBank record when present) in
+    `benchmark/genomes.tsv`, and report results by annotation method. Prefer RefSeq (NCBI Gnomon, transcript evidence) and curated genomes.
+B6. **Cover fungi.** `benchmark_genomes.py select` only reads the P10K metadata, i.e. protists (711 of 2,783 P10K genomes have GFF + protein).
+    No fungi or green algae are benchmarked, yet fungi are most of the data and differ (many introns, strong splice signals). Add RefSeq fungi
+    (files sit next to the genome on the NCBI FTP) and/or JGI MycoCosm/PhycoCosm gene catalogues (the JGI download filter only fetches assemblies).
+B7. **Score by the real goal:** does the SingleM window chosen from a tool's introns overlap a real (RNA-supported) intron? Report that next to
+    intron sensitivity (reference introns reproduced exactly / all reference introns) and precision (predicted introns that are real / all predicted).
+B8. Optional: a looser intron match (ends within a few bases) alongside the strict one.
+B9. Until B1-B5 are done, read benchmark numbers as "agreement with the published annotation", and do not choose the placement tool from the
+    Theileria trial alone.
+
 ## Next to build
 
 5. **TSA transcriptomes** (branch `transcripts`; code done, runs pending).
@@ -26,7 +53,7 @@ A. Condense the BUSCO results that already exist (about 9k metapackage genomes +
    - TSA tips are flagged (`source_group`) and broken out in `tree_accuracy`/`tree_diagnostics` (done). Check the thresholds `TSA_EXCESS` and `TSA_GENES` against the first real run.
    - Intron status for TSA taxa is unknown by design (excluded from `intron_window`).
 6. **Derep with galah on marker CDS** (done, branch `transcripts`; full run pending). Rerun the validation on the full set after phase 2 (compare with `genome_clusters.tsv`, tune `ani` 97 and `min_aligned_fraction` 15). `enabled: false` still means the metapackage is not built from representatives; the tree's `derep` mode uses them.
-7. **Annotation workflow** (branch `annotation`; implemented, see `RUNBOOK.md` steps 2-3c): run the test subset, then the full run; read the QC notebook and `check_run.py`; run the annotator benchmark and decide the placement tool (first trial on one genome: default miniprot misses many markers, `-k 5 -M 0` finds 1.7x more, Augustus found most but gets introns poorly); choose `target_per_genome` / `export_markers` from the curves; then `marker_source: orthodb` for the metapackage (HMMs come from MAFFT + hmmbuild of the references: check the windows/intron survey on them) and point the tree at the OrthoDB markers (not wired: the tree reads `outputs/singlem/input`).
+7. **Annotation workflow** (branch `annotation`; implemented, see `RUNBOOK.md` steps 2-3c): run the test subset, then the full run; read the QC notebook and `check_run.py`; run the annotator benchmark (after B1-B5 above) and decide the placement tool (first trial on one protist genome, agreement with a consensus annotation: default miniprot misses many markers, `-k 5 -M 0` finds 1.7x more, Augustus overlaps most but has low intron precision; not conclusive); choose `target_per_genome` / `export_markers` from the curves; then `marker_source: orthodb` for the metapackage (HMMs come from MAFFT + hmmbuild of the references: check the windows/intron survey on them) and point the tree at the OrthoDB markers (not wired: the tree reads `outputs/singlem/input`).
 8. (Decided: no speed-up of the intron survey. A genome lookup costs ~31 ms, the 129 gene jobs run in parallel; raise `threads` of `intron_window` if the first full run is slow.)
 9. Test whether the window-coordinate bug (`HISTORY.md` section 8) affected recovery of existing packages. **Blocked on the benchmarking workflow** (needs `final.smpkg`); finish that first.
 

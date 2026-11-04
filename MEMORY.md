@@ -1,6 +1,6 @@
 # MEMORY: current state, decisions and gotchas
 
-Last updated: 2026-10-28 (branches: `transcripts` = TSA + galah derep, `annotation` = OrthoDB/own markers; base `feature/v2-ncbi-hybrid`). Update the status table and decisions when they change; put narrative in `HISTORY.md`,
+Last updated: 2026-11-04 (branches: `transcripts` = TSA + galah derep, `annotation` = OrthoDB/own markers; base `feature/v2-ncbi-hybrid`). Update the status table and decisions when they change; put narrative in `HISTORY.md`,
 open work in `TODO.md`, code locations in `ARCHITECTURE.md`.
 
 ## Project
@@ -24,7 +24,7 @@ submit via `snakemake_mqsub`, the user starts big runs.
 | Derep | galah on marker CDS implemented (`extract_marker_cds`, `dereplicate_genomes`); validated on 1,303 genomes. Not run on the full set (needs phase-2 BUSCO) |
 | tree_workflow | RED monotone fix, MIXED majority naming, peer copy selection, label masking all done; tested on `family5` only. Full tree not run |
 | annotation_workflow | Implemented end to end on branch `annotation` (download, candidates, placement, QC, greedy selection, export, HMMs, QC notebook, annotator benchmark); tested on synthetic data and a few real genomes; no full run yet |
-| benchmarking_workflow | Early stage; needs `final.smpkg`; `plan.md` uncommitted in nested repo |
+| benchmarking_workflow | Early stage; needs `final.smpkg`; `plan.md` committed locally in the nested repo (not pushed) |
 
 ## Decisions in force
 
@@ -43,6 +43,10 @@ submit via `snakemake_mqsub`, the user starts big runs.
 - Token rotation is handled by the user.
 
 - The user always runs the Snakemake workflows; the assistant only does dry runs, tests and scratch trials (see `AGENTS.md`).
+
+- Annotator benchmark (Nov 4): the published annotation is NOT ground truth. For the trial genome (*Theileria orientalis* Goon Nure, GCA_003072535.3; Yam et al. 2022, Pathogens 11:801, doi 10.3390/pathogens11070801, PMC9323827) it is a Funannotate consensus (EvidenceModeler) of Augustus, SNAP, GlimmerHMM and GeneMark-ES trained on a related genome + RNA-seq (SRA DRR118936-9), Exonerate protein alignments and Trinity transcripts, then RATT transfer from Shintoku and manual curation in Geneious. So: Augustus is a voter in the yardstick (inflated agreement); the authors had same-genus proteins and RNA-seq that our tools are deliberately denied (own genus removed from the references). Benchmark numbers = agreement with that annotation. Provenance is not in the GFF (source `Genbank`, processor `NCBI annotwriter`); it comes from the GenBank record's references -> PubMed. Fix list: `TODO.md` B1-B9.
+- Intron sensitivity = reference introns reproduced exactly (both ends) / all reference introns in found loci; intron precision = predicted introns that are in the reference / all predicted introns. Low sensitivity = unknown real introns (windows may span them: the serious failure); low precision = phantom introns (windows avoided needlessly: costs coverage).
+- The benchmark can only use P10K genomes with a GFF + protein link (711 of 2,783, all protists): no fungi or green algae yet.
 
 ## Gotchas
 
