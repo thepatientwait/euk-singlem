@@ -57,6 +57,8 @@ B9. Until B1-B5 are done, read benchmark numbers as "agreement with the publishe
 8. (Decided: no speed-up of the intron survey. A genome lookup costs ~31 ms, the 129 gene jobs run in parallel; raise `threads` of `intron_window` if the first full run is slow.)
 9. Test whether the window-coordinate bug (`HISTORY.md` section 8) affected recovery of existing packages. **Blocked on the benchmarking workflow** (needs `final.smpkg`); finish that first.
 
+21. **Genome database notebook** (done Nov 4; extend once phase 2 finishes): add BUSCO completeness/duplication per clade (QC manifest, `checkm2_quality_report.tsv`), genomes passing QC per clade, derep clusters, genomes per marker gene. Decide what to do with the 69 assemblies < 1 Mb (filter before BUSCO: ~29 jobs saved; they are listed in `genome_database_tables/smallest_assemblies.tsv`). The notebook's phylum -> major-group table is hand made (the taxonomy file has no kingdom column): check it if phyla change.
+
 ## Decisions pending
 
 10. Cap on NCBI genomes in the `all` tree.

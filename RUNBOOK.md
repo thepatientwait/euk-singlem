@@ -84,6 +84,18 @@ $P -n --rerun-triggers input mtime              # dry run first: expect 263 run_
 $P --rerun-triggers mtime                       # raise build_tree memory to ~24 GB in config first
 ```
 
+## 5. Genome database overview notebook (any time; needs no BUSCO)
+
+```bash
+cd metapackage_workflow
+pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda -s subworkflows/generate_metapackage.smk \
+    --rerun-triggers mtime notebooks/rendered/genome_database.ipynb
+```
+Two jobs: `genome_assembly_stats` (~4 min, 36 queries to NCBI Datasets, writes `outputs/metadata/reports/genome_assembly_stats.tsv`) then
+`genome_database_notebook`. Tables and figures land in `notebooks/rendered/genome_database_tables/`; make an HTML copy with
+`.pixi/envs/notebook/bin/python -m nbconvert --to html notebooks/rendered/genome_database.ipynb`. It is also a target of `rule all`.
+Rerun it after phase 1 changes the manifest or taxonomy (delete `genome_assembly_stats.tsv` to requery NCBI).
+
 ## What to paste back
 * the output of `check_run.py` (it is short and lists problems);
 * for a failed job: the last 30 lines of its `logs/<rule>/...log`.

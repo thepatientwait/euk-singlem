@@ -38,6 +38,7 @@ SINGLEM      = config["generate"]["singlem"]
 GRAFTM       = config["generate"]["graftm"]
 TRANSCRIPTS  = config["generate"]["transcripts"]
 COMMON       = config["common"]
+GENOME_DATABASE = config["generate"]["genome_database"]
 INTRONS      = config["singlem"]["introns"]
 
 # Marker set the packages are built from (config singlem.marker_source, or `--config marker_source=orthodb`):
@@ -234,6 +235,7 @@ rule all:
     input:
         expand(SINGLEM["metapackages"]["final"], introns=INTRON_VARIANTS),
         SINGLEM["windows"]["notebook"],
+        GENOME_DATABASE["notebook"],
         [] if SUBSET != "none" else BUSCO_RESULTS_FROM_MANIFEST
 
 
@@ -533,6 +535,55 @@ rule window_intron_summary:
         log_path("window_intron_summary")
     script:
         str(SCRIPTS_DIR / "window_intron_summary.py")
+
+
+rule genome_assembly_stats:
+    """Assembly length, contigs, N50 and GC of every genome, from NCBI Datasets and the JGI/P10K tables (no FASTA is read)."""
+    input:
+        manifest = DOWNLOAD["manifest"]["unified"],
+        p10k     = DOWNLOAD["metadata"]["p10k"]["csv"],
+        jgi      = expand(DOWNLOAD["metadata"]["jgi"]["csv"], group=["fungi", "algae"])
+    output:
+        stats = GENOME_DATABASE["assembly_stats"]
+    params:
+        batch_size = 1000
+    threads: 1
+    retries: TOTAL_ATTEMPTS
+    resources: **DEFAULT_RESOURCES
+    log:
+        log_path("genome_assembly_stats")
+    script:
+        str(SCRIPTS_DIR / "genome_assembly_stats.py")
+
+
+rule genome_database_notebook:
+    """Executed notebook: what the genome database holds (genomes and assembly size per clade, sources, taxonomy status)."""
+    input:
+        template = str(ROOT / "notebooks" / "genome_database.ipynb"),
+        taxonomy = DOWNLOAD["metadata"]["taxonomy"]["mapping"],
+        manifest = DOWNLOAD["manifest"]["unified"],
+        genome_manifest = DOWNLOAD["manifest"]["genome"],
+        stats    = GENOME_DATABASE["assembly_stats"]
+    output:
+        notebook = GENOME_DATABASE["notebook"]
+    params:
+        notebook = str(ROOT / "notebooks" / "genome_database.ipynb"),
+        nb_params = lambda wildcards, input: {
+            "taxonomy": str(Path(input.taxonomy).resolve()),
+            "manifest": str(Path(input.manifest).resolve()),
+            "genome_manifest": str(Path(input.genome_manifest).resolve()),
+            "stats": str(Path(input.stats).resolve()),
+            "out_dir": str((Path(GENOME_DATABASE["notebook"]).parent / "genome_database_tables").resolve()),
+        }
+    threads: 1
+    retries: TOTAL_ATTEMPTS
+    resources: **RESOURCE_PROFILE(mem_scale=2)
+    log:
+        log_path("genome_database_notebook")
+    conda:
+        env("notebook")
+    script:
+        str(SCRIPTS_DIR / "run_notebook.py")
 
 
 rule intron_survey_notebook:

@@ -20,6 +20,7 @@ submit via `snakemake_mqsub`, the user starts big runs.
 | Intron-aware windows, exon-block transcripts, `*` fix | Implemented and committed; verified on `family5` subset only. Full survey needs phase 2 |
 | Per-gene packages (129 genes) | Must be regenerated (new `{introns}` paths, `*` fix) |
 | Final metapackage | Not built |
+| Genome database overview notebook | Done and run (Nov 4): `metapackage_workflow/notebooks/rendered/genome_database.{ipynb,html}`, tables/figures in `genome_database_tables/`. Genome counts, assembly size, sampling depth, taxonomy completeness, contiguity. BUSCO completeness and QC/derep sections not added yet (TODO 21) |
 | TSA transcriptomes | Code written on branch `transcripts`: discovery (377 novel projects, ~7 GB), download, manifest, BUSCO transcriptome mode, aggregation, CDS extraction, intron-survey exclusion. Coolia BUSCO trial OK. Nothing downloaded into `outputs/genomes/tsa/` yet; BUSCO on TSA not run |
 | Derep | galah on marker CDS implemented (`extract_marker_cds`, `dereplicate_genomes`); validated on 1,303 genomes. Not run on the full set (needs phase-2 BUSCO) |
 | tree_workflow | RED monotone fix, MIXED majority naming, peer copy selection, label masking all done; tested on `family5` only. Full tree not run |
@@ -71,7 +72,12 @@ submit via `snakemake_mqsub`, the user starts big runs.
 - Sandbox `/tmp/pbs.*/opencode` is the writable scratch space; its job id changes per session.
 - Old Sep-29 `merged_input` had copy numbers up to 23; stale outputs in `output*` are a common source of confusing results.
 
+- Assembly sizes come from metadata (NCBI Datasets for GCA/GCF, JGI portal tables, P10K table), never from the FASTA (5.8 TB for NCBI): `genome_assembly_stats.tsv`. Checked against BUSCO "Total length" on 237 genomes: ratio 1.0 except one JGI algae (0.52, portal metadata of another assembly version). Datasets rejects long accession lists in the URL (431): use `--inputfile`. JGI `*_meta.csv` are not valid UTF-8 (read with `utf8-lossy`). Selmo1 has no JGI size.
+- `nbconvert` runs a notebook with the notebook's directory as cwd, so run it with `NB_PARAMS` (absolute paths) as `scripts/run_notebook.py` does. Polars 2.0 has no `Expr.div`.
+
 ## Facts worth remembering
+
+- Genome database (Nov 4, 39,251 genomes without the 377 TSA): ncbi 32,576, fungi (JGI) 3,667, p10k 2,758, algae (JGI) 250. Fungi 16,409 / Metazoa 14,930 / Viridiplantae 4,460 / other 3,452. 68 phyla, 249 classes, 921 orders, 3,323 families, 11,648 genera, 28,394 species; 92% of species have one genome. Median assembly 90 Mb (fungi 34, metazoa 754, plants 584). 69 assemblies are < 1 Mb (18 < 10 kb: single sequences filed as "Complete Genome", e.g. GCA_9862814xx Aspergillus) and cannot pass BUSCO.
 
 - 129 marker genes (`*at2759`, BUSCO `eukaryota_odb12`). Existing legacy windows are wrong-coordinate for 105 genes (see `HISTORY.md` section 8).
 - `family5` subset = 5 random genomes per family (2,209) + 50 external; trees: `all` 2,259 tips, `derep` 936.

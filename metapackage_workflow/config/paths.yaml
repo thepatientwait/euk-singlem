@@ -47,6 +47,11 @@ generate:
   quality_report:
     checkm2_style: "outputs/metadata/qc/checkm2_quality_report.tsv"
 
+  # genome database overview: assembly sizes from metadata (scripts/genome_assembly_stats.py) and the notebook built on them
+  genome_database:
+    assembly_stats: "outputs/metadata/reports/genome_assembly_stats.tsv"
+    notebook: "notebooks/rendered/genome_database.ipynb"
+
   derep_manifest:
     busco_filtered: "outputs/metadata/qc/busco_quality_control_dereplicated.tsv"
 

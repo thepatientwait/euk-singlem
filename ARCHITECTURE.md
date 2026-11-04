@@ -27,9 +27,9 @@ JGI / NCBI / P10K  --download_data.smk-->  outputs/genomes/{fungi,algae,ncbi,p10
 | `config/config.yaml` | Behaviour (multicopy: `busco.quality_control.multi_copy_selection`/`multi_copy_min_gain`, `singlem.introns.*`, BUSCO, derep, download limits). `paths.yaml` = every output path. `secrets.yaml` = JGI token (gitignored). `dryrun.yaml` |
 | `helpers.py` | Config/paths loading, DAG filters (skip PURGED, present genomes), `get_genomes_with_transcripts_factory`, bool parsing of `--config` overrides |
 | `scripts/` | One script per rule. Key ones below. `marker_source: orthodb` (config or `--config`) builds from the annotation workflow's markers into `outputs/orthodb_markers/` |
-| `notebooks/` | `build_intron_survey.py` generates `intron_survey.ipynb`; executed copies in `notebooks/rendered/` (gitignored) |
+| `notebooks/` | `build_intron_survey.py` generates `intron_survey.ipynb`; `build_genome_database.py` generates `genome_database.ipynb` (genomes and assembly size per clade, sources, taxonomy completeness, sampling depth, contiguity; rules `genome_assembly_stats` + `genome_database_notebook`, tables/figures in `notebooks/rendered/genome_database_tables/`); executed copies in `notebooks/rendered/` (gitignored) |
 | `snapshots/intron_survey/` | Frozen survey results (gitignored); `scripts/snapshot_intron_survey.py create/compare/render` |
-| `tests/` | downloads, taxonomy, multicopy, peer copy selection, introns, transcripts, snapshot, tsa (discovery, download filter, transcriptome BUSCO tables, marker CDS, quality penalty) |
+| `tests/` | downloads, taxonomy, multicopy, peer copy selection, introns, transcripts, snapshot, tsa (discovery, download filter, transcriptome BUSCO tables, marker CDS, quality penalty), genome assembly stats |
 | `OUTPUT_LAYOUT.md` | Output directory map (partly pre-`{introns}`) |
 | `sandbox.ipynb` | Scratch; its TSA discovery cells were ported to `scripts/discover_tsa.py`. `nuccore_tsa_metadata.tsv` = old output |
 
@@ -39,7 +39,7 @@ Key scripts: `fetch_ncbi_taxonomy.py` (single taxonomy path, `tax_status`), `bui
 (strips `*`, top-scoring or peer copy, `<gene>_status.tsv` sidecar), `peer_copy_selection.py`,
 `intron_utils.py` + `intron_window.py` + `window_intron_summary.py` (intron-aware windows),
 `extract_busco_transcripts.py` (exon blocks), `subset_busco_manifest.py` (subset mode), `run_notebook.py`,
-`discover_tsa.py` + `download_tsa.py` (TSA transcriptomes), `busco_table.py` (genome- and transcriptome-mode full tables with one column set), `extract_marker_cds.py` (spliced marker CDS per genome), `dereplicate_genomes.py` (galah/skani on marker CDS), `build_checkm2_quality_report.py` (BUSCO completeness, TSA penalty), `log_config.py` (per-rule logging).
+`discover_tsa.py` + `download_tsa.py` (TSA transcriptomes), `busco_table.py` (genome- and transcriptome-mode full tables with one column set), `extract_marker_cds.py` (spliced marker CDS per genome), `dereplicate_genomes.py` (galah/skani on marker CDS), `build_checkm2_quality_report.py` (BUSCO completeness, TSA penalty), `log_config.py` (per-rule logging), `genome_assembly_stats.py` (assembly length/N50/GC of every genome from NCBI Datasets + JGI/P10K tables, no FASTA read).
 
 Output layout (under `outputs/`, gitignored): `genomes/<group>/` (groups fungi, algae, p10k, ncbi, tsa), `derep/marker_cds/<group>/`, `metadata/source/tsa/tsa_projects.tsv`, `metadata/{source,manifests,taxonomy,qc,reports}/`,
 `busco/<group>/<acc>/`, `singlem/{input,genome_input,packages,metapackages,introns,off_target}/`,
