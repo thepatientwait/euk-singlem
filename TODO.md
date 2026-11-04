@@ -45,6 +45,29 @@ B8. Optional: a looser intron match (ends within a few bases) alongside the stri
 B9. Until B1-B5 are done, read benchmark numbers as "agreement with the published annotation", and do not choose the placement tool from the
     Theileria trial alone.
 
+### Annotator benchmark v2: design agreed Nov 4 (supersedes the single-genome Theileria trial)
+
+Goal: the annotation strategy that recovers the most high-quality marker genes per genome with good introns, affordable for all 39k genomes.
+Two panels: **A** truth-rich (~40-80 genomes, one random per family, stratified by phylum; heavy methods allowed here only) and **B** tree-wide
+(~200-300 random family reps, no truth: reference-free metrics, used to test generalisation and the BUSCO correlation).
+Evidence arms: E0 genome only, E1 + OrthoDB proteins (own genus removed), E2 + RNA-seq (ceiling, panel A only). Truth = RNA-seq splice
+junctions from runs that no tool saw (train/validation split of the runs); combinations are scored leave-one-out.
+Tools decided: no GeneMark (licence), so no BRAKER2/3. Candidates: miniprot (2 settings), MetaEuk, Augustus, Helixer (GPU queues exist; lineages
+fungi/land_plant/vertebrate/invertebrate, no protist model), GlimmerHMM, SNAP, CodingQuarry (fungi), GeMoMa (needs annotated relatives), Spaln/Exonerate;
+combiners union / k-of-n / EVidenceModeler / TSEBRA-style; Funannotate on panel A only as the reference pipeline. Metrics: marker recall AND precision,
+intron sensitivity/precision vs RNA-seq junctions, SingleM-window-level score, cost (CPU-h, memory, GPU).
+Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k queued jobs on Nov 4), so expect queue waits.
+
+- [x] V1. Feasibility scan of truth sources (`scripts/scan_truth_sources.py`, results `annotation_workflow/outputs/benchmark_panel/scan/`): 723 families
+  in scope; 334 have a genome whose species has >= 2 public short-read RNA runs (>= 0.5 Gbp each, >= 1 Gbp total), 61 long-read RNA, 20 RefSeq-annotated,
+  396 any curated annotation, 472 any truth. See `HISTORY.md` section 17.
+- [ ] V2. Panel selection (seeded, one genome per family, truth tier recorded, genome size filter) from `scan.tsv`; B5 provenance columns.
+- [ ] V3. Truth builder: ENA download, run split, HISAT2/STAR + junction table; strict marker truth (B1); tested on Theileria (DRR118936-9).
+- [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
+  bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.
+- [ ] V5. One rule per annotator (GFF3 out + timing), combiners, extend `compare_models.py` (precision, junction truth, window-level score), notebook.
+- [ ] V6. Panel B run + BUSCO-completeness correlation notebook; calibrate BUSCO vs recovered markers, feed `target_per_genome` (10b).
+
 ## Next to build
 
 5. **TSA transcriptomes** (branch `transcripts`; code done, runs pending).

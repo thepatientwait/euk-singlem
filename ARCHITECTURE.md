@@ -72,7 +72,7 @@ See `annotation_workflow/README.md`. `snakefile` (OrthoDB download/subset/index 
 `export_hmms`, QC notebook) and `rules/benchmark.smk` (annotator benchmark, `--config run_benchmark=true`).
 Scripts: `fetch_file.py`, `orthodb_tables.py` (subset, join-fasta, truncated-gzip-safe reader), `og_candidates.py`, `orthodb_place.py`,
 `build_genome_list.py`, `annotation_qc.py`, `select_markers.py`, `build_marker_hmms.py`, `check_run.py`, `download_summary.py`;
-benchmark: `benchmark_genomes.py`, `gff_models.py`, `reference_truth.py`, `compare_models.py`, `collect_benchmark.py`.
+benchmark: `scan_truth_sources.py` (truth-source scan for benchmark v2: ENA RNA-seq, RefSeq pairing), `benchmark_genomes.py`, `gff_models.py`, `reference_truth.py`, `compare_models.py`, `collect_benchmark.py`.
 Notebooks: `notebooks/annotation_qc.ipynb`, `notebooks/annotator_benchmark.ipynb` (templates built by `notebooks/build_*.py`; executed copies
 in `notebooks/rendered/`). `config/clades.tsv` = clades for candidate markers; `config/config.yaml` = refsets, markers, benchmark, genomes.
 `tests/` has `synthetic_run.py` / `synthetic_benchmark.py` fixtures. Not yet run on real data at scale.
