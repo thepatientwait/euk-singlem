@@ -62,10 +62,11 @@ The candidate OGs of the pipeline above come from OrthoDB's tables alone, so the
    placeholder annotator: replace it with the benchmark's winner once known; the later steps only need `proteins.faa.gz` per genome.
 3. **Protein -> OG** (`disc_diamond`, `disc_assign`): DIAMOND against the OrthoDB eukaryote OG sequences, best hit above bitscore 60 / 50 % query coverage /
    e-value 1e-5 gives the OG; a genome has a copy number per OG.
-4. **Candidates** (`discovery_candidates`): per clade, an OG is kept when it is present in >= 80 % of the clade's discovery genomes, single-copy in >= 80 % of
-   those, and **conserved within families**: among the families with >= 2 sampled genera that carry it, the mean share of the sampled genera that have it
-   must be >= 0.9 (judged only when >= 8 such families exist). The output has the format of `og_candidates.py select` plus family presence, conservation and genome
-   counts per clade (`candidates_summary.txt` shows per clade how many genomes, families and multi-genus families there were and the median conservation).
+4. **Candidates** (`discovery_candidates`): per clade, an OG is kept when it is present in >= 80 % of the clade's discovery genomes and single-copy in >= 80 % of
+   those (ranked by presence x single-copy share, best 1,500 per clade). **Within-family conservation is reported, not thresholded**: among the families with
+   >= 2 sampled genera that carry an OG, the mean share of the sampled genera that have it (measured when >= 8 such families exist; `discovery.min_conservation` can
+   filter on it, default 0). The output has the format of `og_candidates.py select` plus family presence, conservation and genome counts per clade;
+   `candidates_summary.txt` shows per clade the genomes, families, multi-genus families, candidates and the share of them with conservation >= 0.9 / 0.95 / 1.0.
 
 Run `serpent outputs/annotation/discovery/candidates.tsv` (add `--config test_subset=true` for 6 families), look at the summary, then set
 `markers.candidate_source: discovery` and run the workflow as usual. Limits: a gene family that OrthoDB lacks cannot become a candidate (the share of

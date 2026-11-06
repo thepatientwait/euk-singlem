@@ -167,8 +167,8 @@ discovery:
   min_genomes: 8               # clades with fewer discovery genomes are skipped
   min_presence: 0.8
   min_single: 0.8
-  min_conservation: 0.9        # within families: share of the sampled genera that carry an OG seen anywhere in the family
-  min_conservation_families: 8 # ... judged only when this many families with >= 2 sampled genera carry the OG
+  min_conservation: 0          # within-family conservation is REPORTED, not filtered on (set e.g. 0.9 to filter); it never enters the ranking
+  min_conservation_families: 8 # ... and is measured only when this many families with >= 2 sampled genera carry the OG
 
 # --- RNA-seq intron truth of the benchmark genomes (rules in rules/rnaseq_truth.smk; TODO V3, B4) ----------------------------------------
 # Public RNA-seq of the genome's species is split into a train set (what tools may use as evidence) and a judge set (what the truth is made

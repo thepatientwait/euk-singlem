@@ -97,10 +97,21 @@ class TestCandidates(unittest.TestCase):
         self.assertEqual(set(chosen["core"]), {"Eukaryota", "Fungi", "Chlorophyta"})
         self.assertNotIn("multi", chosen)                                  # a quarter of the genomes have two copies
         self.assertNotIn("rare", chosen)                                   # present in 1 of 30
-        self.assertNotIn("patchy", chosen)                                 # conservation 0.867 < 0.9
+        self.assertIn("patchy", chosen)                                    # conservation 0.867 is reported, not a filter by default
         self.assertNotIn("consistent", chosen)                             # presence 0.7 < 0.8
         core = stats["Fungi"]["core"]
         self.assertEqual((core["presence"], core["single_share"], core["family_presence"], core["conservation"], core["genomes"]), (1.0, 1.0, 1.0, 1.0, 30))
+
+    def test_conservation_can_still_filter_when_asked(self):
+        chosen, _ = self.run_scoring(min_genomes=4, min_conservation=0.9)
+        self.assertNotIn("patchy", chosen)
+        self.assertIn("core", chosen)
+
+    def test_conservation_does_not_change_the_ranking(self):
+        panel, copies = world()
+        chosen, stats = dm.score_candidates(panel, copies, REFSETS, ORDER, min_genomes=4, per_clade=2)
+        self.assertEqual(set(stats["Fungi"]), {"core", "patchy"})           # ranked by presence x single_share (1.0 vs 0.87): patchy is second although conservation is lower
+        self.assertLess(stats["Fungi"]["patchy"]["conservation"], 1.0)
 
     def test_conservation_values(self):
         _, stats = self.run_scoring(min_genomes=4, min_conservation=0.0, min_presence=0.5, min_single=0.0, min_conservation_families=5)
@@ -111,9 +122,9 @@ class TestCandidates(unittest.TestCase):
         consistent = stats["Fungi"]["consistent"]
         self.assertEqual((consistent["family_presence"], consistent["conservation"]), (0.7, 1.0))     # absent whole families do not lower conservation
 
-    def test_conservation_is_skipped_with_too_few_families(self):
-        chosen, stats = self.run_scoring(min_genomes=4, min_conservation_families=20, min_presence=0.8, min_single=0.8)
-        self.assertIn("patchy", chosen)                                    # not judged, so not rejected
+    def test_conservation_is_not_measured_with_too_few_families(self):
+        chosen, stats = self.run_scoring(min_genomes=4, min_conservation_families=20, min_conservation=0.99)
+        self.assertIn("patchy", chosen)                                    # not measured, so a filter cannot reject it
         self.assertIsNone(stats["Fungi"]["patchy"]["conservation"])
 
     def test_presence_threshold_is_inclusive(self):
@@ -143,8 +154,8 @@ class TestCandidates(unittest.TestCase):
             self.assertIn("Fungi_conservation", rows[0])
             (Path(tmp) / "refs.faa").write_text(">g1|core\nMK\n>g2|core\nML\n>g3|multi\nMM\n")
             out = oc.split_refsets(Path(tmp) / "refs.faa", path, {"fungi": ["Fungi"], "chl": ["Chlorophyta"]}, Path(tmp) / "split")
-            self.assertEqual(out["fungi"], (1, 2))                         # one candidate OG, its two reference sequences
-            self.assertEqual(out["chl"], (1, 2))
+            self.assertEqual(out["fungi"], (2, 2))                         # two candidate OGs (core, patchy); the two reference sequences given belong to core
+            self.assertEqual(out["chl"], (1, 2))                           # core only
 
     def test_cli(self):
         panel, copies = world()
@@ -160,8 +171,9 @@ class TestCandidates(unittest.TestCase):
             dm.main(["candidates", str(tmp / "panel.tsv"), str(tmp), str(tmp / "c.tsv"), "--refset", "fungi=Eukaryota,Fungi", "--refset", "chlorophyta=Eukaryota,Chlorophyta",
                      "--refset", "other=Eukaryota", "--min-genomes", "4", "--summary", str(tmp / "s.txt")])
             rows = list(csv.DictReader(open(tmp / "c.tsv"), delimiter="\t"))
-            self.assertEqual([r["og"] for r in rows], ["core"])
+            self.assertEqual([r["og"] for r in rows], ["core", "patchy"])
             text = (tmp / "s.txt").read_text()
+            self.assertIn(">=0.9", text)
             self.assertIn("predicted proteins 3,400, with an OrthoDB OG 2,040 (60.0 %)", text)
             self.assertIn("Fungi", text)
 

@@ -5,7 +5,7 @@ conserved within families (the data-driven candidate list for the annotation wor
     discover_markers.py augustus-proteins GFF[.gz] OUT.faa[.gz] --prefix ACC [--min-length 30]
     discover_markers.py assign HITS.tsv PROTEINS.faa[.gz] ASSIGN.tsv --stats STATS.tsv [--min-bitscore 60] [--min-qcov 0.5] [--max-evalue 1e-5]
     discover_markers.py candidates DISCOVERY.tsv ASSIGN_DIR OUT.tsv --refset NAME=Clade,Clade ... [--min-presence 0.8] [--min-single 0.8]
-                        [--min-conservation 0.9] [--min-conservation-families 8] [--min-genomes 8] [--per-clade 1500] [--summary SUMMARY.txt]
+                        [--min-conservation 0] [--min-conservation-families 8] [--min-genomes 8] [--per-clade 1500] [--summary SUMMARY.txt]
 
 The discovery set (``benchmark_panel.py discovery``) has up to three genera of every family, one genome per genus. Each genome is annotated
 genome-wide by one gene predictor (the pipeline's choice; Augustus is the default), the predicted proteins are searched against the OrthoDB
@@ -19,8 +19,9 @@ e-value cut-offs). A genome then has, for every OG, a number of copies.
 * ``conservation`` (within-family): among the families with >= 2 sampled genera that have the OG somewhere, the mean share of their sampled genera
   that have it (1.0 = every genus of every such family). A group found in one genus but not in its relatives is a prediction accident or a lineage-specific
   gene, not a stable marker. It is only judged when >= ``--min-conservation-families`` such families exist; otherwise the OG is kept and the column is empty;
-* an OG is a candidate for a clade when presence >= ``--min-presence``, single_share >= ``--min-single``, conservation >= ``--min-conservation`` (when
-  measured) and the clade has >= ``--min-genomes`` genomes; the best ``--per-clade`` by presence x single_share x conservation are kept.
+* an OG is a candidate for a clade when presence >= ``--min-presence``, single_share >= ``--min-single`` and the clade has >= ``--min-genomes`` genomes; the best
+  ``--per-clade`` by presence x single_share are kept. Conservation is REPORTED, not used: ``--min-conservation`` is 0 (no filter) unless set, and it never
+  enters the ranking. ``candidates_summary.txt`` gives the rates (how many candidates have conservation >= 0.9 / 0.95 / 1.0, per clade).
 
 The output has the format of ``og_candidates.py select`` (``og, clades, species, <clade>_presence, <clade>_single_share, ...``) plus
 ``<clade>_family_presence``, ``<clade>_conservation`` and ``<clade>_genomes``, so the reference-protein step takes it unchanged.
@@ -136,7 +137,7 @@ def clade_genomes(panel, refsets):
     return dict(out)
 
 
-def score_candidates(panel, copies_by_genome, refsets, clade_order, min_presence=0.8, min_single=0.8, min_conservation=0.9,
+def score_candidates(panel, copies_by_genome, refsets, clade_order, min_presence=0.8, min_single=0.8, min_conservation=0.0,
                      min_conservation_families=8, min_genomes=8, per_clade=1500):
     """``(chosen, stats)``: ``chosen`` = ``{og: [clades]}``; ``stats`` = ``{clade: {og: dict of presence, single_share, ...}}`` for the chosen OGs.
 
@@ -170,9 +171,9 @@ def score_candidates(panel, copies_by_genome, refsets, clade_order, min_presence
                 continue
             multi = [in_family[og][f] / sampled[f] for f in in_family[og] if sampled[f] >= 2]
             conservation = sum(multi) / len(multi) if len(multi) >= min_conservation_families else None
-            if conservation is not None and conservation < min_conservation:
+            if conservation is not None and conservation < min_conservation:          # off by default (0)
                 continue
-            score = presence * single_share * (conservation if conservation is not None else 1.0)
+            score = presence * single_share                                          # conservation is reported, not ranked on
             scored.append((-score, og, {"presence": presence, "single_share": single_share, "family_presence": len(in_family[og]) / n_families,
                                         "conservation": conservation, "genomes": len(genomes)}))
         stats[clade] = {}
@@ -215,15 +216,19 @@ def summary_text(panel, chosen, stats, clade_order, refsets, assign_stats, min_c
     assigned = sum(s["assigned"] for s in assign_stats.values())
     lines.append(f"predicted proteins {proteins:,}, with an OrthoDB OG {assigned:,} ({100 * assigned / max(proteins, 1):.1f} %)")
     lines.append("")
-    lines.append(f"{'clade':16} {'genomes':>8} {'families':>9} {'multi-genus':>12} {'candidates':>11} {'median conservation':>20}")
+    lines.append("Within-family conservation of the candidates (not used to choose them): among the families with >= 2 sampled genera that carry an OG, the mean share of")
+    lines.append("the sampled genera that have it. Rates = share of the clade's candidates with conservation at or above the value.")
+    lines.append(f"{'clade':16} {'genomes':>8} {'families':>9} {'multi-genus':>12} {'candidates':>11} {'measured':>9} {'median':>7} {'>=0.9':>7} {'>=0.95':>7} {'=1.0':>7}")
     for c in clade_order:
         gs = members.get(c, [])
         fam = Counter(g["family"] for g in gs)
         multi = sum(1 for n in fam.values() if n >= 2)
         cons = sorted(v["conservation"] for v in stats.get(c, {}).values() if v["conservation"] is not None)
-        lines.append(f"{c:16} {len(gs):>8} {len(fam):>9} {multi:>12} {len(stats.get(c, {})):>11} {(f'{cons[len(cons) // 2]:.3f}' if cons else 'not measured'):>20}")
+        rate = lambda t: f"{100 * sum(x >= t - 1e-9 for x in cons) / len(cons):.0f} %" if cons else "-"
+        lines.append(f"{c:16} {len(gs):>8} {len(fam):>9} {multi:>12} {len(stats.get(c, {})):>11} {len(cons):>9} {(f'{cons[len(cons) // 2]:.3f}' if cons else '-'):>7} "
+                     f"{rate(0.9):>7} {rate(0.95):>7} {rate(1.0):>7}")
     lines.append("")
-    lines.append(f"conservation is judged for an OG only with >= {min_conservation_families} families that have >= 2 sampled genera and carry it")
+    lines.append(f"conservation is measured for an OG only with >= {min_conservation_families} families that have >= 2 sampled genera and carry it (else the column is empty)")
     return "\n".join(lines)
 
 
@@ -242,7 +247,7 @@ def main(argv=None):
     c.add_argument("--refset", action="append", required=True, help="NAME=Clade,Clade (as in the config's refsets)")
     c.add_argument("--clades", default=None, help="clade order of the output (default: order of first appearance in --refset)")
     c.add_argument("--min-presence", type=float, default=0.8); c.add_argument("--min-single", type=float, default=0.8)
-    c.add_argument("--min-conservation", type=float, default=0.9); c.add_argument("--min-conservation-families", type=int, default=8)
+    c.add_argument("--min-conservation", type=float, default=0.0, help="0 = report conservation, do not filter on it"); c.add_argument("--min-conservation-families", type=int, default=8)
     c.add_argument("--min-genomes", type=int, default=8); c.add_argument("--per-clade", type=int, default=1500)
     c.add_argument("--summary", default=None)
     args = parser.parse_args(argv)
