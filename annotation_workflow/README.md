@@ -51,6 +51,27 @@ Memory of step 3: about 12 bytes per eukaryote gene (sorted 64-bit gene hashes +
 
 `python scripts/check_run.py [--test-subset]` prints a report of a finished run and exits non-zero if something is wrong.
 
+## Marker discovery from predicted genes (`rules/discover.smk`, `scripts/discover_markers.py`)
+
+The candidate OGs of the pipeline above come from OrthoDB's tables alone, so they reflect OrthoDB's species, not our 39,000 genomes. With
+`markers.candidate_source: discovery` the candidates are found in our own genomes instead:
+
+1. **Discovery set** (`benchmark_panel.py discovery`): every family with an eligible genome, up to **3 genera per family**, one genome per genus (the best
+   assembly of the genus): 643 families, 1,083 genomes on the Nov 6 scan (368 families have one eligible genus, 110 two, 165 three or more).
+2. **Gene prediction** (`disc_augustus`): genome-wide, Augustus with the closest available species model (`benchmark.augustus_species`). This is the
+   placeholder annotator: replace it with the benchmark's winner once known; the later steps only need `proteins.faa.gz` per genome.
+3. **Protein -> OG** (`disc_diamond`, `disc_assign`): DIAMOND against the OrthoDB eukaryote OG sequences, best hit above bitscore 60 / 50 % query coverage /
+   e-value 1e-5 gives the OG; a genome has a copy number per OG.
+4. **Candidates** (`discovery_candidates`): per clade, an OG is kept when it is present in >= 80 % of the clade's discovery genomes, single-copy in >= 80 % of
+   those, and **conserved within families**: among the families with >= 2 sampled genera that carry it, the mean share of the sampled genera that have it
+   must be >= 0.9 (judged only when >= 8 such families exist). The output has the format of `og_candidates.py select` plus family presence, conservation and genome
+   counts per clade (`candidates_summary.txt` shows per clade how many genomes, families and multi-genus families there were and the median conservation).
+
+Run `serpent outputs/annotation/discovery/candidates.tsv` (add `--config test_subset=true` for 6 families), look at the summary, then set
+`markers.candidate_source: discovery` and run the workflow as usual. Limits: a gene family that OrthoDB lacks cannot become a candidate (the share of
+proteins without an OG is in `assign_stats.tsv`; clustering the unassigned proteins is the next step if it is large); single-copy is judged on predicted genes,
+so a gene split in two by the predictor counts as two copies.
+
 ## Annotator benchmark (`--config run_benchmark=true`, rules/benchmark.smk)
 
 > **Read the numbers as agreement with a published annotation, not accuracy.** A published annotation is another pipeline's output (for

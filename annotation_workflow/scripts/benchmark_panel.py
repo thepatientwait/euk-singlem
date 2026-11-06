@@ -3,6 +3,7 @@
 
     benchmark_panel.py select --scan scan.tsv --flags annotation_flags.tsv --stats genome_assembly_stats.tsv --out panel.tsv [--genomes all_genomes.tsv]
                               [--panel-a 60] [--panel-b 250] [--seed 1] [--min-mb 5] [--max-mb 250] [--min-n50 20000]
+    benchmark_panel.py discovery --scan ... --flags ... --stats ... [--genomes ...] --out discovery.tsv [--genera-per-family 3]
     benchmark_panel.py provenance panel.tsv out.tsv [--only-panel A]
 
 ``select`` needs the output of ``scan_truth_sources.py`` (``scan.tsv``, ``annotation_flags.tsv``) and the metapackage's
@@ -23,6 +24,9 @@ genomes comes from a hash of ``seed:id``, not from a random generator.
 ``truth_tier`` (best first): ``refseq+rna`` (RefSeq annotation and >= 2 splittable short-read runs), ``refseq``, ``curated+rna``, ``rna``,
 ``curated`` (JGI genome with a publication, or a P10K genome with a published GFF), ``long_read``. ``rna`` is the independent truth
 (splice junctions from runs no tool saw); the annotation tiers are the published yardstick.
+
+``discovery`` is a third set (D) for finding marker families from the data itself (see ``discover_markers.py``): every family, up to
+``--genera-per-family`` genera of each, one genome per genus.
 
 ``provenance`` adds where the annotation came from (B5): NCBI Datasets' assembly report gives the BioProject, the annotation
 ``pipeline`` / ``method`` (RefSeq: Gnomon / the Eukaryotic Annotation Pipeline), sequencing technology and assembly method; JGI genomes
@@ -46,6 +50,7 @@ from pathlib import Path
 TIERS = ["refseq+rna", "refseq", "curated+rna", "rna", "curated", "long_read"]
 RNA_TIERS = {"refseq+rna", "curated+rna", "rna"}
 LEVEL_RANK = {"Complete Genome": 4, "Chromosome": 3, "Scaffold": 2, "Contig": 1}
+DISCOVERY_EXTRA = ["genus_rank", "genera_sampled", "genera_in_family"]
 COLUMNS = ["panel", "genome_acc", "group", "refset", "genome_path", "phylum", "class", "order", "family", "genus", "species", "taxid", "genome_mb", "contig_n50",
            "assembly_level", "refseq_category", "truth_tier", "refseq", "curated", "junction_split", "long_read", "short_gbp", "short_studies",
            "ena_runs", "annotation_source", "annotation_pubmed", "bioproject", "annotation_accession", "annotation_name", "annotation_provider", "annotation_pipeline", "annotation_method",
@@ -204,11 +209,59 @@ def select_panels(records, panel_a=60, panel_b=250, seed=1, min_mb=5.0, max_mb=2
     return out
 
 
-def write_panel(rows, path):
+def select_discovery(records, genera_per_family=3, seed=1, min_mb=5.0, max_mb=250.0, min_n50=20000, max_families=0):
+    """Marker discovery set: every family with an eligible genome, up to ``genera_per_family`` genera of it, ONE genome per genus.
+
+    The genera of a family are taken in a seeded random order; in a genus the genome with the best assembly (level, contig N50, NCBI reference
+    genome, then a seeded hash) is used. Several genera per family are the point: an orthologous group found in one genus but not in its relatives
+    is not a stable marker, so ``discover_markers.py`` scores how often a group seen in a family is seen in all its sampled genera.
+    Rows carry ``panel`` = ``D``, ``genus_rank`` (1..n within the family), ``genera_sampled`` and ``genera_in_family`` (eligible genera there).
+    ``max_families`` > 0 keeps that many families (seeded, phylum quotas as for panels A / B).
+    """
+    pool = [r for r in records if r["family"] and r["genus"] and eligible(r, min_mb, max_mb, min_n50)]
+    by_family = defaultdict(lambda: defaultdict(list))
+    for r in pool:
+        by_family[r["family"]][r["genus"]].append(r)
+    phylum_of = {f: next(iter(g.values()))[0]["phylum"] for f, g in by_family.items()}
+    families = sorted(by_family)
+    if max_families and max_families < len(families):
+        grouped = defaultdict(list)
+        for f in families:
+            grouped[phylum_of[f]].append(f)
+        families = pick_families(grouped, allocate({p: len(v) for p, v in grouped.items()}, max_families), seed)
+    out = []
+    for f in sorted(families):
+        genera = sorted(by_family[f], key=lambda g: stable_hash(seed, f"genus:{f}:{g}"))[:genera_per_family]
+        for rank, genus in enumerate(genera, 1):
+            best = min(by_family[f][genus], key=lambda r: (-LEVEL_RANK.get(r["assembly_level"], 0), -r["contig_n50"], r["refseq_category"] == "",
+                                                           stable_hash(seed, r["genome_acc"])))
+            out.append({**best, "panel": "D", "genus_rank": rank, "genera_sampled": len(genera), "genera_in_family": len(by_family[f])})
+    return out
+
+
+def write_panel(rows, path, extra=()):
     with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS, delimiter="\t", extrasaction="ignore", restval="")
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS + list(extra), delimiter="\t", extrasaction="ignore", restval="")
         writer.writeheader()
-        writer.writerows(sorted(rows, key=lambda r: (r["panel"], r["phylum"], r["family"])))
+        writer.writerows(sorted(rows, key=lambda r: (r["panel"], r["phylum"], r["family"], r.get("genus_rank", 0))))
+
+
+def discovery_summary(rows):
+    families = defaultdict(list)
+    for r in rows:
+        families[r["family"]].append(r)
+    sizes = defaultdict(int)
+    for f in families.values():
+        sizes[len(f)] += 1
+    by_phylum = defaultdict(lambda: [0, 0])
+    for f, rs in families.items():
+        by_phylum[rs[0]["phylum"]][0] += 1
+        by_phylum[rs[0]["phylum"]][1] += len(rs)
+    lines = [f"discovery set: {len(rows)} genomes in {len(families)} families", "genera per family: " + ", ".join(f"{n}: {sizes[n]}" for n in sorted(sizes)), "",
+             f"{'phylum':26} {'families':>8} {'genomes':>8}"]
+    for p in sorted(by_phylum, key=lambda p: (-by_phylum[p][1], p)):
+        lines.append(f"{p:26} {by_phylum[p][0]:>8} {by_phylum[p][1]:>8}")
+    return "\n".join(lines)
 
 
 def summary(rows):
@@ -289,6 +342,13 @@ def main(argv=None):
     s.add_argument("--min-mb", type=float, default=5.0); s.add_argument("--max-mb", type=float, default=250.0)
     s.add_argument("--min-n50", type=int, default=20000)
     s.add_argument("--allow-no-rna", action="store_true", help="panel A may use families with only a published annotation or long reads")
+    d = sub.add_parser("discovery", help="marker discovery set: up to N genera per family, one genome per genus")
+    d.add_argument("--scan", required=True); d.add_argument("--flags", required=True); d.add_argument("--stats", required=True)
+    d.add_argument("--genomes", default=None); d.add_argument("--out", required=True); d.add_argument("--summary", default=None)
+    d.add_argument("--genera-per-family", type=int, default=3); d.add_argument("--max-families", type=int, default=0)
+    d.add_argument("--seed", type=int, default=1)
+    d.add_argument("--min-mb", type=float, default=5.0); d.add_argument("--max-mb", type=float, default=250.0)
+    d.add_argument("--min-n50", type=int, default=20000)
     p = sub.add_parser("provenance")
     p.add_argument("panel"); p.add_argument("out"); p.add_argument("--only-panel", default=None, choices=["A", "B"])
     args = parser.parse_args(argv)
@@ -298,6 +358,14 @@ def main(argv=None):
                              not args.allow_no_rna)
         write_panel(rows, args.out)
         text = summary(rows)
+        if args.summary:
+            Path(args.summary).write_text(text + "\n")
+        print(text)
+    elif args.command == "discovery":
+        records = merge(read_tsv(args.scan), read_tsv(args.flags), read_tsv(args.stats), read_tsv(args.genomes) if args.genomes else ())
+        rows = select_discovery(records, args.genera_per_family, args.seed, args.min_mb, args.max_mb, args.min_n50, args.max_families)
+        write_panel(rows, args.out, DISCOVERY_EXTRA)
+        text = discovery_summary(rows)
         if args.summary:
             Path(args.summary).write_text(text + "\n")
         print(text)

@@ -84,6 +84,17 @@ awk -F'\t' 'NR>1{n++; c+=($NF=="yes")} END{print n, "junctions,", c/n, "canonica
 Expect ~10-30k junctions and mostly canonical (GT-AG) motifs for a fungus. Each run is 5-15 Gbp of FASTQ (downloaded to a temporary folder and deleted after alignment).
 `train_truth.tsv` (the other set) is what tools with RNA-seq evidence (arm E2) may use. Settings: `rnaseq_truth:` in the config.
 
+## 3e. Marker discovery from predicted genes (data-driven candidate OGs)
+
+```bash
+cd annotation_workflow
+serpent --config test_subset=true outputs/annotation/test_subset/discovery/candidates.tsv   # 6 families, <= 18 genomes: Augustus, DIAMOND, candidates
+cat outputs/annotation/test_subset/discovery/candidates_summary.txt                       # genomes, families, multi-genus families, candidates and conservation per clade
+serpent outputs/annotation/discovery/candidates.tsv                                       # all 643 families / 1,083 genomes (~600 CPU-h of Augustus, DIAMOND not measured yet)
+```
+Then set `markers.candidate_source: discovery` in `config/config.yaml` (the rule `og_candidates_from_discovery` takes over from `og_candidates`) and run steps 2-3 as usual. Needs the
+OrthoDB sequences and DIAMOND index of step 2 (`orthodb_diamond_index`). Look first at the share of proteins that got an OG (`assign_stats.tsv` of a genome) and at the median conservation.
+
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
 ```bash

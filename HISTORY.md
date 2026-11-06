@@ -310,3 +310,8 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 - `compare_models.py --junctions`: `rna_intron_precision`, `rna_junction_sensitivity` over expressed found loci, and the same for the published models.
 - `rules/rnaseq_truth.smk` (rt_plan checkpoint, rt_index, rt_align, rt_set_junctions, rt_truth), config `rnaseq_truth:`, pixi env `rnaseq` (hisat2); `benchmark_panel` is now a checkpoint and the panel carries `genome_path` / `refset`. 141 annotation tests pass; the rt_* DAG was dry-run on a real panel genome and the rt_align shell checked with `bash -n`. Not run: no hisat2 here.
 
+## 22. Marker discovery from predicted genes (Nov 6; branch `annotation`)
+- Question from the user: the annotation workflow places OrthoDB reference proteins (candidates from OrthoDB's tables), it does not use predicted genes; the Oct 27 request was to get all genes from the genomes and find high-coverage orthologs. Decision: option B with a bigger discovery set, up to 3 genera per family.
+- `benchmark_panel.py discovery` (643 families, 1,083 genomes), `scripts/discover_markers.py` (Augustus proteins, protein -> OG, candidates with presence, single-copy share, family presence and within-family conservation), `rules/discover.smk`, config `discovery:` and `markers.candidate_source`. 35 new tests (158 in the folder pass). The DAG for 1,083 genomes dry-runs (Augustus ~1,170 h requested, DIAMOND unmeasured).
+- Not run on real data: no Augustus / DIAMOND timing yet (TODO D3).
+

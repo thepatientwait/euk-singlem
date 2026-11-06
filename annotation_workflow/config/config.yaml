@@ -140,6 +140,36 @@ benchmark_panel:
   min_contig_n50: 20000
   require_rna: true            # panel A only from families with splittable RNA-seq (false: long reads / published annotations too)
 
+# --- marker discovery from predicted genes (rules/discover.smk, scripts/discover_markers.py) -----------------------------------------------
+# Up to `genera_per_family` genera of every family (one genome per genus) are annotated genome-wide, the proteins are assigned to OrthoDB OGs, and the
+# OGs that are present, single-copy and conserved within families become the candidate markers. Genome size limits: benchmark_panel.min/max_genome_mb.
+discovery:
+  genera_per_family: 3
+  max_families: 0              # 0 = every family with an eligible genome (643 families, 1,083 genomes on the Nov 6 scan)
+  test_families: 6             # --config test_subset=true
+  seed: 1
+  min_protein_length: 30
+  # Augustus (the annotator of the discovery step; replace by the benchmark's winner when it is known): time = base + per_mb x genome size
+  augustus_base_minutes: 20
+  augustus_minutes_per_mb: 1.0
+  # protein -> OG (DIAMOND against the OrthoDB eukaryote OG sequences)
+  diamond_mode: "--sensitive"
+  diamond_evalue: 1e-5
+  diamond_max_targets: 5
+  diamond_threads: 4
+  diamond_mem_mb: 24000
+  diamond_base_minutes: 20      # time = base + per_mb x genome size (NOT measured yet: set from the first run)
+  diamond_minutes_per_mb: 0.6
+  min_bitscore: 60
+  min_qcov: 0.5
+  max_evalue: 1e-5
+  # candidate OGs per clade
+  min_genomes: 8               # clades with fewer discovery genomes are skipped
+  min_presence: 0.8
+  min_single: 0.8
+  min_conservation: 0.9        # within families: share of the sampled genera that carry an OG seen anywhere in the family
+  min_conservation_families: 8 # ... judged only when this many families with >= 2 sampled genera carry the OG
+
 # --- RNA-seq intron truth of the benchmark genomes (rules in rules/rnaseq_truth.smk; TODO V3, B4) ----------------------------------------
 # Public RNA-seq of the genome's species is split into a train set (what tools may use as evidence) and a judge set (what the truth is made
 # of; no tool sees it), aligned with HISAT2 and reduced to splice junctions. Needs the pixi env `rnaseq` (pixi install --all) and network access.
@@ -235,6 +265,9 @@ refset_by_phylum:
   Tubulinea: amoebozoa
 
 markers:
+  # where the candidate OGs come from: "orthodb" = widespread single-copy OGs of OrthoDB's own tables (og_candidates.py); "discovery" = OGs found in
+  # the predicted genes of the discovery genomes (see `discovery:`; run `<ANN>/discovery/candidates.tsv` first)
+  candidate_source: orthodb
   # candidate OGs (og_candidates.py): present in >= min_presence of a clade's species, single-copy in >= min_single of those
   min_presence: 0.8
   min_single: 0.8

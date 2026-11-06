@@ -11,8 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import benchmark_panel as bp  # noqa: E402
 
 
-def rec(acc, family, phylum="Asco", tier="rna", mb=30.0, n50=100000, level="Scaffold", category=""):
-    return {"genome_acc": acc, "group": "ncbi", "phylum": phylum, "class": "c", "order": "o", "family": family, "genus": "g", "species": "g s",
+def rec(acc, family, phylum="Asco", tier="rna", mb=30.0, n50=100000, level="Scaffold", category="", genus="g"):
+    return {"genome_acc": acc, "group": "ncbi", "phylum": phylum, "class": "c", "order": "o", "family": family, "genus": genus, "species": "g s",
             "taxid": "1", "genome_mb": mb, "contig_n50": n50, "assembly_level": level, "refseq_category": category, "truth_tier": tier,
             "annotation_source": "", "annotation_pubmed": ""}
 
@@ -108,6 +108,62 @@ class TestSelect(unittest.TestCase):
         rows = bp.select_panels(recs, panel_a=1, panel_b=1)
         self.assertEqual(sorted(r["panel"] for r in rows), ["A", "B"])
         self.assertEqual(len({r["genome_acc"] for r in rows}), 2)
+
+
+class TestDiscovery(unittest.TestCase):
+    def world(self):
+        out = []
+        for i in range(5):                                            # family F0: 5 genera, 2 genomes in genus G0
+            out.append(rec(f"F0G{i}", "F0", genus=f"G{i}"))
+        out.append(rec("F0G0b", "F0", genus="G0", n50=900000, level="Chromosome"))
+        out += [rec("F1G0", "F1", genus="H0"), rec("F1G1", "F1", genus="H1")]            # two genera
+        out.append(rec("F2G0", "F2", genus="K0", phylum="Basidio"))                     # one genus
+        out.append(rec("F3G0", "F3", genus="", phylum="Basidio"))                       # no genus: not usable
+        out.append(rec("F4G0", "F4", genus="L0", mb=900.0))                              # too big
+        return out
+
+    def test_up_to_three_genera_one_genome_each(self):
+        rows = bp.select_discovery(self.world(), genera_per_family=3, seed=1)
+        by = Counter(r["family"] for r in rows)
+        self.assertEqual(dict(by), {"F0": 3, "F1": 2, "F2": 1})
+        self.assertEqual(len({(r["family"], r["genus"]) for r in rows}), len(rows))                 # one genome per genus
+        f0 = [r for r in rows if r["family"] == "F0"]
+        self.assertEqual(sorted(r["genus_rank"] for r in f0), [1, 2, 3])
+        self.assertEqual({(r["genera_sampled"], r["genera_in_family"]) for r in f0}, {(3, 5)})
+        self.assertEqual({r["panel"] for r in rows}, {"D"})
+
+    def test_best_assembly_represents_the_genus(self):
+        for seed in range(6):
+            rows = bp.select_discovery(self.world(), genera_per_family=5, seed=seed)
+            g0 = [r for r in rows if r["family"] == "F0" and r["genus"] == "G0"]
+            self.assertEqual([r["genome_acc"] for r in g0], ["F0G0b"])
+
+    def test_deterministic_and_seeded(self):
+        a = [r["genome_acc"] for r in bp.select_discovery(self.world(), 2, seed=1)]
+        self.assertEqual(a, [r["genome_acc"] for r in bp.select_discovery(self.world(), 2, seed=1)])
+        picks = {tuple(sorted(r["genus"] for r in bp.select_discovery(self.world(), 2, seed=s) if r["family"] == "F0")) for s in range(8)}
+        self.assertGreater(len(picks), 1)
+
+    def test_max_families_keeps_phylum_quotas(self):
+        rows = bp.select_discovery(self.world(), 3, max_families=2, seed=1)
+        self.assertEqual(len({r["family"] for r in rows}), 2)
+        self.assertEqual({r["phylum"] for r in rows}, {"Asco", "Basidio"})
+
+    def test_cli_writes_extra_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            scan = [{"genome_acc": f"G{i}", "group": "ncbi", "taxid": "1", "phylum": "P", "class": "c", "order": "o", "family": "F", "genus": f"g{i}", "species": "s"} for i in range(4)]
+            stats = [{"genome_acc": f"G{i}", "size_bp": "30000000", "contig_n50": "100000", "assembly_level": "Scaffold", "refseq_category": ""} for i in range(4)]
+            for name, rows in (("scan", scan), ("stats", stats), ("flags", [{"genome_acc": "G0"}])):
+                with open(tmp / f"{name}.tsv", "w", newline="") as h:
+                    w = csv.DictWriter(h, fieldnames=list(rows[0]), delimiter="\t")
+                    w.writeheader(); w.writerows(rows)
+            bp.main(["discovery", "--scan", str(tmp / "scan.tsv"), "--flags", str(tmp / "flags.tsv"), "--stats", str(tmp / "stats.tsv"),
+                     "--out", str(tmp / "d.tsv"), "--summary", str(tmp / "d.txt")])
+            out = bp.read_tsv(tmp / "d.tsv")
+            self.assertEqual(len(out), 3)
+            self.assertEqual(list(out[0])[-3:], bp.DISCOVERY_EXTRA)
+            self.assertIn("discovery set: 3 genomes in 1 families", (tmp / "d.txt").read_text())
 
 
 class TestFilesAndProvenance(unittest.TestCase):
