@@ -4,10 +4,20 @@
     benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3]
     benchmark_genomes.py filter-refs REFS.faa SPECIES.tab.gz OUT.faa --taxid 5874 --name "Theileria orientalis" [--exclude genus]
 
-``select``: from the annotation genome list (``genomes.tsv``) keep the genomes that are in the P10K metadata with a GFF and a
-protein file (``GFF`` / ``Protein`` columns that are URLs), within the size limits of the config (``benchmark.min_genome_mb`` /
-``max_genome_mb``), and take ``--per-refset`` of each refset (a reproducible hash order, so the same genomes every time). Output columns:
-``genome_acc, group, refset, genome_path, name, taxid, genus, genome_mb, gff_url, protein_url``.
+``select``: from the annotation genome list (``genomes.tsv``) keep the genomes that have a published annotation, within the size limits
+of the config (``benchmark.min_genome_mb`` / ``max_genome_mb``), and take ``--per-refset`` of each refset (a reproducible hash order, so
+the same genomes every time). Two sources:
+
+* the P10K metadata (``GFF`` / ``Protein`` columns that are URLs): protists only (711 of 2,783 genomes have both);
+* ``--refseq SUMMARY...``: NCBI RefSeq ``assembly_summary.txt`` files (``fungi``, ``protozoa``, ``plant``: the last has the green algae). A
+  genome of the list qualifies when it is a latest, annotated RefSeq assembly (listed by its ``GCF_`` accession) or its ``gbrs_paired_asm`` GenBank twin with ``paired_asm_comp`` = identical (the GFF coordinates must fit the sequence we have);
+  the files sit next to the FTP path (``<basename>_genomic.gff.gz``, ``<basename>_protein.faa.gz``). This brings in the fungi, which are
+  most of the data and differ from protists (many introns, strong splice signals). RefSeq wins when a genome is in both sources.
+
+Output columns: ``genome_acc, group, refset, genome_path, name, taxid, genus, genome_mb, gff_url, protein_url`` + provenance (B5):
+``source`` (p10k / refseq), ``annotation_provider`` / ``annotation_name`` (RefSeq: who made the annotation, e.g. "NCBI RefSeq" or a copied
+submitter annotation such as "DOE Joint Genome Institute"), ``bioproject``, ``pubmed_id``. JGI MycoCosm gene catalogues need a JGI login and
+are not used.
 
 ``filter-refs``: the reference proteins are named ``<gene>|<og>`` with gene ids ``<taxid>_<n>:<hash>``, i.e. the organism is
 ``<taxid>_<n>``. A benchmark genome's own species may be in OrthoDB (published genomes often are); a search that includes its own
@@ -29,10 +39,18 @@ def is_url(value):
     return bool(value) and value.strip().startswith("http")
 
 
-def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0):
-    """Genomes of the list that have a published annotation; ``per_refset`` of each refset, in a reproducible order."""
+REFSEQ_BASE = "https://ftp.ncbi.nlm.nih.gov/genomes/all"
+PROVENANCE = ("source", "annotation_provider", "annotation_name", "bioproject", "pubmed_id")
+
+
+def blank(value):
+    return "" if value in (None, "na", "NA", "-", "") else value
+
+
+def p10k_candidates(genomes, p10k_rows, min_mb=5.0, max_mb=150.0):
+    """``{genome_acc: row}`` of the genomes that are in the P10K metadata with a GFF and a protein URL, within the size limits."""
     meta = {r["Accession"]: r for r in p10k_rows}
-    by_refset = defaultdict(list)
+    out = {}
     for g in genomes:
         row = meta.get(g["genome_acc"])
         if row is None or not (is_url(row.get("GFF", "")) and is_url(row.get("Protein", ""))):
@@ -44,10 +62,65 @@ def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0):
         if not (min_mb <= mb <= max_mb):
             continue
         name = row["Scientific name"].strip()
-        by_refset[g["refset"]].append({
+        out[g["genome_acc"]] = {
             "genome_acc": g["genome_acc"], "group": g["group"], "refset": g["refset"], "genome_path": g["genome_path"], "name": name,
             "taxid": g.get("taxid", ""), "genus": name.split()[0] if name else "", "genome_mb": mb,
-            "gff_url": row["GFF"].strip(), "protein_url": row["Protein"].strip()})
+            "gff_url": row["GFF"].strip(), "protein_url": row["Protein"].strip(), "source": "p10k", "annotation_provider": "", "annotation_name": "",
+            "bioproject": "", "pubmed_id": ""}
+    return out
+
+
+def refseq_urls(ftp_path):
+    """``(gff_url, protein_url)`` of a RefSeq assembly from its ``ftp_path`` (files are named ``<last folder>_genomic.gff.gz`` ...)."""
+    base = ftp_path.rstrip("/")
+    stem = base.rsplit("/", 1)[-1]
+    return f"{base}/{stem}_genomic.gff.gz", f"{base}/{stem}_protein.faa.gz"
+
+
+def refseq_candidates(genomes, summary_rows, min_mb=5.0, max_mb=150.0):
+    """``{genome_acc: row}`` of the genomes whose GenBank accession is the ``gbrs_paired_asm`` of a latest, annotated RefSeq assembly.
+
+    ``summary_rows``: dict rows of NCBI ``assembly_summary.txt`` files (the ``#assembly_accession`` header spelled ``assembly_accession``).
+    """
+    paired = {}
+    for row in summary_rows:
+        usable = (row.get("version_status", "latest") == "latest" and not blank(row.get("excluded_from_refseq", ""))
+                  and blank(row.get("annotation_provider", "")) != "" and row.get("ftp_path", "").startswith("http"))
+        if not usable:
+            continue
+        twin = blank(row.get("gbrs_paired_asm", ""))
+        if twin.startswith("GCA_") and row.get("paired_asm_comp", "identical") == "identical":        # else the GFF coordinates do not fit the GenBank sequence
+            paired[twin] = row
+        if row.get("assembly_accession", "").startswith("GCF_"):          # the list may name the genome by its RefSeq accession
+            paired[row["assembly_accession"]] = row
+    out = {}
+    for g in genomes:
+        row = paired.get(g["genome_acc"])
+        if row is None:
+            continue
+        try:
+            mb = float(row.get("genome_size") or 0) / 1e6
+        except ValueError:
+            continue
+        if not (min_mb <= mb <= max_mb) or int(float(row.get("protein_coding_gene_count") or 0)) == 0:
+            continue
+        gff, faa = refseq_urls(row["ftp_path"])
+        name = row["organism_name"].strip()
+        out[g["genome_acc"]] = {
+            "genome_acc": g["genome_acc"], "group": g["group"], "refset": g["refset"], "genome_path": g["genome_path"], "name": name,
+            "taxid": g.get("taxid", "") or row.get("taxid", ""), "genus": name.split()[0] if name else "", "genome_mb": round(mb, 2),
+            "gff_url": gff, "protein_url": faa, "source": "refseq", "annotation_provider": blank(row.get("annotation_provider", "")),
+            "annotation_name": blank(row.get("annotation_name", "")), "bioproject": blank(row.get("bioproject", "")), "pubmed_id": blank(row.get("pubmed_id", ""))}
+    return out
+
+
+def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0, refseq_rows=None):
+    """Genomes that have a published annotation; ``per_refset`` of each refset, in a reproducible order (RefSeq beats P10K)."""
+    candidates = p10k_candidates(genomes, p10k_rows, min_mb, max_mb)
+    candidates.update(refseq_candidates(genomes, refseq_rows or [], min_mb, max_mb))
+    by_refset = defaultdict(list)
+    for row in candidates.values():
+        by_refset[row["refset"]].append(row)
     chosen = []
     for refset in sorted(by_refset):
         ordered = sorted(by_refset[refset], key=lambda r: hashlib.md5(r["genome_acc"].encode()).hexdigest())
@@ -88,6 +161,18 @@ def filter_fasta(src, dst, drop):
     return kept, dropped
 
 
+def read_refseq(paths):
+    """Rows of NCBI assembly_summary files (a ``##`` comment line, then the ``#assembly_accession`` header)."""
+    rows = []
+    for path in paths:
+        with open(path, encoding="utf-8") as handle:
+            lines = [l for l in handle if not l.startswith("##")]
+        if lines:
+            lines[0] = lines[0].lstrip("#")
+            rows += list(csv.DictReader(lines, delimiter="\t"))
+    return rows
+
+
 def read_species(path):
     opener = gzip.open if str(path).endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8") as handle:
@@ -100,6 +185,7 @@ def main(argv=None):
     a = sub.add_parser("select")
     a.add_argument("config"); a.add_argument("genomes"); a.add_argument("p10k"); a.add_argument("out")
     a.add_argument("--per-refset", type=int, default=None)
+    a.add_argument("--refseq", nargs="*", default=[], help="NCBI RefSeq assembly_summary.txt files (fungi, protozoa, plant)")
     b = sub.add_parser("filter-refs")
     b.add_argument("refs"); b.add_argument("species"); b.add_argument("out")
     b.add_argument("--taxid", required=True); b.add_argument("--name", required=True)
@@ -112,12 +198,13 @@ def main(argv=None):
         with open(args.p10k, newline="", encoding="utf-8") as h:
             p10k = list(csv.DictReader(h))
         rows = select(genomes, p10k, args.per_refset or int(cfg.get("genomes_per_refset", 3)),
-                      float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)))
-        columns = ["genome_acc", "group", "refset", "genome_path", "name", "taxid", "genus", "genome_mb", "gff_url", "protein_url"]
+                      float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)), read_refseq(args.refseq))
+        columns = ["genome_acc", "group", "refset", "genome_path", "name", "taxid", "genus", "genome_mb", "gff_url", "protein_url", *PROVENANCE]
         with open(args.out, "w", newline="", encoding="utf-8") as h:
             w = csv.DictWriter(h, fieldnames=columns, delimiter="\t")
             w.writeheader(); w.writerows(rows)
-        print(f"{len(rows)} benchmark genomes: " + ", ".join(f"{k}={sum(1 for r in rows if r['refset'] == k)}" for k in sorted({r['refset'] for r in rows})))
+        print(f"{len(rows)} benchmark genomes ({sum(r['source'] == 'refseq' for r in rows)} RefSeq, {sum(r['source'] == 'p10k' for r in rows)} P10K): "
+              + ", ".join(f"{k}={sum(1 for r in rows if r['refset'] == k)}" for k in sorted({r['refset'] for r in rows})))
     else:
         drop = organisms_to_drop(read_species(args.species), args.taxid, args.name, args.exclude)
         kept, dropped = filter_fasta(args.refs, args.out, drop)

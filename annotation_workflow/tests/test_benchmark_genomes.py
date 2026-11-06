@@ -48,5 +48,53 @@ class TestFilter(unittest.TestCase):
             self.assertEqual((tmp / "o.faa").read_text(), ">5866_0:b2|10at1\nMM\n")
 
 
+def rs(accession, twin="na", provider="NCBI RefSeq", size="30000000", genes="9000", status="latest", excluded="na", name="Fusarium solani", comp="identical"):
+    return {"assembly_accession": accession, "gbrs_paired_asm": twin, "version_status": status, "excluded_from_refseq": excluded, "annotation_provider": provider,
+            "annotation_name": f"Annotation submitted by {provider}", "paired_asm_comp": comp, "ftp_path": f"https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/{accession[4:]}_Asm1",
+            "genome_size": size, "protein_coding_gene_count": genes, "organism_name": name, "taxid": "5", "bioproject": "PRJNA1", "pubmed_id": "na"}
+
+
+FUNGI = [{"genome_acc": "GCA_1.1", "group": "ncbi", "refset": "ascomycota", "genome_path": "/g/a", "taxid": "5"},
+         {"genome_acc": "GCF_2.1", "group": "ncbi", "refset": "ascomycota", "genome_path": "/g/b", "taxid": "6"},
+         {"genome_acc": "GCA_3.1", "group": "ncbi", "refset": "basidiomycota", "genome_path": "/g/c", "taxid": "7"},
+         {"genome_acc": "GCA_4.1", "group": "ncbi", "refset": "basidiomycota", "genome_path": "/g/d", "taxid": "8"},
+         {"genome_acc": "GCA_5.1", "group": "ncbi", "refset": "ascomycota", "genome_path": "/g/e", "taxid": "9"},
+         {"genome_acc": "GCA_6.1", "group": "ncbi", "refset": "ascomycota", "genome_path": "/g/f", "taxid": "9"}]
+
+
+class TestRefseq(unittest.TestCase):
+    ROWS = [rs("GCF_1.1", twin="GCA_1.1"),                           # listed by the GenBank twin
+            rs("GCF_2.1"),                                            # listed by its RefSeq accession
+            rs("GCF_3.1", twin="GCA_3.1", size="900000000"),          # too large
+            rs("GCF_4.1", twin="GCA_4.1", provider="na"),             # no annotation
+            rs("GCF_5.1", twin="GCA_5.1", status="suppressed"),
+            rs("GCF_6.1", twin="GCA_6.1", excluded="partial"),
+            rs("GCF_7.1", twin="GCA_7.1"),                            # not in the list
+            rs("GCF_8.1", twin="GCA_8.1", comp="different")]          # the GenBank sequence differs from the RefSeq one
+
+    def test_both_accession_forms_and_filters(self):
+        got = bg.refseq_candidates(FUNGI + [{"genome_acc": "GCA_8.1", "group": "ncbi", "refset": "fungi", "genome_path": "/g/h", "taxid": "1"}], self.ROWS, min_mb=5, max_mb=150)
+        self.assertEqual(sorted(got), ["GCA_1.1", "GCF_2.1"])
+        r = got["GCA_1.1"]
+        self.assertEqual((r["source"], r["annotation_provider"], r["bioproject"], r["pubmed_id"], r["genome_mb"], r["genus"]), ("refseq", "NCBI RefSeq", "PRJNA1", "", 30.0, "Fusarium"))
+        self.assertEqual(r["gff_url"], "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/1.1_Asm1/1.1_Asm1_genomic.gff.gz")
+        self.assertEqual(r["protein_url"], "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/1.1_Asm1/1.1_Asm1_protein.faa.gz")
+
+    def test_refseq_beats_p10k_and_fungi_are_selected(self):
+        both = FUNGI + [{"genome_acc": "A1", "group": "p10k", "refset": "alveolata", "genome_path": "/g/p", "taxid": "1"}]
+        rows = bg.select(both, P10K, per_refset=5, refseq_rows=self.ROWS)
+        by = {r["genome_acc"]: r for r in rows}
+        self.assertEqual(sorted(by), ["A1", "GCA_1.1", "GCF_2.1"])
+        self.assertEqual((by["A1"]["source"], by["GCA_1.1"]["source"]), ("p10k", "refseq"))
+        self.assertEqual(sorted({r["refset"] for r in rows}), ["alveolata", "ascomycota"])
+
+    def test_read_refseq_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.txt"
+            path.write_text("##  comment\n#assembly_accession\tgbrs_paired_asm\tftp_path\nGCF_1.1\tGCA_1.1\thttps://x/GCF_1.1_A\n")
+            rows = bg.read_refseq([path])
+            self.assertEqual(rows, [{"assembly_accession": "GCF_1.1", "gbrs_paired_asm": "GCA_1.1", "ftp_path": "https://x/GCF_1.1_A"}])
+
+
 if __name__ == "__main__":
     unittest.main()

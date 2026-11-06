@@ -38,10 +38,28 @@ rule benchmark_candidates:
         "exec > {log} 2>&1; {PYTHON} {params.script} {params.config} {output} --root {params.root}"
 
 
+rule bm_refseq_summary:
+    """NCBI RefSeq assembly summary of a group (fungi, protozoa, plant): which genomes have a RefSeq annotation, and where its files are."""
+    output:
+        f"{BM_DIR}/refseq/assembly_summary_{{group}}.txt"
+    wildcard_constraints:
+        group = "[a-z]+"
+    params:
+        url = lambda w: BM["refseq_summary_url"].format(group=w.group),
+        script = str(SCRIPTS_DIR / "fetch_file.py")
+    retries: ATTEMPTS - 1
+    localrule: True
+    log:
+        log_path("bm_refseq_summary", "group")
+    shell:
+        "exec > {log} 2>&1; {PYTHON} {params.script} {params.url} {output} --min-bytes 10000"
+
+
 checkpoint benchmark_genomes:
-    """Genomes that have a published annotation, a few per refset."""
+    """Genomes that have a published annotation (P10K, or RefSeq), a few per refset."""
     input:
-        genomes = f"{BM_DIR}/all_genomes.tsv"
+        genomes = f"{BM_DIR}/all_genomes.tsv",
+        refseq = expand(f"{BM_DIR}/refseq/assembly_summary_{{group}}.txt", group=BM.get("refseq_groups", []))
     output:
         table = f"{BM_DIR}/genomes.tsv"
     params:

@@ -107,6 +107,10 @@ benchmark:
   tools: [miniprot, miniprot_sensitive, metaeuk, augustus]
   miniprot_sensitive_args: "-k 5 -M 0"
   p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
+  # RefSeq annotations (fungi, green algae, more protists): NCBI assembly summaries of these groups; a genome qualifies when it is a
+  # latest, annotated RefSeq assembly (by its GCF_ accession or as the GenBank twin). [] = P10K only.
+  refseq_groups: [fungi, protozoa, plant]
+  refseq_summary_url: "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/{group}/assembly_summary.txt"
   # Augustus has no protein evidence: it needs a trained species model. Closest available model per refset
   # (models in the pixi env's config/species; "generic"-like fallbacks for clades without one).
   augustus_species:

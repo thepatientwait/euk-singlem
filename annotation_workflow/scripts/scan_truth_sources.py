@@ -11,7 +11,8 @@ Stages (each caches its result in OUTDIR, so a rerun only does what is missing; 
   find the RNA-seq of the species. -> ``species_of_taxid.tsv``
 * ``ena``: public RNA-seq runs per species (ENA portal API, ``tax_tree(species)``, ``library_strategy=RNA-Seq``).
   Count first, then run details (platform, layout, bases, study, sample) of the species that have any. -> ``ena_rnaseq.tsv``
-* ``ncbi``: genomes with a RefSeq pair (``gbrs_paired_asm`` of the RefSeq assembly summary), and the P10K / JGI
+* ``ncbi``: genomes with a RefSeq annotation (the genome's own accession is a RefSeq ``GCF_`` assembly, or it is the ``gbrs_paired_asm`` GenBank twin of
+  one in the RefSeq assembly summary; before Nov 6 only the twin form was found, so the 341 ``GCF_`` genomes counted as having none), and the P10K / JGI
   annotation flags. -> ``annotation_flags.tsv``
 * ``report``: per-genome table ``scan.tsv``, per-family ``family_summary.tsv`` and a short text summary per phylum.
 
@@ -167,16 +168,24 @@ def stage_ena(out, threads, limit):
     handle.close()
 
 
+def refseq_accessions(text):
+    """``(paired, own)`` from NCBI's RefSeq ``assembly_summary_refseq.txt``: the GenBank twins (``gbrs_paired_asm``, e.g. ``GCA_000165345.1``) and the
+    RefSeq accessions themselves (``GCF_...``). A metapackage genome can be listed under either form, and both have the RefSeq annotation."""
+    paired, own = set(), set()
+    for row in csv.reader((l for l in text.splitlines() if not l.startswith("##")), delimiter="\t"):
+        if not row or row[0] == "#assembly_accession":
+            continue
+        if row[0].startswith("GCF_"):
+            own.add(row[0])
+        if len(row) > 17 and row[17].startswith("GCA_"):
+            paired.add(row[17])
+    return paired, own
+
+
 def stage_ncbi(cfg, root, out):
     candidates = {r["genome_acc"] for r in read_tsv(out / "candidates.tsv")}
     print("ncbi: RefSeq assembly summary")
-    text = http_get(REFSEQ_SUMMARY, timeout=600).decode()
-    paired = set()
-    for row in csv.reader((l for l in text.splitlines() if not l.startswith("##")), delimiter="\t"):
-        if row and row[0] == "#assembly_accession":
-            continue
-        if len(row) > 17 and row[17].startswith("GCA_"):
-            paired.add(row[17])
+    paired, own = refseq_accessions(http_get(REFSEQ_SUMMARY, timeout=600).decode())
     meta = root / cfg["genomes"].get("metapackage_root", "../metapackage_workflow") / "outputs" / "metadata" / "source"
     p10k = {}
     with open(meta / "p10k" / "p10k_meta.csv", newline="", encoding="utf-8") as handle:
@@ -193,7 +202,7 @@ def stage_ncbi(cfg, root, out):
         published, pubmed, genes = jgi_pub.get(acc, (False, "", ""))
         rows.append({
             "genome_acc": acc,
-            "refseq_pair": "yes" if acc in paired else "no",
+            "refseq_pair": "yes" if acc in paired or acc in own else "no",
             "p10k_gff": "yes" if r.get("GFF", "").startswith("http") else "no",
             "p10k_refseq_gff": "yes" if r.get("RefSeq GFF", "").startswith("http") else "no",
             "jgi_published": "yes" if published else "no", "jgi_pubmed": pubmed, "jgi_genes": genes,

@@ -40,9 +40,12 @@ B4. **Independent intron truth from RNA-seq.** Align public RNA-seq of the same 
     per species. (The TSA transcriptomes cannot serve: `discover_tsa` keeps only taxa WITHOUT a genome.)
 B5. **Record provenance per benchmark genome** (BioProject -> linked PubMed, "Annotation Method" in the GenBank record when present) in
     `benchmark/genomes.tsv`, and report results by annotation method. Prefer RefSeq (NCBI Gnomon, transcript evidence) and curated genomes.
-B6. **Cover fungi.** `benchmark_genomes.py select` only reads the P10K metadata, i.e. protists (711 of 2,783 P10K genomes have GFF + protein).
-    No fungi or green algae are benchmarked, yet fungi are most of the data and differ (many introns, strong splice signals). Add RefSeq fungi
-    (files sit next to the genome on the NCBI FTP) and/or JGI MycoCosm/PhycoCosm gene catalogues (the JGI download filter only fetches assemblies).
+B6. [x] **Cover fungi** (code + tests done Nov 6, not yet run through the queue). `benchmark_genomes.py select --refseq ...` reads NCBI RefSeq assembly summaries
+    (fungi, protozoa, plant = the green algae; rule `bm_refseq_summary`, config `benchmark.refseq_groups`) and takes every genome of the list that is a
+    latest, annotated RefSeq assembly (listed by its `GCF_` accession, or as the `GCA_` twin with `paired_asm_comp` = identical); the GFF and protein files are on
+    the NCBI FTP. On the real list: 962 candidate genomes instead of 615 (RefSeq 437 + P10K 525): ascomycota 192, basidiomycota 46, fungi 6, chlorophyta 3, more
+    alveolata / euglenozoa / amoebozoa; provenance columns `source`, `annotation_provider`, `annotation_name`, `bioproject`, `pubmed_id`. JGI MycoCosm catalogues
+    (login needed) are not used. Caveat: RefSeq annotations are pipeline output (Gnomon, or a propagated submitter annotation), not curated: the provider column tells which.
 B7. **Score by the real goal:** does the SingleM window chosen from a tool's introns overlap a real (RNA-supported) intron? Report that next to
     intron sensitivity (reference introns reproduced exactly / all reference introns) and precision (predicted introns that are real / all predicted).
 B8. Optional: a looser intron match (ends within a few bases) alongside the strict one.
@@ -62,7 +65,7 @@ combiners union / k-of-n / EVidenceModeler / TSEBRA-style; Funannotate on panel 
 intron sensitivity/precision vs RNA-seq junctions, SingleM-window-level score, cost (CPU-h, memory, GPU).
 Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k queued jobs on Nov 4), so expect queue waits.
 
-- [x] V1. Feasibility scan of truth sources (`scripts/scan_truth_sources.py`, results `annotation_workflow/outputs/benchmark_panel/scan/`): 723 families
+- [x] V1. (corrected Nov 6: the scan only matched the GenBank twin of RefSeq assemblies, so the 341 genomes listed by their `GCF_` accession counted as having no RefSeq annotation; now 106 families with RefSeq, 476 with any truth; the numbers below are the old ones) Feasibility scan of truth sources (`scripts/scan_truth_sources.py`, results `annotation_workflow/outputs/benchmark_panel/scan/`): 723 families
   in scope; 334 have a genome whose species has >= 2 public short-read RNA runs (>= 0.5 Gbp each, >= 1 Gbp total), 61 long-read RNA, 20 RefSeq-annotated,
   396 any curated annotation, 472 any truth. See `HISTORY.md` section 17.
 - [x] V2. Panel selection (Nov 6): `scripts/benchmark_panel.py select` (rule `benchmark_panel`, config `benchmark_panel:`, tests `tests/test_benchmark_panel.py`).

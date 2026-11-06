@@ -59,7 +59,7 @@ Memory of step 3: about 12 bytes per eukaryote gene (sorted 64-bit gene hashes +
 > first version, and the planned fixes, are the section "Annotator benchmark: make the yardstick defensible" (B1-B9) in the root `TODO.md`.
 
 Which annotator recovers the most marker genes, with the right exons? Genomes with a **published annotation** (P10K metadata: GFF + protein
-URLs; `benchmark.genomes_per_refset` per refset, size limits in the config) are annotated by `miniprot` (the pipeline's placement),
+URLs, or a RefSeq annotation: fungi, green algae and more protists; `benchmark.genomes_per_refset` per refset, size limits in the config) are annotated by `miniprot` (the pipeline's placement),
 `miniprot_sensitive` (`-k 5 -M 0`), `metaeuk` and `augustus` (ab initio with the closest species model, `benchmark.augustus_species`).
 The homology-based tools get the same reference proteins with the **genome's own species and genus removed** (otherwise a published
 genome finds its own proteins). Truth = the marker OGs that the published proteome contains (`reference_truth.py`: DIAMOND of the references

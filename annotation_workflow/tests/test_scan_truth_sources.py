@@ -47,5 +47,17 @@ class TestReport(unittest.TestCase):
             self.assertEqual(fam["F2"]["any_truth"], "1")
 
 
+class TestRefseqAccessions(unittest.TestCase):
+    TEXT = ("##  header\n#assembly_accession\tbioproject\tbiosample\twgs_master\trefseq_category\ttaxid\tspecies_taxid\torganism_name\tinfraspecific_name\tisolate\t"
+            "version_status\tassembly_level\trelease_type\tgenome_rep\tseq_rel_date\tasm_name\tasm_submitter\tgbrs_paired_asm\n"
+            "GCF_000165345.1\tP\tB\tw\tref\t1\t1\tCryptosporidium parvum\t\t\tlatest\tScaffold\tMajor\tFull\t2012\tasm\tsub\tGCA_000165345.1\n"
+            "GCF_000002945.2\tP\tB\tw\tref\t2\t2\tSchizosaccharomyces pombe\t\t\tlatest\tChromosome\tMajor\tFull\t2012\tasm\tsub\tna\n")
+
+    def test_both_forms_of_the_accession(self):
+        paired, own = sts.refseq_accessions(self.TEXT)
+        self.assertEqual(paired, {"GCA_000165345.1"})
+        self.assertEqual(own, {"GCF_000165345.1", "GCF_000002945.2"})        # a genome listed under its RefSeq accession has the annotation too
+
+
 if __name__ == "__main__":
     unittest.main()
