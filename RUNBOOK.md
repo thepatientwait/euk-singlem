@@ -2,7 +2,7 @@
 
 Everything here is run by you from your login shell (the assistant's sandbox only does dry runs, unit tests and
 small trials). Each step says what to expect and what to paste back if something looks wrong.
-`P="pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --keep-going"`.
+`serpent` is the user's alias for `pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --keep-going`; run it from inside the workflow directory.
 
 ## 0. Free disk space first (BUSCO results are ~340 MB each)
 
@@ -20,8 +20,8 @@ Expect: `{'condensed_now': ~9000}; freed ~3000 GB`-sized numbers; nothing downst
 
 ```bash
 cd metapackage_workflow
-$P -s subworkflows/download_data.smk            # expect 4 jobs: download_tsa GDKK00000000.1, cleanup, manifest, all
-$P -s subworkflows/generate_metapackage.smk --rerun-triggers mtime     # ~29k BUSCO jobs + TSA in transcriptome mode
+serpent -s subworkflows/download_data.smk            # expect 4 jobs: download_tsa GDKK00000000.1, cleanup, manifest, all
+serpent -s subworkflows/generate_metapackage.smk --rerun-triggers mtime     # ~29k BUSCO jobs + TSA in transcriptome mode
 ```
 Afterwards, check that the TSA genomes are in the manifest: `grep -c /tsa/ outputs/metadata/manifests/genomes_to_process.paths` (expect 377).
 
@@ -30,7 +30,7 @@ Afterwards, check that the TSA genomes are in the manifest: `grep -c /tsa/ outpu
 ```bash
 cd annotation_workflow
 pixi install --all                                              # once: miniprot, diamond, notebook tools
-$P --config test_subset=true
+serpent --config test_subset=true
 pixi run python scripts/check_run.py --test-subset              # prints a report; paste it back if it says "PROBLEM"
 ```
 The test subset downloads `OG2genes` (4.6 GB) and the first 300 MB of the 35 GB sequence file; it uses 4 genomes per
@@ -40,7 +40,7 @@ group (`test_genomes_per_group`) and 60 candidate OGs per clade (`test_per_clade
 
 ```bash
 cd annotation_workflow
-$P                                                              # ~40 GB download; placement is one job per genome (21k genomes)
+serpent                                                              # ~40 GB download; placement is one job per genome (21k genomes)
 pixi run python scripts/check_run.py
 ```
 Needs phase 2 (step 1) done first: it compares against the BUSCO results. **Cost** (measured with miniprot on a 33 Mb fungus, 4 threads):
@@ -53,9 +53,9 @@ submitting, e.g. run `check_run.py` on the test subset first and look at the pla
 
 ```bash
 cd annotation_workflow
-$P --config test_subset=true run_benchmark=true      # one benchmark genome per refset, ~20 min; needs the test subset's refsets
+serpent --config test_subset=true run_benchmark=true      # one benchmark genome per refset, ~20 min; needs the test subset's refsets
 pixi run python scripts/check_run.py --test-subset
-$P --config run_benchmark=true                       # 3 genomes per refset (config benchmark.*); 4 tools each, hours; or put on the queue
+serpent --config run_benchmark=true                       # 3 genomes per refset (config benchmark.*); 4 tools each, hours; or put on the queue
 ```
 Results: `outputs/annotation/benchmark/{summary,per_og,per_model,runtime}.tsv` (`per_model` = where each predicted gene sits in the published
 annotation; `truth.tsv` per genome has the evidence tier of each marker OG: look at `weak_reason` to see why an OG was not strong; `benchmark.truth_tier: any` scores all) and the notebook `notebooks/rendered/annotator_benchmark.ipynb`
@@ -67,7 +67,7 @@ can be put there by hand and Snakemake will use them. The genome's own species a
 
 ```bash
 cd metapackage_workflow
-$P -s subworkflows/generate_metapackage.smk --config marker_source=orthodb --rerun-triggers mtime -n   # dry run: check the DAG first
+serpent -s subworkflows/generate_metapackage.smk --config marker_source=orthodb --rerun-triggers mtime -n   # dry run: check the DAG first
 ```
 This reads the exported marker list, QC manifest and HMMs from `../annotation_workflow/outputs/annotation/export/` (`export_hmms` builds
 the HMMs: MAFFT + hmmbuild of each marker's reference proteins; markers with fewer than `markers.hmm_min_sequences` references are dropped).
@@ -81,8 +81,8 @@ Packages, windows and transcripts are written to `outputs/orthodb_markers/` (not
 
 ```bash
 cd tree_workflow
-$P -n --rerun-triggers input mtime              # dry run first: expect 263 run_external_busco jobs (unresolved genomes)
-$P --rerun-triggers mtime                       # raise build_tree memory to ~24 GB in config first
+serpent -n --rerun-triggers input mtime              # dry run first: expect 263 run_external_busco jobs (unresolved genomes)
+serpent --rerun-triggers mtime                       # raise build_tree memory to ~24 GB in config first
 ```
 
 ## 5. Genome database overview notebook (any time; needs no BUSCO)
