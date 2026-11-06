@@ -1,10 +1,10 @@
 # TODO
 
-Last updated: 2026-11-04. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
+Last updated: 2026-11-06. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
 
 ## Runs only the user can start (batch queue)
 
-1. **Metapackage phase 2.** ~29,426 `run_busco` jobs (+ QC), then regenerate `dereplicated_genome_representatives.txt`
+1. **Metapackage phase 2.** (TSA download finished 2026-10-30, so the 377 transcriptomes are included.) ~29,426 `run_busco` jobs (+ QC), then regenerate `dereplicated_genome_representatives.txt`
    (August list has 3,089 genomes). Downloads are finished, so this is unblocked.
    `cd metapackage_workflow && pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda -s subworkflows/generate_metapackage.smk`
 2. **Rerun the full intron survey** after step 1 (`--forcerun intron_window`), create a snapshot and `compare` it with `baseline_2026-10-26`.
@@ -93,7 +93,7 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
 
 D-list reminder (ask the user to pick from items 8, 9, 13-19 once the A/B/C work below is finished).
 
-0. Merge `transcripts` and `annotation` branches into `feature/v2-ncbi-hybrid` when done.
+0. `transcripts` is already merged into `feature/v2-ncbi-hybrid` (c34a327). Merge `annotation` (16 commits ahead) when the annotation workflow is run and checked. Phase 2 can run from `feature/v2-ncbi-hybrid` or `annotation`.
 
 13. Tree outputs: just rerun the tree workflow after phase 2 (the taxonomy schema already matches; the rebuilt mapping is simply older than the metapackage's).
 15. Delete the 108 stale BUSCO result directories listed in `tree_workflow/output/external/metadata/stale_busco_dirs.txt` (unversioned accessions from April-September, not in the external genome list): `xargs -a that_file rm -rf`. (The 640 vs 748 directories are explained; the 656 vs 655 job count could not be reproduced and is dropped.)

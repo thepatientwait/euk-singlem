@@ -1,6 +1,6 @@
 # MEMORY: current state, decisions and gotchas
 
-Last updated: 2026-11-04 (branches: `transcripts` = TSA + galah derep, `annotation` = OrthoDB/own markers; base `feature/v2-ncbi-hybrid`). Update the status table and decisions when they change; put narrative in `HISTORY.md`,
+Last updated: 2026-11-06 (branches: `transcripts` = TSA + galah derep, already merged into `feature/v2-ncbi-hybrid`; `annotation` = OrthoDB/own markers, 16 commits ahead of it, checked out). Update the status table and decisions when they change; put narrative in `HISTORY.md`,
 open work in `TODO.md`, code locations in `ARCHITECTURE.md`.
 
 ## Project
@@ -16,14 +16,14 @@ submit via `snakemake_mqsub`, the user starts big runs.
 |---|---|
 | Metadata and taxonomy (39,251 genomes) | Done (`taxonomy_mapping.tsv` in new schema; 9,056 complete, 1,116 partial, 263 unresolved) |
 | Genome downloads | **Done** (Oct 28). 39,244 expected; 7 p10k zero-byte markers accepted as lost. On disk: ncbi 33,178, p10k 2,751, algae 260, fungi 3,861 |
-| BUSCO/QC on the new manifest | ~25% (8,931 of ~39k). Dry run of phase 2 plans 29,426 `run_busco` jobs |
+| BUSCO/QC on the new manifest | ~25%: 9,830 result dirs on disk 2026-11-06 (ncbi 3,763, fungi 3,083, p10k 2,751, algae 233); no metapackage run since 2026-10-30, so phase 2 has not started (dry run plans 29,426 `run_busco` jobs) |
 | Intron-aware windows, exon-block transcripts, `*` fix | Implemented and committed; verified on `family5` subset only. Full survey needs phase 2 |
 | Per-gene packages (129 genes) | Must be regenerated (new `{introns}` paths, `*` fix) |
 | Final metapackage | Not built |
 | Genome database overview notebook | Done and run (Nov 4): `metapackage_workflow/notebooks/rendered/genome_database.{ipynb,html}`, tables/figures in `genome_database_tables/`. Genome counts, assembly size, sampling depth, taxonomy completeness, contiguity. BUSCO completeness and QC/derep sections not added yet (TODO 21) |
-| TSA transcriptomes | Code written on branch `transcripts`: discovery (377 novel projects, ~7 GB), download, manifest, BUSCO transcriptome mode, aggregation, CDS extraction, intron-survey exclusion. Coolia BUSCO trial OK. Nothing downloaded into `outputs/genomes/tsa/` yet; BUSCO on TSA not run |
+| TSA transcriptomes | **Downloaded** (2026-10-30: `download_tsa` + manifest finished; 377 projects in `outputs/genomes/tsa/`, 377 `/tsa/` rows in `genomes_to_process.paths`, 39,614 genomes in total). BUSCO transcriptome mode on them not run (part of phase 2) |
 | Derep | galah on marker CDS implemented (`extract_marker_cds`, `dereplicate_genomes`); validated on 1,303 genomes. Not run on the full set (needs phase-2 BUSCO) |
-| tree_workflow | RED monotone fix, MIXED majority naming, peer copy selection, label masking all done; tested on `family5` only. Full tree not run |
+| tree_workflow | RED monotone fix, MIXED majority naming, peer copy selection, label masking all done; tested on `family5` only (subset run 2026-10-30 -> 10-31, 1,856/1,856 steps, 7 h 54 min). Full tree not run |
 | annotation_workflow | Implemented end to end on branch `annotation` (download, candidates, placement, QC, greedy selection, export, HMMs, QC notebook, annotator benchmark); tested on synthetic data and a few real genomes; no full run yet |
 | benchmarking_workflow | Early stage; needs `final.smpkg`; `plan.md` committed locally in the nested repo (not pushed) |
 
@@ -49,6 +49,13 @@ submit via `snakemake_mqsub`, the user starts big runs.
 - Annotator benchmark v2 (Nov 4, user decisions): hundreds to thousands of CPU-hours available, but heavy methods only on panel A because the winning strategy must run on all ~39k genomes; fungi and everything else in scope; GPUs available (Helixer); GeneMark/BRAKER excluded (licence). Design and steps: `TODO.md` V1-V6. Truth-source scan done: 334 of 723 in-scope families have species-level split-capable RNA-seq (`annotation_workflow/outputs/benchmark_panel/scan/summary.txt`).
 - Intron sensitivity = reference introns reproduced exactly (both ends) / all reference introns in found loci; intron precision = predicted introns that are in the reference / all predicted introns. Low sensitivity = unknown real introns (windows may span them: the serious failure); low precision = phantom introns (windows avoided needlessly: costs coverage).
 - The benchmark can only use P10K genomes with a GFF + protein link (711 of 2,783, all protists): no fungi or green algae yet.
+
+## Run status (read from the latest logs on 2026-11-06; re-check before relying on it)
+- `metapackage_workflow`: last run `2026-10-30T110030` (phase 1: TSA download, cleanup, manifest) finished 4/4 steps. Nothing since.
+- `tree_workflow`: last run `2026-10-30T164914` (`output_subset_family5`) finished 1,856/1,856 steps on 2026-10-31 00:43.
+- `annotation_workflow`: no Snakemake run yet (no `.snakemake`, `outputs/` holds only `benchmark_panel/scan`, made 2026-11-04).
+- `benchmarking_workflow`: last run 2026-10-07.
+- No euk-singlem cluster jobs in `~/qsub_logs` after 2026-10-31 (only the tree/famsa/bmge/external BUSCO jobs of 2026-10-30).
 
 ## Gotchas
 

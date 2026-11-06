@@ -13,6 +13,12 @@ At the end of a working session: append a section to `HISTORY.md`, update the st
 Conventions: tests are `unittest` (see `ARCHITECTURE.md`); heavy jobs go through the batch queue; never commit
 `config/secrets.yaml`, outputs, snapshots or rendered notebooks (all gitignored).
 
+**Check the latest logs first (mandatory):** MEMORY/TODO status goes stale while the user runs workflows between sessions. Before
+reporting status or planning, read the newest logs: `ls -t <workflow>/.snakemake/log | head -3`, then
+`grep -E "steps \(|Error in rule" <log> | tail` and `tail -15 <log>`; rule logs in `<workflow>/logs/<rule>/`; cluster output
+`~/qsub_logs/<date>/<workflow>.<rule>.*/*.ER`; `qstat -u $USER`. Never `find`/`grep -r` over `outputs/`, `output*/` or `cache/` (huge, times
+out). Fix outdated status in `MEMORY.md` ("Run status") with the date and the log you read.
+
 **Running workflows: the user always runs the Snakemake workflows themselves** (from their login shell, with
 their profile and envs). Do not launch real Snakemake runs (download, generate, tree) from the sandbox, even
 locally or in the background. Dry runs (`-n`) to check the DAG, unit tests, and small scratch trials of single
