@@ -121,6 +121,21 @@ benchmark:
     amoebozoa: Naegleria_gruberi
     other: Naegleria_gruberi
 
+# --- benchmark v2 panels (rule `benchmark_panel`; TODO V2) ------------------------------------------------------------------------
+# One genome per family. Panel A: truth-rich (independent RNA-seq intron truth), heavy tools allowed; panel B: random families
+# of the whole tree, no truth. Input: the truth-source scan (scripts/scan_truth_sources.py) and the metapackage's assembly statistics.
+benchmark_panel:
+  scan_dir: "outputs/benchmark_panel/scan"
+  assembly_stats: "../metapackage_workflow/outputs/metadata/reports/genome_assembly_stats.tsv"
+  out_dir: "outputs/benchmark_panel"
+  panel_a: 60
+  panel_b: 250
+  seed: 1
+  min_genome_mb: 5
+  max_genome_mb: 250
+  min_contig_n50: 20000
+  require_rna: true            # panel A only from families with splittable RNA-seq (false: long reads / published annotations too)
+
 # --- markers ------------------------------------------------------------------------------------------------------------
 # Which reference proteins are searched in a genome depends on its clade (a refset = a list of clades of clades.tsv whose
 # candidate OGs are used). Cheaper than searching everything everywhere; "other" (unknown or unlisted phyla) searches

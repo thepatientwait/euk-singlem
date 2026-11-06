@@ -65,7 +65,13 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
 - [x] V1. Feasibility scan of truth sources (`scripts/scan_truth_sources.py`, results `annotation_workflow/outputs/benchmark_panel/scan/`): 723 families
   in scope; 334 have a genome whose species has >= 2 public short-read RNA runs (>= 0.5 Gbp each, >= 1 Gbp total), 61 long-read RNA, 20 RefSeq-annotated,
   396 any curated annotation, 472 any truth. See `HISTORY.md` section 17.
-- [ ] V2. Panel selection (seeded, one genome per family, truth tier recorded, genome size filter) from `scan.tsv`; B5 provenance columns.
+- [x] V2. Panel selection (Nov 6): `scripts/benchmark_panel.py select` (rule `benchmark_panel`, config `benchmark_panel:`, tests `tests/test_benchmark_panel.py`).
+  Panel A (60 families, independent RNA-seq truth required: 2 refseq+rna, 46 curated+rna, 12 rna; median genome 38 Mb, max 193 Mb) and panel B (250 random
+  families, no truth) from `outputs/benchmark_panel/scan/`; quotas per phylum (one each, the rest in proportion); output `outputs/benchmark_panel/panel.tsv`
+  + `panel_summary.txt`. B5 provenance: `benchmark_panel.py provenance` adds BioProject, annotation name / provider / pipeline (RefSeq twin for RefSeq truth),
+  sequencing tech and assembly method from NCBI Datasets (found for 19 of 60 panel A genomes; JGI genomes carry the PubMed id from the scan;
+  `outputs/benchmark_panel/panel_provenance.tsv`). Open: the panel is chosen from the scan only (no BUSCO yet: re-check completeness after phase 2),
+  and the benchmark rules (`bm_*`) still use the P10K-only genome list until V5 switches them to `panel.tsv`.
 - [ ] V3. Truth builder: ENA download, run split, HISAT2/STAR + junction table; strict marker truth (B1); tested on Theileria (DRR118936-9).
 - [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
   bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.

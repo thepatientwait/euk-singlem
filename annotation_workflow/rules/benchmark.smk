@@ -56,6 +56,30 @@ checkpoint benchmark_genomes:
         "exec > {log} 2>&1; {PYTHON} {params.script} select {params.config} {input.genomes} {params.p10k} {output.table} --per-refset {params.per_refset}"
 
 
+BP = config["benchmark_panel"]
+
+
+rule benchmark_panel:
+    """Benchmark v2 genomes: panel A (truth-rich) and panel B (tree-wide), one genome per family. Run by name: `serpent benchmark_panel`."""
+    input:
+        scan = str(ROOT / BP["scan_dir"] / "scan.tsv"),
+        flags = str(ROOT / BP["scan_dir"] / "annotation_flags.tsv"),
+        stats = str((ROOT / BP["assembly_stats"]).resolve())
+    output:
+        panel = str(ROOT / BP["out_dir"] / "panel.tsv"),
+        summary = str(ROOT / BP["out_dir"] / "panel_summary.txt")
+    params:
+        script = str(SCRIPTS_DIR / "benchmark_panel.py"),
+        args = (f"--panel-a {BP['panel_a']} --panel-b {BP['panel_b']} --seed {BP['seed']} --min-mb {BP['min_genome_mb']} "
+                f"--max-mb {BP['max_genome_mb']} --min-n50 {BP['min_contig_n50']}" + ("" if BP["require_rna"] else " --allow-no-rna"))
+    localrule: True
+    log:
+        log_path("benchmark_panel")
+    shell:
+        "exec > {log} 2>&1; {PYTHON} {params.script} select --scan {input.scan} --flags {input.flags} --stats {input.stats} "
+        "--out {output.panel} --summary {output.summary} {params.args}"
+
+
 rule bm_reference:
     """The published annotation of a benchmark genome: gene models (GFF) and proteins."""
     output:

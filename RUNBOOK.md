@@ -63,6 +63,15 @@ annotation; `truth.tsv` per genome has the evidence tier of each marker OG: look
 downloaded from CNCB (the P10K links); if the cluster cannot reach them, `outputs/annotation/benchmark/reference/<acc>.{gff,faa}.gz`
 can be put there by hand and Snakemake will use them. The genome's own species and genus are removed from the references first.
 
+## 3a. Benchmark v2 genome panels (small, any time)
+
+```bash
+cd annotation_workflow
+serpent benchmark_panel                      # panel A (60 truth-rich families) + panel B (250 random): outputs/benchmark_panel/panel.tsv
+python scripts/benchmark_panel.py provenance outputs/benchmark_panel/panel.tsv outputs/benchmark_panel/panel_provenance.tsv --only-panel A   # needs NCBI
+```
+Uses the truth-source scan in `outputs/benchmark_panel/scan/` (rerun `scripts/scan_truth_sources.py` to refresh it). Settings: `benchmark_panel:` in the config.
+
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
 ```bash

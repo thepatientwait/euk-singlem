@@ -299,3 +299,7 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 - `rules/benchmark.smk`, `config.yaml` (`benchmark.truth_*`), `collect_benchmark.py` (`per_model.tsv`, `truth_single_strong`), notebook section 2b + finding. 23 tests in `test_benchmark_compare.py` (tiers, RBH, nested OGs, classes, collector); the notebook test runs on synthetic results with the new columns. A dry run of `--config run_benchmark=true test_subset=true` parses all rules.
 - Not run on real data yet (needs the batch queue + downloads). The next step is the Theileria trial genome: how many of its 33 OGs stay strong and what the precision of each tool is.
 
+## 20. Benchmark panels and provenance (Nov 6; branch `annotation`; TODO V2, B5)
+- `scripts/benchmark_panel.py select`: one genome per family; panel A = 60 families with splittable RNA-seq (best truth tier, then best assembly), panel B = 250 random other families; phylum quotas (`allocate`), seeded hashes, size 5-250 Mb, contig N50 >= 20 kb when known. `provenance`: NCBI Datasets report (BioProject, annotation provider / pipeline, sequencing tech, assembly method), RefSeq twin for RefSeq truth, tolerant of the API's intermittent HTTP 500.
+- Rule `benchmark_panel` (run by name), config `benchmark_panel:`. 18 tests. Ran it on the Nov 4 scan: `outputs/benchmark_panel/panel.tsv` (310 genomes), `panel_provenance.tsv`.
+
