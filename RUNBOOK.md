@@ -2,7 +2,7 @@
 
 Everything here is run by you from your login shell (the assistant's sandbox only does dry runs, unit tests and
 small trials). Each step says what to expect and what to paste back if something looks wrong.
-`serpent` is the user's alias for `pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --keep-going`; run it from inside the workflow directory.
+`serpent` is the user's alias for `snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua` (the profile sets `use-conda` and the `snakemake_mqsub` submitter; it does NOT add `--keep-going`, so add it for multi-job runs); run it from inside the workflow directory.
 
 ## 0. Free disk space first (BUSCO results are ~340 MB each)
 

@@ -30,7 +30,7 @@ submit via `snakemake_mqsub`, the user starts big runs.
 ## Decisions in force
 
 - Annotation (Nov 3): both marker sets (BUSCO and OrthoDB) feed both the metapackage and the tree, to compare; markers are chosen per clade (whole Eukaryota has almost no universal OG) by a greedy multi-cover that maximises the genomes reaching a target number of markers; the number of markers per genome is to be tuned with the benchmarking workflow once it works (TODO); the tree-only `external` genomes are annotated too; BUSCO ids and OrthoDB v13 ids are not mapped.
-- The user runs workflows with the alias `serpent` (snakemake + aqua profile + `--use-conda` + `--keep-going`); write commands with `serpent`, not `$P` or a spelled-out profile.
+- The user runs workflows with the alias `serpent` (the conda-env `snakemake` + the aqua profile, which sets `--use-conda`; no `--keep-going`); write commands with `serpent`, not `$P` or a spelled-out profile.
 - Working style: small runs are done directly; big jobs go on the queue and are listed in `RUNBOOK.md`.
 
 - Tree variants: `{derep: all|derep} x {copies: single|multi}`. `single` = Complete BUSCOs only; `multi` adds one Duplicated copy.
