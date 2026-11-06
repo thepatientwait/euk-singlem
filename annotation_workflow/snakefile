@@ -78,6 +78,7 @@ onerror:
 
 include: "rules/annotate.smk"
 include: "rules/benchmark.smk"
+include: "rules/rnaseq_truth.smk"
 
 
 rule all:

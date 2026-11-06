@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Benchmark v2 panels: which genomes are annotated by every candidate tool and scored against the truth? (TODO V2, B5)
 
-    benchmark_panel.py select --scan scan.tsv --flags annotation_flags.tsv --stats genome_assembly_stats.tsv --out panel.tsv
+    benchmark_panel.py select --scan scan.tsv --flags annotation_flags.tsv --stats genome_assembly_stats.tsv --out panel.tsv [--genomes all_genomes.tsv]
                               [--panel-a 60] [--panel-b 250] [--seed 1] [--min-mb 5] [--max-mb 250] [--min-n50 20000]
     benchmark_panel.py provenance panel.tsv out.tsv [--only-panel A]
 
@@ -46,7 +46,7 @@ from pathlib import Path
 TIERS = ["refseq+rna", "refseq", "curated+rna", "rna", "curated", "long_read"]
 RNA_TIERS = {"refseq+rna", "curated+rna", "rna"}
 LEVEL_RANK = {"Complete Genome": 4, "Chromosome": 3, "Scaffold": 2, "Contig": 1}
-COLUMNS = ["panel", "genome_acc", "group", "phylum", "class", "order", "family", "genus", "species", "taxid", "genome_mb", "contig_n50",
+COLUMNS = ["panel", "genome_acc", "group", "refset", "genome_path", "phylum", "class", "order", "family", "genus", "species", "taxid", "genome_mb", "contig_n50",
            "assembly_level", "refseq_category", "truth_tier", "refseq", "curated", "junction_split", "long_read", "short_gbp", "short_studies",
            "ena_runs", "annotation_source", "annotation_pubmed", "bioproject", "annotation_accession", "annotation_name", "annotation_provider", "annotation_pipeline", "annotation_method",
            "sequencing_tech", "assembly_method"]
@@ -98,9 +98,11 @@ def number(value, default=0.0):
         return default
 
 
-def merge(scan, flags, stats):
-    """One record per genome of the scan, with its flags and assembly statistics (genomes without statistics are dropped)."""
+def merge(scan, flags, stats, genomes=()):
+    """One record per genome of the scan, with its flags and assembly statistics (genomes without statistics are dropped) and, when the
+    annotation workflow's genome list is given, its ``genome_path`` and ``refset``."""
     flag_by, stat_by = {r["genome_acc"]: r for r in flags}, {r["genome_acc"]: r for r in stats}
+    genome_by = {r["genome_acc"]: r for r in genomes}
     out = []
     for row in scan:
         acc = row["genome_acc"]
@@ -108,6 +110,7 @@ def merge(scan, flags, stats):
             continue
         s, f = stat_by[acc], flag_by.get(acc, {})
         rec = dict(row)
+        rec.update({"genome_path": genome_by.get(acc, {}).get("genome_path", ""), "refset": genome_by.get(acc, {}).get("refset", "")})
         rec.update({"genome_mb": round(number(s.get("size_bp")) / 1e6, 2), "contig_n50": int(number(s.get("contig_n50"))),
                     "assembly_level": s.get("assembly_level", ""), "refseq_category": s.get("refseq_category", ""),
                     "truth_tier": truth_tier(row), "annotation_source": annotation_source(f), "annotation_pubmed": f.get("jgi_pubmed", "")})
@@ -279,6 +282,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     s = sub.add_parser("select")
     s.add_argument("--scan", required=True); s.add_argument("--flags", required=True); s.add_argument("--stats", required=True)
+    s.add_argument("--genomes", default=None, help="the annotation workflow's genome list (build_genome_list.py): adds genome_path and refset")
     s.add_argument("--out", required=True); s.add_argument("--summary", default=None)
     s.add_argument("--panel-a", type=int, default=60); s.add_argument("--panel-b", type=int, default=250)
     s.add_argument("--seed", type=int, default=1)
@@ -289,7 +293,7 @@ def main(argv=None):
     p.add_argument("panel"); p.add_argument("out"); p.add_argument("--only-panel", default=None, choices=["A", "B"])
     args = parser.parse_args(argv)
     if args.command == "select":
-        records = merge(read_tsv(args.scan), read_tsv(args.flags), read_tsv(args.stats))
+        records = merge(read_tsv(args.scan), read_tsv(args.flags), read_tsv(args.stats), read_tsv(args.genomes) if args.genomes else ())
         rows = select_panels(records, args.panel_a, args.panel_b, args.seed, args.min_mb, args.max_mb, args.min_n50,
                              not args.allow_no_rna)
         write_panel(rows, args.out)

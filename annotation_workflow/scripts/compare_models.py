@@ -2,7 +2,7 @@
 """Compare predicted gene models with a reference annotation, at the marker genes.
 
     compare_models.py REFERENCE.gff[.gz] TRUTH.tsv PREDICTED.gff[.gz] --tool NAME --out-per-og per_og.tsv --out-summary summary.tsv
-                      [--truth-tier strong|any] [--out-per-model per_model.tsv]
+                      [--truth-tier strong|any] [--out-per-model per_model.tsv] [--junctions truth_junctions.tsv]
 
 TRUTH.tsv (from ``reference_truth.py``): ``og, protein, status, tier``. A marker OG is *in the reference* when the published annotation
 has a gene that encodes it (found by aligning the OG's reference proteins to the published proteome). With ``--truth-tier strong``
@@ -20,6 +20,13 @@ reference gene the reference model (its longest transcript) is compared with the
   there says little (they are still counted in ``exon_*`` columns);
 * **CDS overlap**: shared CDS bases / reference CDS bases;
 * **identical**: every exon equal.
+
+**RNA-seq intron truth** (``--junctions``, from ``rnaseq_truth.py truth``: splice junctions of runs that no tool saw): independent of the published
+annotation and of every gene predictor. For the predicted model of every found locus: ``pred_introns_rna`` = its introns that are truth junctions, and
+``rna_junctions_missed`` = truth junctions inside the gene (same strand) that the model lacks. A locus is *expressed* when the truth has any junction inside it
+(an unexpressed gene has no junction evidence either way). Summary, over the expressed found loci: ``rna_intron_precision`` (predicted introns with RNA support /
+predicted introns) and ``rna_junction_sensitivity`` (supported introns / (supported + missed junctions)). The same two numbers for the published models
+(``ref_rna_*``) tell how much of the disagreement is the yardstick's: if the published annotation scores 0.9 and a tool 0.6, the tool is wrong, not the reference.
 
 Gene-level precision (``gene_precision``; recall alone rewards a tool that annotates everything): every predicted model that a
 homology-based tool placed for a marker OG (miniprot, MetaEuk: ``Model.label``) is looked up in the published annotation. It sits at a
@@ -47,12 +54,14 @@ from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gff_models import index_by_contig, longest_per_gene, read_models  # noqa: E402
+from rnaseq_truth import JunctionIndex, model_junction_support, read_tsv as read_junction_table  # noqa: E402
 
 PER_MODEL_COLUMNS = ["tool", "model", "og", "contig", "strand", "cds", "ref_gene", "ref_model", "shared_fraction", "og_in_truth", "class"]
 PER_OG_COLUMNS = ["tool", "og", "protein", "reference_model", "contig", "strand", "ref_exons", "ref_cds", "found", "pred_model",
                   "shared_fraction", "pred_exons", "exons_exact", "exon_sensitivity", "exon_precision", "ref_internal_exons",
                   "pred_internal_exons", "internal_exons_exact", "ref_introns", "ref_introns_recovered", "pred_introns",
-                  "pred_introns_correct", "same_intron_count", "identical", "cds_ratio"]
+                  "pred_introns_correct", "same_intron_count", "identical", "cds_ratio", "expressed", "pred_introns_rna", "rna_junctions_missed",
+                  "ref_introns_rna", "ref_rna_junctions_missed"]
 
 
 def shared_bases(a, b):
@@ -108,8 +117,8 @@ def read_truth(path, tier="any"):
         return [(r["og"], r["protein"]) for r in rows]
 
 
-def evaluate(truth, reference_models, predicted_models, tool, min_overlap=0.5):
-    """Per-OG rows for every truth OG whose reference model is known."""
+def evaluate(truth, reference_models, predicted_models, tool, min_overlap=0.5, junctions=None):
+    """Per-OG rows for every truth OG whose reference model is known (``junctions``: a ``JunctionIndex`` of RNA-seq truth junctions)."""
     by_protein = {}
     for model in reference_models.values():
         for protein in model.proteins:
@@ -130,6 +139,13 @@ def evaluate(truth, reference_models, predicted_models, tool, min_overlap=0.5):
         if found:
             row["pred_exons"] = len(match.exons)
             row.update({k: (round(v, 4) if isinstance(v, float) else v) for k, v in compare_pair(ref, match).items()})
+        if junctions is not None:
+            ref_n, ref_ok, ref_missed = model_junction_support(ref, junctions)
+            row.update({"expressed": int(bool(junctions.inside(ref.contig, ref.start, ref.end, ref.strand))), "ref_introns_rna": ref_ok,
+                        "ref_rna_junctions_missed": ref_missed})
+            if found:
+                pred_n, pred_ok, pred_missed = model_junction_support(match, junctions)
+                row.update({"pred_introns_rna": pred_ok, "rna_junctions_missed": pred_missed})
         rows.append(row)
     return rows
 
@@ -196,6 +212,14 @@ def summarise(rows, tool, predicted_models=None, precision=None, truth_ogs=None)
            "mean_exon_sensitivity": share(sum(r["exon_sensitivity"] for r in found), len(found)),
            "median_cds_ratio": round(median(r["cds_ratio"] for r in found), 4) if found else None,
            "predicted_models": len(predicted_models) if predicted_models is not None else None}
+    expressed = [r for r in found if r.get("expressed") == 1]
+    if any("expressed" in r for r in rows):
+        sup, miss = sum(r["pred_introns_rna"] for r in expressed), sum(r["rna_junctions_missed"] for r in expressed)
+        ref_sup, ref_miss = sum(r["ref_introns_rna"] for r in expressed), sum(r["ref_rna_junctions_missed"] for r in expressed)
+        out.update({"rna_expressed_loci": len(expressed), "rna_intron_precision": share(sup, sum(r["pred_introns"] for r in expressed)),
+                    "rna_junction_sensitivity": share(sup, sup + miss),
+                    "ref_rna_intron_precision": share(ref_sup, sum(r["ref_introns"] for r in expressed)),
+                    "ref_rna_junction_sensitivity": share(ref_sup, ref_sup + ref_miss)})
     if truth_ogs is not None:
         out.update(truth_ogs)
     if precision is not None:
@@ -218,11 +242,13 @@ def main(argv=None):
     parser.add_argument("--truth-tier", choices=["strong", "any"], default="strong")
     parser.add_argument("--out-per-og", required=True); parser.add_argument("--out-summary", required=True)
     parser.add_argument("--out-per-model", default=None, help="where every predicted gene sits in the published annotation")
+    parser.add_argument("--junctions", default=None, help="RNA-seq truth junctions (rnaseq_truth.py truth): adds the rna_* columns")
     args = parser.parse_args(argv)
     reference = read_models(args.reference)
     predicted = read_models(args.predicted)
     truth = read_truth(args.truth, args.truth_tier)
-    rows = evaluate(truth, reference, predicted, args.tool, args.min_overlap)
+    index = JunctionIndex(read_junction_table(args.junctions)) if args.junctions else None
+    rows = evaluate(truth, reference, predicted, args.tool, args.min_overlap, index)
     write_tsv(rows, args.out_per_og, PER_OG_COLUMNS)
     model_rows, precision = classify_models(truth, reference, predicted, args.tool, args.min_overlap)
     if args.out_per_model:
@@ -233,7 +259,9 @@ def main(argv=None):
     print(f"{args.tool}: {summary['found']}/{summary['reference_markers']} reference markers found "
           f"(intron sensitivity {summary['intron_sensitivity']}, precision {summary['intron_precision']}; "
           f"gene precision {summary['gene_precision']}, locus precision {summary['locus_precision']}; truth {args.truth_tier}: "
-          f"{summary['truth_ogs_used']} of {summary['truth_ogs_single']} single-gene OGs)")
+          f"{summary['truth_ogs_used']} of {summary['truth_ogs_single']} single-gene OGs)"
+          + (f"; RNA-seq: intron precision {summary['rna_intron_precision']}, junction sensitivity {summary['rna_junction_sensitivity']} "
+             f"(published models {summary['ref_rna_intron_precision']} / {summary['ref_rna_junction_sensitivity']}) over {summary['rna_expressed_loci']} expressed loci" if index else ""))
 
 
 if __name__ == "__main__":

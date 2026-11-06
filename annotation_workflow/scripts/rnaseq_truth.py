@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""RNA-seq splice-junction truth for the annotator benchmark (TODO V3, B4).
+
+    rnaseq_truth.py plan     --taxid 5874 --out runs.tsv [--min-gbp 0.5] [--max-gbp-set 20] [--max-runs-set 6] [--seed 1] [--runs-tsv RUNS]
+    rnaseq_truth.py sam      ALIGNMENTS.sam|-  junctions.tsv [--min-mapq 1] [--min-overhang 8] [--min-intron 20] [--max-intron 500000]
+    rnaseq_truth.py star-sj  SJ.out.tab junctions.tsv
+    rnaseq_truth.py urls     runs.tsv RUN                    # kind (1, 2 or U), FASTQ url and md5 of a run
+    rnaseq_truth.py merge    A.tsv B.tsv ... --out set_junctions.tsv
+    rnaseq_truth.py truth    set_junctions.tsv truth.tsv [--min-reads 3] [--min-runs 1] [--genome GENOME.fa[.gz]] [--canonical-only]
+
+Why the split: a tool that is allowed to see RNA-seq (arm E2) must not be scored against the same reads. ``plan`` divides the public RNA-seq
+runs of a species into a **train** set (what E2 tools may use) and a **judge** set (what the truth is built from; no tool sees it):
+
+* only short-read RNA-seq (``library_source=TRANSCRIPTOMIC``), runs with >= ``--min-gbp`` Gbp;
+* the sets are separated by the strongest unit available: whole *studies* when there are two or more, else *samples*, else single *runs*;
+  the units are dealt out in a seeded order, always to the set with fewer bases so far, so both sets get a comparable depth;
+* each set is capped (``--max-runs-set`` runs and ``--max-gbp-set`` Gbp) to keep the alignment cheap: runs of distinct samples first, preferring runs
+  of an even share of the budget (several moderate runs give replicates; one huge run would use it all).
+
+Output columns: ``run, study, sample, platform, layout, gbp, set, unit, fastq_urls, fastq_md5, fastq_bytes`` (``set`` = train / judge / unused). The ``unit`` says
+how the sets were separated (study / sample / run): the judge set is less independent when it is ``run``.
+
+The alignments themselves (HISAT2 or STAR) are made by the workflow. ``sam`` turns any SAM stream into a junction table from the ``N``
+operations of the CIGAR of uniquely mapped reads (``NH:i:1``, or MAPQ >= ``--min-mapq``), requiring ``--min-overhang`` aligned bases on both
+sides; ``star-sj`` reads STAR's ``SJ.out.tab``. Junction tables have the columns ``contig, start, end, strand, reads, runs`` with the intron
+coordinates 1-based and inclusive, the same as ``gff_models.Model.introns()``; strand is ``+``, ``-`` or ``.`` (unstranded: the ``XS`` tag when present).
+``merge`` sums the reads of several runs (``runs`` = number of runs that saw the junction). ``truth`` keeps the junctions supported by
+``--min-reads`` reads in ``--min-runs`` runs and, with ``--genome``, adds the splice motif (``GT-AG`` ...) and ``canonical`` (GT-AG, GC-AG, AT-AC); ``--canonical-only``
+drops the rest (noisy alignments).
+"""
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import os
+import re
+import ssl
+import sys
+import time
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+ENA = "https://www.ebi.ac.uk/ena/portal/api"
+CA_BUNDLE = "/etc/pki/tls/certs/ca-bundle.crt"
+LONG_READ = {"OXFORD_NANOPORE", "PACBIO_SMRT"}
+RUN_FIELDS = "run_accession,study_accession,sample_accession,instrument_platform,library_layout,library_source,base_count,fastq_ftp,fastq_md5,fastq_bytes"
+RUN_COLUMNS = ["run", "study", "sample", "platform", "layout", "gbp", "set", "unit", "fastq_urls", "fastq_md5", "fastq_bytes"]
+JUNCTION_COLUMNS = ["contig", "start", "end", "strand", "reads", "runs"]
+CANONICAL = {"GT-AG", "GC-AG", "AT-AC"}
+COMPLEMENT = str.maketrans("ACGTacgtN", "TGCAtgcaN")
+CIGAR_RE = re.compile(r"(\d+)([MIDNSHP=X])")
+
+
+def stable_hash(seed, key):
+    return hashlib.sha1(f"{seed}:{key}".encode()).hexdigest()
+
+
+# --- plan: which runs, and which side of the split ---------------------------------------------------------------------------------
+
+def http_get(url, retries=4, timeout=120):
+    context = ssl.create_default_context(cafile=CA_BUNDLE) if os.path.exists(CA_BUNDLE) else None
+    last = None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout, context=context) as response:
+                return response.read()
+        except Exception as exc:
+            last = exc
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"{url}: {last}")
+
+
+def ena_runs(taxid, limit=2000):
+    """Public short-read RNA-seq runs of a taxon (``tax_tree``), with their FASTQ links."""
+    query = f'tax_tree({taxid}) AND library_strategy="RNA-Seq" AND library_source="TRANSCRIPTOMIC"'
+    url = f"{ENA}/search?result=read_run&query={urllib.parse.quote(query)}&fields={RUN_FIELDS}&limit={limit}&format=tsv"
+    return list(csv.DictReader(io.StringIO(http_get(url, timeout=300).decode()), delimiter="\t"))
+
+
+def usable_runs(runs, min_gbp=0.5):
+    """Short-read runs with at least ``min_gbp`` Gbp and a FASTQ link."""
+    out = []
+    for r in runs:
+        try:
+            gbp = float(r.get("base_count") or 0) / 1e9
+        except ValueError:
+            continue
+        if r.get("instrument_platform") in LONG_READ or gbp < min_gbp or not r.get("fastq_ftp"):
+            continue
+        out.append({"run": r["run_accession"], "study": r.get("study_accession", ""), "sample": r.get("sample_accession", ""),
+                    "platform": r.get("instrument_platform", ""), "layout": r.get("library_layout", ""), "gbp": round(gbp, 3),
+                    "fastq_urls": r["fastq_ftp"], "fastq_md5": r.get("fastq_md5", ""), "fastq_bytes": r.get("fastq_bytes", "")})
+    return out
+
+
+def cap_set(members, max_gbp, max_runs):
+    """At most ``max_runs`` runs and about ``max_gbp`` Gbp, spread over as many samples as possible: the run of every sample whose size is
+    closest to an even share of the budget (``max_gbp / max_runs``) first, then second runs, and so on. The first run is always kept."""
+    target = max_gbp / max_runs
+    by_sample = defaultdict(list)
+    for r in sorted(members, key=lambda r: (abs(r["gbp"] - target), r["run"])):
+        by_sample[r["sample"] or r["run"]].append(r)
+    lanes = sorted(by_sample.values(), key=lambda rs: (abs(rs[0]["gbp"] - target), rs[0]["run"]))
+    kept, total, depth = [], 0.0, 0
+    while len(kept) < max_runs and any(len(lane) > depth for lane in lanes):
+        for lane in lanes:
+            if depth < len(lane) and len(kept) < max_runs and (not kept or total + lane[depth]["gbp"] <= max_gbp):
+                kept.append(lane[depth])
+                total += lane[depth]["gbp"]
+        depth += 1
+    return kept
+
+
+def split_runs(runs, max_gbp_set=20.0, max_runs_set=6, seed=1):
+    """Divide usable runs into ``train`` / ``judge`` / ``unused`` (module docstring). Returns the runs with ``set`` and ``unit`` added;
+    with fewer than two independent units (one study, one sample, one run) nothing can be separated and every run is ``unused`` (unit ``none``)."""
+    if not runs:
+        return []
+    for unit in ("study", "sample", "run"):
+        groups = defaultdict(list)
+        for r in runs:
+            groups[r[unit] or r["run"]].append(r)
+        if len(groups) >= 2:
+            break
+    else:
+        return sorted(({**r, "set": "unused", "unit": "none"} for r in runs), key=lambda r: r["run"])
+    bases = {"train": 0.0, "judge": 0.0}
+    side = {}
+    for g in sorted(groups, key=lambda g: stable_hash(seed, f"{unit}:{g}")):     # each unit goes to the set with fewer bases so far
+        if bases["judge"] != bases["train"]:
+            pick = "judge" if bases["judge"] < bases["train"] else "train"
+        else:
+            pick = "judge" if len(side) % 2 == 0 else "train"
+        side[g] = pick
+        bases[pick] += sum(r["gbp"] for r in groups[g])
+    out = []
+    for chosen in ("train", "judge"):
+        members = [r for g, set_ in side.items() if set_ == chosen for r in groups[g]]
+        kept = {r["run"] for r in cap_set(members, max_gbp_set, max_runs_set)}
+        out += [{**r, "set": chosen if r["run"] in kept else "unused", "unit": unit} for r in members]
+    return sorted(out, key=lambda r: (r["set"], r["run"]))
+
+
+def fastq_files(row):
+    """The FASTQ files of one run of ``plan``'s table: ``[(kind, url, md5), ...]`` with kind ``1`` / ``2`` (paired) or ``U`` (single).
+    ENA lists ``X_1.fastq.gz;X_2.fastq.gz`` for paired runs (sometimes also an unpaired ``X.fastq.gz``, ignored) and ``X.fastq.gz`` for single."""
+    urls = [u for u in row["fastq_urls"].split(";") if u]
+    md5s = (row.get("fastq_md5") or "").split(";")
+    md5s += [""] * (len(urls) - len(md5s))
+    named = {}
+    for url, md5 in zip(urls, md5s):
+        full = url if "://" in url else f"ftp://{url}"
+        for suffix, kind in (("_1.fastq.gz", "1"), ("_2.fastq.gz", "2")):
+            if url.endswith(suffix):
+                named[kind] = (kind, full, md5)
+        if not url.endswith(("_1.fastq.gz", "_2.fastq.gz")) and "U" not in named and "1" not in named:
+            named["U"] = ("U", full, md5)
+    if "1" in named and "2" in named:
+        return [named["1"], named["2"]]
+    if "U" in named and len(named) == 1:
+        return [named["U"]]
+    if "1" in named:                                  # a paired run with only one mate listed: use it as single-end
+        return [("U", named["1"][1], named["1"][2])]
+    return list(named.values())
+
+
+def write_tsv(rows, path, columns):
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns, delimiter="\t", extrasaction="ignore", restval="")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def read_tsv(path):
+    with open(path, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
+
+
+# --- junctions from alignments -------------------------------------------------------------------------------------------------------
+
+def junctions_from_cigar(pos, cigar, min_overhang=8):
+    """Introns of one alignment, ``[(start, end), ...]`` (1-based inclusive): the ``N`` operations of the CIGAR whose aligned blocks on both
+    sides (the M / = / X bases between two introns) have >= ``min_overhang`` bases. ``pos`` is the 1-based start on the reference."""
+    blocks, current, ref, introns = [], 0, pos, []
+    for length, op in ((int(n), o) for n, o in CIGAR_RE.findall(cigar)):
+        if op in "M=X":
+            current += length
+            ref += length
+        elif op == "D":
+            ref += length
+        elif op == "N":
+            introns.append((ref, ref + length - 1))
+            blocks.append(current)
+            current = 0
+            ref += length
+    blocks.append(current)
+    return [introns[i] for i in range(len(introns)) if blocks[i] >= min_overhang and blocks[i + 1] >= min_overhang]
+
+
+def junctions_from_sam(lines, min_mapq=1, min_overhang=8, min_intron=20, max_intron=500000):
+    """``{(contig, start, end, strand): reads}`` from SAM text lines; uniquely mapped reads only."""
+    counts = defaultdict(int)
+    for line in lines:
+        if line.startswith("@") or not line.strip():
+            continue
+        f = line.rstrip("\n").split("\t")
+        if len(f) < 11 or int(f[1]) & 0x4 or int(f[1]) & 0x100 or "N" not in f[5]:
+            continue
+        tags = {t[:2]: t[5:] for t in f[11:] if len(t) > 5}
+        if not (int(tags["NH"]) == 1 if "NH" in tags else int(f[4]) >= min_mapq):          # uniquely mapped (NH, else MAPQ)
+            continue
+        strand = tags.get("XS", ".")
+        if strand not in "+-":
+            strand = "."
+        for start, end in junctions_from_cigar(int(f[3]), f[5], min_overhang):
+            if min_intron <= end - start + 1 <= max_intron:
+                counts[(f[2], start, end, strand)] += 1
+    return counts
+
+
+def read_star_sj(lines):
+    """``{(contig, start, end, strand): unique reads}`` from STAR ``SJ.out.tab`` (strand 0 = undefined, 1 = +, 2 = -)."""
+    counts = defaultdict(int)
+    for line in lines:
+        f = line.rstrip("\n").split("\t")
+        if len(f) < 7:
+            continue
+        counts[(f[0], int(f[1]), int(f[2]), {"1": "+", "2": "-"}.get(f[3], "."))] += int(f[6])
+    return counts
+
+
+def junction_rows(counts):
+    return [{"contig": c, "start": s, "end": e, "strand": st, "reads": n, "runs": 1} for (c, s, e, st), n in sorted(counts.items())]
+
+
+def merge_junctions(tables):
+    """Sum several junction tables (one per run). An unstranded (``.``) junction is merged into a stranded one at the same coordinates."""
+    total, runs = defaultdict(int), defaultdict(int)
+    for rows in tables:
+        for r in rows:
+            key = (r["contig"], int(r["start"]), int(r["end"]), r["strand"])
+            total[key] += int(r["reads"])
+            runs[key] += int(r.get("runs") or 1)
+    for key in [k for k in total if k[3] == "."]:
+        stranded = [k for k in total if k[:3] == key[:3] and k[3] in "+-"]
+        if stranded:
+            best = max(stranded, key=lambda k: total[k])
+            total[best] += total.pop(key)
+            runs[best] = max(runs[best], runs.pop(key))
+    return [{"contig": c, "start": s, "end": e, "strand": st, "reads": total[(c, s, e, st)], "runs": runs[(c, s, e, st)]} for (c, s, e, st) in sorted(total)]
+
+
+# --- truth set -----------------------------------------------------------------------------------------------------------------------
+
+def read_fasta(path):
+    opener = gzip.open if str(path).endswith(".gz") else open
+    seqs, name, parts = {}, None, []
+    with opener(path, "rt") as handle:
+        for line in handle:
+            if line.startswith(">"):
+                if name is not None:
+                    seqs[name] = "".join(parts)
+                name, parts = line[1:].split()[0], []
+            else:
+                parts.append(line.strip())
+    if name is not None:
+        seqs[name] = "".join(parts)
+    return seqs
+
+
+def motif(genome, contig, start, end, strand):
+    """Splice motif of an intron on its transcript strand, e.g. ``GT-AG`` (``""`` when the contig or coordinates are not in ``genome``)."""
+    seq = genome.get(contig)
+    if seq is None or start < 1 or end > len(seq) or end - start < 3:
+        return ""
+    donor, acceptor = seq[start - 1:start + 1].upper(), seq[end - 2:end].upper()
+    if strand == "-":
+        donor, acceptor = acceptor.translate(COMPLEMENT)[::-1], donor.translate(COMPLEMENT)[::-1]
+    return f"{donor}-{acceptor}"
+
+
+def truth_junctions(rows, min_reads=3, min_runs=1, genome=None, canonical_only=False):
+    """Junctions with enough support; with a genome their motif is added and unstranded ones get the strand of a canonical motif."""
+    out = []
+    for r in rows:
+        if int(r["reads"]) < min_reads or int(r.get("runs") or 1) < min_runs:
+            continue
+        row = {"contig": r["contig"], "start": int(r["start"]), "end": int(r["end"]), "strand": r["strand"], "reads": int(r["reads"]),
+               "runs": int(r.get("runs") or 1), "motif": "", "canonical": ""}
+        if genome is not None:
+            strands = [row["strand"]] if row["strand"] in "+-" else ["+", "-"]
+            found = [(s, motif(genome, row["contig"], row["start"], row["end"], s)) for s in strands]
+            good = [(s, m) for s, m in found if m in CANONICAL]
+            s, m = good[0] if good else found[0]
+            row.update({"motif": m, "canonical": "yes" if good else "no", "strand": s if good else row["strand"]})
+            if canonical_only and not good:
+                continue
+        out.append(row)
+    return out
+
+
+class JunctionIndex:
+    """Truth junctions by contig for the comparison with gene models (``gff_models`` coordinates)."""
+
+    def __init__(self, rows):
+        self.exact = {}
+        self.by_contig = defaultdict(list)
+        for r in rows:
+            key = (r["contig"], int(r["start"]), int(r["end"]))
+            self.exact.setdefault(key, set()).add(r["strand"])
+            self.by_contig[r["contig"]].append((int(r["start"]), int(r["end"]), r["strand"]))
+        for v in self.by_contig.values():
+            v.sort()
+
+    def supports(self, contig, start, end, strand):
+        """Is the intron (contig, start, end) a truth junction on a compatible strand (``.`` fits either)?"""
+        strands = self.exact.get((contig, start, end))
+        return bool(strands) and (strand == "." or "." in strands or strand in strands)
+
+    def inside(self, contig, start, end, strand):
+        """Truth junctions lying within [start, end] of a gene on a compatible strand: ``[(start, end), ...]``."""
+        return [(s, e) for s, e, st in self.by_contig.get(contig, []) if s >= start and e <= end and (st == "." or strand == "." or st == strand)]
+
+
+def model_junction_support(model, index):
+    """``(introns, supported, missed)`` of a gene model: its introns, those in the truth, and truth junctions inside the gene it lacks."""
+    introns = model.introns()
+    supported = [i for i in introns if index.supports(model.contig, i[0], i[1], model.strand)]
+    inside = set(index.inside(model.contig, model.start, model.end, model.strand))
+    return len(introns), len(supported), len(inside - set(introns))
+
+
+# --- command line --------------------------------------------------------------------------------------------------------------------
+
+def open_text(path):
+    if str(path) == "-":
+        return sys.stdin
+    return gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, "r", encoding="utf-8")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("plan")
+    p.add_argument("--taxid"); p.add_argument("--runs-tsv", help="ENA run table to use instead of querying ENA (tests, offline)")
+    p.add_argument("--out", required=True)
+    p.add_argument("--min-gbp", type=float, default=0.5); p.add_argument("--max-gbp-set", type=float, default=20.0)
+    p.add_argument("--max-runs-set", type=int, default=6); p.add_argument("--seed", type=int, default=1)
+    s = sub.add_parser("sam")
+    s.add_argument("sam"); s.add_argument("out")
+    s.add_argument("--min-mapq", type=int, default=1); s.add_argument("--min-overhang", type=int, default=8)
+    s.add_argument("--min-intron", type=int, default=20); s.add_argument("--max-intron", type=int, default=500000)
+    j = sub.add_parser("star-sj")
+    j.add_argument("sj"); j.add_argument("out")
+    u = sub.add_parser("urls")
+    u.add_argument("runs"); u.add_argument("run")
+    m = sub.add_parser("merge")
+    m.add_argument("tables", nargs="+"); m.add_argument("--out", required=True)
+    t = sub.add_parser("truth")
+    t.add_argument("junctions"); t.add_argument("out")
+    t.add_argument("--min-reads", type=int, default=3); t.add_argument("--min-runs", type=int, default=1)
+    t.add_argument("--genome", default=None); t.add_argument("--canonical-only", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command == "plan":
+        if bool(args.taxid) == bool(args.runs_tsv):
+            parser.error("give --taxid or --runs-tsv")
+        raw = read_tsv(args.runs_tsv) if args.runs_tsv else ena_runs(args.taxid)
+        rows = split_runs(usable_runs(raw, args.min_gbp), args.max_gbp_set, args.max_runs_set, args.seed)
+        write_tsv(rows, args.out, RUN_COLUMNS)
+        n = lambda name: sum(r["set"] == name for r in rows)
+        gb = lambda name: sum(r["gbp"] for r in rows if r["set"] == name)
+        print(f"{len(raw)} runs listed, {len(rows)} usable; train {n('train')} runs / {gb('train'):.1f} Gbp, judge {n('judge')} runs / {gb('judge'):.1f} Gbp, "
+              f"separated by {rows[0]['unit'] if rows else '-'}")
+    elif args.command == "sam":
+        with open_text(args.sam) as handle:
+            counts = junctions_from_sam(handle, args.min_mapq, args.min_overhang, args.min_intron, args.max_intron)
+        write_tsv(junction_rows(counts), args.out, JUNCTION_COLUMNS)
+        print(f"{len(counts)} junctions, {sum(counts.values())} reads")
+    elif args.command == "star-sj":
+        with open_text(args.sj) as handle:
+            counts = read_star_sj(handle)
+        write_tsv(junction_rows(counts), args.out, JUNCTION_COLUMNS)
+        print(f"{len(counts)} junctions")
+    elif args.command == "urls":
+        row = next((r for r in read_tsv(args.runs) if r["run"] == args.run), None)
+        if row is None:
+            parser.error(f"run {args.run} is not in {args.runs}")
+        for kind, url, md5 in fastq_files(row):
+            print(f"{kind}\t{url}\t{md5}")
+    elif args.command == "merge":
+        rows = merge_junctions([read_tsv(t) for t in args.tables])
+        write_tsv(rows, args.out, JUNCTION_COLUMNS)
+        print(f"{len(rows)} junctions from {len(args.tables)} runs")
+    else:
+        genome = read_fasta(args.genome) if args.genome else None
+        rows = truth_junctions(read_tsv(args.junctions), args.min_reads, args.min_runs, genome, args.canonical_only)
+        write_tsv(rows, args.out, JUNCTION_COLUMNS + ["motif", "canonical"])
+        known = [r for r in rows if r["canonical"]]
+        print(f"{len(rows)} truth junctions" + (f", {sum(r['canonical'] == 'yes' for r in known)} canonical" if known else ""))
+
+
+if __name__ == "__main__":
+    main()

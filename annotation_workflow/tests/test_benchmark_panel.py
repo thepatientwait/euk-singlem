@@ -118,9 +118,10 @@ class TestFilesAndProvenance(unittest.TestCase):
                 {"genome_acc": "G2", "group": "ncbi", "phylum": "P", "family": "F", "junction_split": "no"}]
         flags = [{"genome_acc": "G1", "refseq_pair": "no", "jgi_published": "yes", "jgi_pubmed": "123", "p10k_gff": "no", "p10k_refseq_gff": "no"}]
         stats = [{"genome_acc": "G1", "size_bp": "30000000", "contig_n50": "250000.0", "assembly_level": "Scaffold", "refseq_category": ""}]
-        merged = bp.merge(scan, flags, stats)
+        merged = bp.merge(scan, flags, stats, [{"genome_acc": "G1", "genome_path": "/g/G1.fa.gz", "refset": "ascomycota"}])
         self.assertEqual(len(merged), 1)                                          # G2 has no assembly statistics
         r = merged[0]
+        self.assertEqual((r["genome_path"], r["refset"]), ("/g/G1.fa.gz", "ascomycota"))
         self.assertEqual((r["genome_mb"], r["contig_n50"], r["truth_tier"], r["annotation_source"], r["annotation_pubmed"]), (30.0, 250000, "curated+rna", "jgi", "123"))
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "p.tsv"

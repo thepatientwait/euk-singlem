@@ -77,9 +77,10 @@ checkpoint benchmark_genomes:
 BP = config["benchmark_panel"]
 
 
-rule benchmark_panel:
+checkpoint benchmark_panel:
     """Benchmark v2 genomes: panel A (truth-rich) and panel B (tree-wide), one genome per family. Run by name: `serpent benchmark_panel`."""
     input:
+        genomes = f"{BM_DIR}/all_genomes.tsv",
         scan = str(ROOT / BP["scan_dir"] / "scan.tsv"),
         flags = str(ROOT / BP["scan_dir"] / "annotation_flags.tsv"),
         stats = str((ROOT / BP["assembly_stats"]).resolve())
@@ -94,7 +95,7 @@ rule benchmark_panel:
     log:
         log_path("benchmark_panel")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} select --scan {input.scan} --flags {input.flags} --stats {input.stats} "
+        "exec > {log} 2>&1; {PYTHON} {params.script} select --scan {input.scan} --flags {input.flags} --stats {input.stats} --genomes {input.genomes} "
         "--out {output.panel} --summary {output.summary} {params.args}"
 
 

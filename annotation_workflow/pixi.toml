@@ -31,6 +31,10 @@ augustus = "*"
 mafft = "*"
 hmmer = "*"
 
+# RNA-seq splice junctions for the benchmark truth (rules/rnaseq_truth.smk); not needed for the annotation workflow itself
+[feature.rnaseq.dependencies]
+hisat2 = "*"
+
 # executing the QC / benchmark notebooks
 [feature.notebook.dependencies]
 nbconvert = "*"
@@ -42,4 +46,5 @@ scipy = "*"
 default = { solve-group = "all" }
 diamond = { features = ["diamond"], no-default-feature = true }
 annotate = { features = ["annotate"], no-default-feature = true }
+rnaseq = { features = ["rnaseq"], no-default-feature = true }
 notebook = { features = ["notebook"], no-default-feature = false }

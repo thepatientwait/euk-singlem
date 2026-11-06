@@ -35,9 +35,10 @@ B2. [x] **Gene-level precision** (code + tests done Nov 6, not yet run on real g
     Open: a model that sits at no published gene may be a real gene the annotation lacks, so read `pred_no_reference_gene` with B4 (RNA-seq).
 B3. **Diagnose the 17-of-33 miniprot misses** (zero overlap) beyond the one OG checked: default sensitivity, six distant references per OG
     (own genus removed), the Complete/Fragmented thresholds. `-k 5 -M 0` found 20 instead of 12.
-B4. **Independent intron truth from RNA-seq.** Align public RNA-seq of the same species to the genome (e.g. SRA DRR118936-9 for the Theileria
-    trial genome) and take splice junctions; score predicted introns against them. Independent of every gene predictor. Needs public RNA-seq
-    per species. (The TSA transcriptomes cannot serve: `discover_tsa` keeps only taxa WITHOUT a genome.)
+B4. [x] **Independent intron truth from RNA-seq** (code + tests + rules done Nov 6, NOT run: needs `pixi install --all` for the new env `rnaseq` = hisat2, and the queue).
+    `scripts/rnaseq_truth.py` (plan / sam / star-sj / merge / truth / urls) and `rules/rnaseq_truth.smk`; `compare_models.py --junctions truth.tsv` scores predicted
+    introns against RNA-seq junctions (`rna_intron_precision`, `rna_junction_sensitivity`, and the same for the published models `ref_rna_*`, over expressed loci).
+    See V3.
 B5. **Record provenance per benchmark genome** (BioProject -> linked PubMed, "Annotation Method" in the GenBank record when present) in
     `benchmark/genomes.tsv`, and report results by annotation method. Prefer RefSeq (NCBI Gnomon, transcript evidence) and curated genomes.
 B6. [x] **Cover fungi** (code + tests done Nov 6, not yet run through the queue). `benchmark_genomes.py select --refseq ...` reads NCBI RefSeq assembly summaries
@@ -75,7 +76,15 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
   sequencing tech and assembly method from NCBI Datasets (found for 19 of 60 panel A genomes; JGI genomes carry the PubMed id from the scan;
   `outputs/benchmark_panel/panel_provenance.tsv`). Open: the panel is chosen from the scan only (no BUSCO yet: re-check completeness after phase 2),
   and the benchmark rules (`bm_*`) still use the P10K-only genome list until V5 switches them to `panel.tsv`.
-- [ ] V3. Truth builder: ENA download, run split, HISAT2/STAR + junction table; strict marker truth (B1); tested on Theileria (DRR118936-9).
+- [x] V3. Truth builder (code + 24 tests + rules done Nov 6; the alignment has NOT been run: hisat2 is not installed in the sandbox). `rnaseq_truth.py plan`
+  queries ENA by species and splits the short-read runs into train / judge sets by study, else sample, else run (seeded, balanced by bases, capped by `rnaseq_truth.max_*`);
+  tested live on *Theileria orientalis* (41 runs listed, 32 usable: train PRJNA1227583 2 runs / 13.9 Gbp, judge 3 runs from 2 other studies / 19.1 Gbp; DRR118936 is not
+  under tax id 5874 so it was not in the list). Rules (run by name): `serpent outputs/benchmark_panel/truth/<genome_acc>/judge_truth.tsv` = plan (checkpoint), HISAT2 index,
+  one alignment per judge run (FASTQ downloaded to a temp folder, reduced to junctions, deleted), merge, truth with motif / canonical flag; `train_truth.tsv` for the E2 arm.
+  Dry-run of the DAG for panel genome GCA_977012365.1 is correct (index, 2 alignments, merge, truth). FIRST TEST (USER): `pixi install --all`, then the target above for a small
+  intron-rich panel A genome, e.g. `GCF_001720195.1` (Cryptococcus depauperatus, 16 Mb), and check `judge_truth.tsv` (junction count, `canonical` share ~ >90 %).
+  Caveats: the species' RNA-seq is not necessarily from the assembly's strain; HISAT2 junctions in low-coverage regions are noisy (`min_reads`, `min_runs`, `canonical_only`).
+  Still to do under V3: the strict marker truth is B1 (done); the Theileria trial genome is not a panel genome (P10K), so test it by adding it to the panel or with the commands by hand.
 - [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
   bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.
 - [ ] V5. One rule per annotator (GFF3 out + timing), combiners, extend `compare_models.py` (precision, junction truth, window-level score), notebook.

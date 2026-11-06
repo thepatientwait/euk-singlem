@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import compare_models as cm  # noqa: E402
 import gff_models as gm  # noqa: E402
 import reference_truth as rt  # noqa: E402
+import rnaseq_truth as rna  # noqa: E402
 
 REF = """##gff-version 3
 c1\tG\tgene\t100\t1000\t.\t+\t.\tID=gA
@@ -203,6 +204,45 @@ class TestGenePrecision(unittest.TestCase):
         text = LABELLED + "c1\tT\tmRNA\t100\t200\t1\t+\t.\tID=p1b;Parent=gx;Target=x|OG1 1 100\nc1\tT\tCDS\t100\t200\t1\t+\t0\tParent=p1b\n"
         rows, _ = cm.classify_models(TRUTH, models(REF), models(text), "toy")
         self.assertEqual(len(rows), 6 + 1)                                           # a separate gene (different Parent) is a separate model
+
+
+class TestRnaTruth(unittest.TestCase):
+    JUNCTIONS = [{"contig": "c1", "start": 201, "end": 299, "strand": "+"}, {"contig": "c1", "start": 401, "end": 599, "strand": "+"},
+                 {"contig": "c1", "start": 2201, "end": 2299, "strand": "-"}]
+
+    def rows(self):
+        index = rna.JunctionIndex(self.JUNCTIONS)
+        return {r["og"]: r for r in cm.evaluate(TRUTH, models(REF), models(PRED), "toy", junctions=index)}
+
+    def test_per_og_columns(self):
+        r = self.rows()
+        self.assertEqual((r["OG1"]["expressed"], r["OG1"]["pred_introns_rna"], r["OG1"]["rna_junctions_missed"], r["OG1"]["ref_introns_rna"]), (1, 2, 0, 2))
+        self.assertEqual((r["OG2"]["pred_introns_rna"], r["OG2"]["rna_junctions_missed"], r["OG2"]["ref_introns_rna"]), (0, 1, 1))     # the tool's introns have no RNA, the junction is missed
+        self.assertEqual(r["OG3"]["expressed"], 0)                                                                                  # gene C has no junction inside: no evidence either way
+        self.assertNotIn("pred_introns_rna", r["OG3"])                                                                              # not found: no predicted model
+
+    def test_summary(self):
+        s = cm.summarise(list(self.rows().values()), "toy", models(PRED))
+        self.assertEqual(s["rna_expressed_loci"], 2)
+        self.assertAlmostEqual(s["rna_intron_precision"], 2 / 4, places=3)                    # OG1 2 of 2, OG2 0 of 2
+        self.assertAlmostEqual(s["rna_junction_sensitivity"], 2 / 3, places=3)
+        self.assertEqual((s["ref_rna_intron_precision"], s["ref_rna_junction_sensitivity"]), (1.0, 1.0))      # the published models fit the RNA-seq
+
+    def test_without_junctions_there_are_no_rna_columns(self):
+        rows = cm.evaluate(TRUTH, models(REF), models(PRED), "toy")
+        self.assertNotIn("rna_intron_precision", cm.summarise(rows, "toy", models(PRED)))
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "ref.gff").write_text(REF); (tmp / "pred.gff").write_text(PRED)
+            (tmp / "truth.tsv").write_text("og\tprotein\tgene\tstatus\tscore\ttier\n" + "".join(f"{o}\t{p}\tg\tsingle\t1\tstrong\n" for o, p in TRUTH))
+            rna.write_tsv([{**j, "reads": 5, "runs": 2} for j in self.JUNCTIONS], tmp / "j.tsv", rna.JUNCTION_COLUMNS)
+            cm.main([str(tmp / "ref.gff"), str(tmp / "truth.tsv"), str(tmp / "pred.gff"), "--tool", "toy", "--out-per-og", str(tmp / "o.tsv"),
+                     "--out-summary", str(tmp / "s.tsv"), "--junctions", str(tmp / "j.tsv")])
+            with open(tmp / "s.tsv") as handle:
+                summary = list(csv.DictReader(handle, delimiter="\t"))[0]
+            self.assertEqual(summary["rna_expressed_loci"], "2")
 
 
 class TestCollectPrecision(unittest.TestCase):

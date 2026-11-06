@@ -72,6 +72,18 @@ python scripts/benchmark_panel.py provenance outputs/benchmark_panel/panel.tsv o
 ```
 Uses the truth-source scan in `outputs/benchmark_panel/scan/` (rerun `scripts/scan_truth_sources.py` to refresh it). Settings: `benchmark_panel:` in the config.
 
+## 3d. RNA-seq intron truth of a panel genome (first test; needs `pixi install --all` once for the `rnaseq` env)
+
+```bash
+cd annotation_workflow
+pixi install --all
+serpent outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv      # Cryptococcus depauperatus, 16 Mb: plan, HISAT2 index, align the judge runs, truth
+cut -f1-3 outputs/benchmark_panel/truth/GCF_001720195.1/runs.tsv | head     # which runs went to train / judge (never the same study or sample)
+awk -F'\t' 'NR>1{n++; c+=($NF=="yes")} END{print n, "junctions,", c/n, "canonical"}' outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv
+```
+Expect ~10-30k junctions and mostly canonical (GT-AG) motifs for a fungus. Each run is 5-15 Gbp of FASTQ (downloaded to a temporary folder and deleted after alignment).
+`train_truth.tsv` (the other set) is what tools with RNA-seq evidence (arm E2) may use. Settings: `rnaseq_truth:` in the config.
+
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
 ```bash
