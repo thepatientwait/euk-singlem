@@ -2,9 +2,12 @@
 """Compare predicted gene models with a reference annotation, at the marker genes.
 
     compare_models.py REFERENCE.gff[.gz] TRUTH.tsv PREDICTED.gff[.gz] --tool NAME --out-per-og per_og.tsv --out-summary summary.tsv
+                      [--truth-tier strong|any] [--out-per-model per_model.tsv]
 
-TRUTH.tsv (from ``reference_truth.py``): ``og, protein, status``. A marker OG is *in the reference* when the published annotation has
-a gene that encodes it (found by aligning the OG's reference proteins to the published proteome). For every such OG with a single
+TRUTH.tsv (from ``reference_truth.py``): ``og, protein, status, tier``. A marker OG is *in the reference* when the published annotation
+has a gene that encodes it (found by aligning the OG's reference proteins to the published proteome). With ``--truth-tier strong``
+(default) only OGs whose evidence tier is ``strong`` (full-length reciprocal best hit, see ``reference_truth.py``) count; ``any`` keeps
+every single-gene OG (the old, more lenient yardstick). For every such OG with a single
 reference gene the reference model (its longest transcript) is compared with the predicted models on the same contig and strand:
 
 * the predicted model sharing the most CDS bases with the reference gene is its match; the locus is **found** when the shared
@@ -18,6 +21,21 @@ reference gene the reference model (its longest transcript) is compared with the
 * **CDS overlap**: shared CDS bases / reference CDS bases;
 * **identical**: every exon equal.
 
+Gene-level precision (``gene_precision``; recall alone rewards a tool that annotates everything): every predicted model that a
+homology-based tool placed for a marker OG (miniprot, MetaEuk: ``Model.label``) is looked up in the published annotation. It sits at a
+published gene when its CDS shares >= ``--min-overlap`` of the shorter CDS with that gene on the same strand. For labelled models:
+
+* ``correct``  the OG is in the truth and the model sits at the OG's truth gene;
+* ``wrong_gene``  the OG is in the truth but the model sits at another published gene (a paralog, or a different marker);
+* ``no_reference_gene``  the model sits at no published gene (a false positive, or a gene the published annotation lacks);
+* ``unjudged``  the OG is not in the truth (missing, multi, weak) and the model sits at a published gene.
+
+``gene_precision`` = correct / (all models of OGs in the truth: correct + wrong_gene + no_reference_gene): an OG in the truth has its
+gene at a known place, so a second copy elsewhere is an error. ``pred_no_reference_gene`` counts the loci with no published gene for ANY
+OG (for OGs outside the truth they are not in ``gene_precision``); ``locus_precision`` = share of labelled models that sit at any
+published gene. A tool without labels
+(Augustus) has no marker identity: its ``locus_precision`` is over ALL predicted genes (genome-wide) and ``gene_precision`` is empty.
+
 Everything is judged against the published annotation, which has errors of its own: a difference is "disagrees with the reference",
 not necessarily "wrong". The point is to compare annotators with each other on the same yardstick.
 """
@@ -30,6 +48,7 @@ from statistics import median
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gff_models import index_by_contig, longest_per_gene, read_models  # noqa: E402
 
+PER_MODEL_COLUMNS = ["tool", "model", "og", "contig", "strand", "cds", "ref_gene", "ref_model", "shared_fraction", "og_in_truth", "class"]
 PER_OG_COLUMNS = ["tool", "og", "protein", "reference_model", "contig", "strand", "ref_exons", "ref_cds", "found", "pred_model",
                   "shared_fraction", "pred_exons", "exons_exact", "exon_sensitivity", "exon_precision", "ref_internal_exons",
                   "pred_internal_exons", "internal_exons_exact", "ref_introns", "ref_introns_recovered", "pred_introns",
@@ -75,10 +94,18 @@ def compare_pair(ref, pred):
             "identical": int(rex == pex), "cds_ratio": pred.cds_length / ref.cds_length}
 
 
-def read_truth(path):
-    """``[(og, protein)]`` of the OGs with a single reference gene."""
+def read_truth(path, tier="any"):
+    """``[(og, protein)]`` of the OGs with a single reference gene (``tier="strong"``: only those with strong evidence)."""
     with open(path, newline="", encoding="utf-8") as handle:
-        return [(r["og"], r["protein"]) for r in csv.DictReader(handle, delimiter="\t") if r.get("status", "single") == "single"]
+        reader = csv.DictReader(handle, delimiter="\t")
+        rows = [r for r in reader if r.get("status", "single") == "single"]
+        if tier == "strong":
+            if "tier" not in (reader.fieldnames or []):
+                raise ValueError(f"{path} has no 'tier' column: rerun reference_truth.py, or use --truth-tier any")
+            rows = [r for r in rows if r["tier"] == "strong"]
+        elif tier != "any":
+            raise ValueError(f"unknown truth tier {tier!r} (strong or any)")
+        return [(r["og"], r["protein"]) for r in rows]
 
 
 def evaluate(truth, reference_models, predicted_models, tool, min_overlap=0.5):
@@ -107,7 +134,48 @@ def evaluate(truth, reference_models, predicted_models, tool, min_overlap=0.5):
     return rows
 
 
-def summarise(rows, tool, predicted_models=None):
+def classify_models(truth, reference_models, predicted_models, tool, min_overlap=0.5):
+    """Where does each predicted gene sit in the published annotation? ``(per-model rows, precision summary)`` (module doc).
+
+    ``truth``: ``[(og, protein)]`` as from ``read_truth``. Predicted transcripts are reduced to one model per gene.
+    """
+    by_protein = {}
+    for model in reference_models.values():
+        for protein in model.proteins:
+            by_protein[protein] = model
+    ref_genes = longest_per_gene(reference_models)
+    truth_gene = {og: by_protein[protein].gene for og, protein in truth if protein in by_protein}
+    index = index_by_contig(ref_genes.values())
+    rows = []
+    for model in sorted(longest_per_gene(predicted_models).values(), key=lambda m: (m.contig, m.start, m.id)):
+        match, shared = best_match(model, index.get(model.contig, []))
+        at_gene = match is not None and shared / min(model.cds_length, match.cds_length) >= min_overlap
+        og = model.og
+        if not at_gene:
+            kind = "no_reference_gene"
+        elif not og:
+            kind = "at_gene"
+        elif og in truth_gene:
+            kind = "correct" if truth_gene[og] == match.gene else "wrong_gene"
+        else:
+            kind = "unjudged"
+        rows.append({"tool": tool, "model": model.id, "og": og, "contig": model.contig, "strand": model.strand, "cds": model.cds_length,
+                     "ref_gene": match.gene if at_gene else "", "ref_model": match.id if at_gene else "",
+                     "shared_fraction": round(shared / min(model.cds_length, match.cds_length), 4) if match else 0.0,
+                     "og_in_truth": int(og in truth_gene) if og else "", "class": kind})
+    labelled = [r for r in rows if r["og"]]
+    count = {k: sum(r["class"] == k for r in labelled) for k in ("correct", "wrong_gene", "no_reference_gene", "unjudged")}
+    judged = sum(r["og_in_truth"] == 1 for r in labelled)          # an OG in the truth is placed at a known gene, so any other locus is an error
+    pool = labelled or rows
+    precision = {"labelled_models": len(labelled), "gene_judged": judged, "gene_correct": count["correct"],
+                 "gene_precision": round(count["correct"] / judged, 4) if judged else None,
+                 "pred_wrong_gene": count["wrong_gene"], "pred_no_reference_gene": count["no_reference_gene"],
+                 "pred_unjudged": count["unjudged"],
+                 "locus_precision": round(sum(r["class"] != "no_reference_gene" for r in pool) / len(pool), 4) if pool else None}
+    return rows, precision
+
+
+def summarise(rows, tool, predicted_models=None, precision=None, truth_ogs=None):
     """One summary row for a tool from its per-OG rows (shares are over the loci that were found unless stated)."""
     n = len(rows)
     found = [r for r in rows if r["found"]]
@@ -128,6 +196,10 @@ def summarise(rows, tool, predicted_models=None):
            "mean_exon_sensitivity": share(sum(r["exon_sensitivity"] for r in found), len(found)),
            "median_cds_ratio": round(median(r["cds_ratio"] for r in found), 4) if found else None,
            "predicted_models": len(predicted_models) if predicted_models is not None else None}
+    if truth_ogs is not None:
+        out.update(truth_ogs)
+    if precision is not None:
+        out.update(precision)
     return out
 
 
@@ -143,16 +215,25 @@ def main(argv=None):
     parser.add_argument("reference"); parser.add_argument("truth"); parser.add_argument("predicted")
     parser.add_argument("--tool", required=True)
     parser.add_argument("--min-overlap", type=float, default=0.5)
+    parser.add_argument("--truth-tier", choices=["strong", "any"], default="strong")
     parser.add_argument("--out-per-og", required=True); parser.add_argument("--out-summary", required=True)
+    parser.add_argument("--out-per-model", default=None, help="where every predicted gene sits in the published annotation")
     args = parser.parse_args(argv)
     reference = read_models(args.reference)
     predicted = read_models(args.predicted)
-    rows = evaluate(read_truth(args.truth), reference, predicted, args.tool, args.min_overlap)
+    truth = read_truth(args.truth, args.truth_tier)
+    rows = evaluate(truth, reference, predicted, args.tool, args.min_overlap)
     write_tsv(rows, args.out_per_og, PER_OG_COLUMNS)
-    summary = summarise(rows, args.tool, predicted)
+    model_rows, precision = classify_models(truth, reference, predicted, args.tool, args.min_overlap)
+    if args.out_per_model:
+        write_tsv(model_rows, args.out_per_model, PER_MODEL_COLUMNS)
+    truth_ogs = {"truth_tier": args.truth_tier, "truth_ogs_single": len(read_truth(args.truth, "any")), "truth_ogs_used": len(truth)}
+    summary = summarise(rows, args.tool, predicted, precision, truth_ogs)
     write_tsv([summary], args.out_summary, list(summary))
     print(f"{args.tool}: {summary['found']}/{summary['reference_markers']} reference markers found "
-          f"(intron sensitivity {summary['intron_sensitivity']}, precision {summary['intron_precision']})")
+          f"(intron sensitivity {summary['intron_sensitivity']}, precision {summary['intron_precision']}; "
+          f"gene precision {summary['gene_precision']}, locus precision {summary['locus_precision']}; truth {args.truth_tier}: "
+          f"{summary['truth_ogs_used']} of {summary['truth_ogs_single']} single-gene OGs)")
 
 
 if __name__ == "__main__":

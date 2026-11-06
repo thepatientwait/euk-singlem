@@ -23,12 +23,16 @@ A. Condense the BUSCO results that already exist (about 9k metapackage genomes +
 The first benchmark design called the published annotation "ground truth". It is not (Nov 4): it is a consensus of other tools, and it
 had closer evidence than the tools under test. Steps, in order:
 
-B1. **Stricter truth.** Today a marker counts as "in the reference" when a published protein is covered >= 50% by the union of DIAMOND HSPs
-    (`reference_truth.py`, `benchmark.truth_min_coverage`). That admits weak look-alikes (one OG had a bitscore-85 hit; miniprot alone found
-    nothing there). Require a strong, full-length match (e.g. reciprocal best hit, high coverage and score) and keep the `multi` exclusion.
-B2. **Gene-level precision**, not only recall. Recall counts a locus as found when *any* model overlaps it, so a tool that annotates every
-    gene (Augustus) wins by construction. Add: is the predicted model at the locus really the marker (protein match to the references)? and
-    how many predicted marker loci have no reference gene?
+B1. [x] **Stricter truth** (code + tests done Nov 6, NOT yet run on real genomes). `reference_truth.py` grades every single-gene OG as `strong` (the best
+    reference protein covers >= 0.8 of itself and >= 0.7 of the published protein, bitscore >= 100, and is a reciprocal best hit: the published
+    protein's best reference gene is in the OG and no gene outside it scores within 0.9) or `weak`, with `weak_reason`; `multi` is still excluded.
+    `benchmark.truth_tier: strong` (default) scores only the strong OGs; `any` restores the old yardstick; thresholds in `benchmark.truth_*`.
+    TODO: run on the Theileria trial genome and see how many of the 33 OGs stay strong, and which OGs drop and why (`weak_reason`); tune the thresholds on that.
+B2. [x] **Gene-level precision** (code + tests done Nov 6, not yet run on real genomes). `compare_models.py` classifies every predicted gene of a
+    homology-based tool (labelled with the reference protein it placed: miniprot `Target`, MetaEuk `Target_ID`) as `correct` (at the OG's truth gene),
+    `wrong_gene`, `no_reference_gene` or `unjudged` (OG not in the truth) and reports `gene_precision`, `locus_precision`, `pred_no_reference_gene`;
+    `per_model.tsv` has every model. Augustus (no labels) gets genome-wide `locus_precision` only. Notebook section 2b + a finding.
+    Open: a model that sits at no published gene may be a real gene the annotation lacks, so read `pred_no_reference_gene` with B4 (RNA-seq).
 B3. **Diagnose the 17-of-33 miniprot misses** (zero overlap) beyond the one OG checked: default sensitivity, six distant references per OG
     (own genus removed), the Complete/Fragmented thresholds. `-k 5 -M 0` found 20 instead of 12.
 B4. **Independent intron truth from RNA-seq.** Align public RNA-seq of the same species to the genome (e.g. SRA DRR118936-9 for the Theileria
@@ -42,7 +46,7 @@ B6. **Cover fungi.** `benchmark_genomes.py select` only reads the P10K metadata,
 B7. **Score by the real goal:** does the SingleM window chosen from a tool's introns overlap a real (RNA-supported) intron? Report that next to
     intron sensitivity (reference introns reproduced exactly / all reference introns) and precision (predicted introns that are real / all predicted).
 B8. Optional: a looser intron match (ends within a few bases) alongside the strict one.
-B9. Until B1-B5 are done, read benchmark numbers as "agreement with the published annotation", and do not choose the placement tool from the
+B9. Until B3-B5 are done (B1, B2 are coded), read benchmark numbers as "agreement with the published annotation", and do not choose the placement tool from the
     Theileria trial alone.
 
 ### Annotator benchmark v2: design agreed Nov 4 (supersedes the single-genome Theileria trial)

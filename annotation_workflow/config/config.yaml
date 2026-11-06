@@ -96,6 +96,12 @@ benchmark:
   max_genome_mb: 150
   exclude: genus               # leave out reference proteins of the genome's own species ("species") or genus ("genus")
   truth_min_coverage: 0.5      # a published protein supports a marker OG when a reference protein aligns over this share of its length
+  # Evidence tiers of the truth (reference_truth.py): "strong" = full-length reciprocal best hit, "weak" = the rest of the single-gene OGs.
+  truth_tier: strong           # which OGs the benchmark scores: strong | any (any = the lenient yardstick of the first trial)
+  truth_strong_qcov: 0.8       # strong: share of the reference protein that is aligned
+  truth_strong_scov: 0.7       # strong: share of the published protein that is aligned
+  truth_min_score: 100         # strong: minimum summed bitscore
+  truth_rbh_ratio: 0.9         # strong: no reference gene outside the OG scores within this share of the best score
   min_overlap: 0.5             # a locus is found when the prediction shares this much of the reference CDS
   threads: 8
   tools: [miniprot, miniprot_sensitive, metaeuk, augustus]

@@ -63,9 +63,10 @@ URLs; `benchmark.genomes_per_refset` per refset, size limits in the config) are 
 `miniprot_sensitive` (`-k 5 -M 0`), `metaeuk` and `augustus` (ab initio with the closest species model, `benchmark.augustus_species`).
 The homology-based tools get the same reference proteins with the **genome's own species and genus removed** (otherwise a published
 genome finds its own proteins). Truth = the marker OGs that the published proteome contains (`reference_truth.py`: DIAMOND of the references
-against it, union of HSPs >= `truth_min_coverage` of a reference protein). `compare_models.py` then matches each predicted model to the
+against it, union of HSPs >= `truth_min_coverage` of a reference protein; each OG gets an evidence tier, `strong` = full-length reciprocal best hit,
+and `benchmark.truth_tier: strong` scores only those). `compare_models.py` then matches each predicted model to the
 reference gene (same strand, >= `min_overlap` of the reference CDS) and scores introns (sensitivity, precision, same count), internal
-exons and CDS overlap; `runtime.tsv` has seconds and peak memory (Snakemake `benchmark:`). The notebook
+exons and CDS overlap, and says where every predicted gene sits in the published annotation (gene precision, locus precision, `per_model.tsv`); `runtime.tsv` has seconds and peak memory (Snakemake `benchmark:`). The notebook
 `notebooks/annotator_benchmark.ipynb` shows recall per genome and clade, structure, which markers only one tool finds, and the cost, with
 generated key findings. First real trial (one Theileria genome, 9 Mb; 33 reference markers; BUSCO refseq proteins as evidence, 6 per OG):
 recall miniprot 36%, miniprot_sensitive 61%, metaeuk 42%, augustus 91%; intron sensitivity 0.52 / 0.47 / 0.07 / 0.32 (Augustus used the

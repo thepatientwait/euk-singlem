@@ -57,7 +57,8 @@ $P --config test_subset=true run_benchmark=true      # one benchmark genome per 
 pixi run python scripts/check_run.py --test-subset
 $P --config run_benchmark=true                       # 3 genomes per refset (config benchmark.*); 4 tools each, hours; or put on the queue
 ```
-Results: `outputs/annotation/benchmark/{summary,per_og,runtime}.tsv` and the notebook `notebooks/rendered/annotator_benchmark.ipynb`
+Results: `outputs/annotation/benchmark/{summary,per_og,per_model,runtime}.tsv` (`per_model` = where each predicted gene sits in the published
+annotation; `truth.tsv` per genome has the evidence tier of each marker OG: look at `weak_reason` to see why an OG was not strong; `benchmark.truth_tier: any` scores all) and the notebook `notebooks/rendered/annotator_benchmark.ipynb`
 (key findings at the top: best tool by recall, what a second tool adds, intron recovery, cost). The published annotations are
 downloaded from CNCB (the P10K links); if the cluster cannot reach them, `outputs/annotation/benchmark/reference/<acc>.{gff,faa}.gz`
 can be put there by hand and Snakemake will use them. The genome's own species and genus are removed from the references first.

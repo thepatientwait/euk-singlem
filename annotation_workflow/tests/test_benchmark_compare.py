@@ -93,11 +93,27 @@ class TestCompare(unittest.TestCase):
             tmp = Path(tmp)
             (tmp / "ref.gff").write_text(REF)
             (tmp / "pred.gff").write_text(PRED)
-            (tmp / "truth.tsv").write_text("og\tprotein\tgene\tstatus\tscore\n" + "".join(f"{o}\t{p}\tg\tsingle\t1\n" for o, p in TRUTH) + "OG5\tPA2\tg\tmulti\t1\n")
-            cm.main([str(tmp / "ref.gff"), str(tmp / "truth.tsv"), str(tmp / "pred.gff"), "--tool", "toy",
-                     "--out-per-og", str(tmp / "o.tsv"), "--out-summary", str(tmp / "s.tsv")])
+            tiers = {"OG1": "strong", "OG2": "weak", "OG3": "strong", "OG4": "strong"}
+            (tmp / "truth.tsv").write_text("og\tprotein\tgene\tstatus\tscore\ttier\n" + "".join(f"{o}\t{p}\tg\tsingle\t1\t{tiers[o]}\n" for o, p in TRUTH)
+                                           + "OG5\tPA2\tg\tmulti\t1\tstrong\n")
+            args = [str(tmp / "ref.gff"), str(tmp / "truth.tsv"), str(tmp / "pred.gff"), "--tool", "toy",
+                    "--out-per-og", str(tmp / "o.tsv"), "--out-summary", str(tmp / "s.tsv")]
+            cm.main(args + ["--truth-tier", "any", "--out-per-model", str(tmp / "m.tsv")])
             summary = list(csv.DictReader(open(tmp / "s.tsv"), delimiter="\t"))[0]
             self.assertEqual((summary["found"], summary["reference_markers"]), ("2", "3"))     # the multi OG is not truth
+            self.assertEqual((summary["truth_ogs_single"], summary["truth_ogs_used"]), ("4", "4"))
+            self.assertEqual(len(list(csv.DictReader(open(tmp / "m.tsv"), delimiter="\t"))), 3)
+            cm.main(args)                                                                       # default: strong tier only
+            summary = list(csv.DictReader(open(tmp / "s.tsv"), delimiter="\t"))[0]
+            self.assertEqual((summary["found"], summary["reference_markers"], summary["truth_ogs_used"]), ("1", "2", "3"))     # OG2 is weak
+
+    def test_strong_tier_needs_the_column(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.tsv"
+            path.write_text("og\tprotein\tgene\tstatus\tscore\nOG1\tPA1\tg\tsingle\t1\n")
+            self.assertEqual(cm.read_truth(path, "any"), [("OG1", "PA1")])
+            with self.assertRaises(ValueError):
+                cm.read_truth(path, "strong")
 
 
 class TestTruth(unittest.TestCase):
@@ -133,6 +149,124 @@ class TestTruth(unittest.TestCase):
             # and the truth feeds the comparison
             truth = cm.read_truth(tmp / "t.tsv")
             self.assertEqual(sorted(truth), [("OG1", "PA1"), ("OG2", "PB")])
+
+
+# a homology-based tool that names the reference protein it placed (miniprot Target / MetaEuk Target_ID)
+LABELLED = """c1\tT\tmRNA\t100\t700\t1\t+\t.\tID=p1;Target=x|OG1 1 100
+c1\tT\tCDS\t100\t200\t1\t+\t0\tParent=p1
+c1\tT\tCDS\t300\t400\t1\t+\t0\tParent=p1
+c1\tT\tCDS\t600\t700\t1\t+\t0\tParent=p1
+c1\tT\tmRNA\t2000\t2500\t1\t-\t.\tID=p2;Target=OG2_7 1 100
+c1\tT\tCDS\t2000\t2150\t1\t-\t0\tParent=p2
+c1\tT\tCDS\t2310\t2500\t1\t-\t0\tParent=p2
+c1\tT\tmRNA\t4000\t4300\t1\t-\t.\tID=p3;Target=x|OG3 1 100
+c1\tT\tCDS\t4000\t4300\t1\t-\t0\tParent=p3
+c1\tT\tmRNA\t9000\t9300\t1\t+\t.\tID=p4;Target=y|OG1 1 100
+c1\tT\tCDS\t9000\t9300\t1\t+\t0\tParent=p4
+c1\tT\tmRNA\t100\t200\t1\t+\t.\tID=p5;Target=z|OG9 1 100
+c1\tT\tCDS\t100\t200\t1\t+\t0\tParent=p5
+c1\tT\tmRNA\t300\t400\t1\t+\t.\tID=p6;Target=w|OG2 1 100
+c1\tT\tCDS\t300\t400\t1\t+\t0\tParent=p6
+"""
+
+
+class TestGenePrecision(unittest.TestCase):
+    def test_labels(self):
+        m = models(LABELLED)
+        self.assertEqual([m[k].og for k in ("p1", "p2", "p3")], ["OG1", "OG2", "OG3"])      # "<gene>|<og>" and "<og>_<suffix>"
+        self.assertEqual(models(PRED)["p1"].og, "")
+
+    def test_classes(self):
+        rows, prec = cm.classify_models(TRUTH, models(REF), models(LABELLED), "toy")
+        kind = {r["model"]: r["class"] for r in rows}
+        self.assertEqual(kind, {"p1": "correct", "p2": "correct", "p3": "no_reference_gene",       # p3: wrong strand
+                                "p4": "no_reference_gene", "p5": "unjudged", "p6": "wrong_gene"})   # p6: OG2's gene is B, it sits at A
+        self.assertEqual((prec["labelled_models"], prec["gene_judged"], prec["gene_correct"]), (6, 5, 2))
+        self.assertEqual((prec["pred_wrong_gene"], prec["pred_no_reference_gene"], prec["pred_unjudged"]), (1, 2, 1))
+        self.assertAlmostEqual(prec["locus_precision"], 4 / 6, places=3)
+        # judged = every model of an OG in the truth (p1, p2, p3, p4, p6); p5 (OG9) is not
+        self.assertAlmostEqual(prec["gene_precision"], 2 / 5, places=3)
+
+    def test_truth_decides_what_is_correct(self):
+        rows, prec = cm.classify_models([("OG1", "PA1")], models(REF), models(LABELLED), "toy")     # OG2 not in the truth any more
+        kind = {r["model"]: r["class"] for r in rows}
+        self.assertEqual((kind["p2"], kind["p6"]), ("unjudged", "unjudged"))
+        self.assertEqual((prec["gene_judged"], prec["gene_correct"], prec["gene_precision"]), (2, 1, 0.5))    # OG1: p1 correct, p4 a second copy at no gene
+
+    def test_unlabelled_tool_has_locus_precision_only(self):
+        rows, prec = cm.classify_models(TRUTH, models(REF), models(PRED), "aug")
+        self.assertEqual((prec["labelled_models"], prec["gene_judged"], prec["gene_precision"]), (0, 0, None))
+        self.assertAlmostEqual(prec["locus_precision"], 2 / 3, places=3)             # genome-wide: p3 is on the wrong strand
+        self.assertEqual({r["class"] for r in rows}, {"at_gene", "no_reference_gene"})
+
+    def test_isoforms_count_once(self):
+        text = LABELLED + "c1\tT\tmRNA\t100\t200\t1\t+\t.\tID=p1b;Parent=gx;Target=x|OG1 1 100\nc1\tT\tCDS\t100\t200\t1\t+\t0\tParent=p1b\n"
+        rows, _ = cm.classify_models(TRUTH, models(REF), models(text), "toy")
+        self.assertEqual(len(rows), 6 + 1)                                           # a separate gene (different Parent) is a separate model
+
+
+class TestCollectPrecision(unittest.TestCase):
+    def test_per_model_and_strong_counts(self):
+        import collect_benchmark as cb
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            folder = tmp / "results" / "G1"
+            folder.mkdir(parents=True)
+            (folder / "truth.tsv").write_text("og\tprotein\tgene\tstatus\tscore\ttier\nOG1\tPA1\tg\tsingle\t1\tstrong\nOG2\tPB\tg\tsingle\t1\tweak\nOG3\t\t\tmissing\t0\t\n")
+            rows, prec = cm.classify_models(TRUTH, models(REF), models(LABELLED), "toy")
+            cm.write_tsv(rows, folder / "toy.per_model.tsv", cm.PER_MODEL_COLUMNS)
+            summary = cm.summarise([], "toy", None, prec, {"truth_tier": "strong", "truth_ogs_single": 2, "truth_ogs_used": 1})
+            cm.write_tsv([summary], folder / "toy.summary.tsv", list(summary))
+            genomes = [{"genome_acc": "G1", "refset": "fungi", "name": "x", "genome_mb": "10"}]
+            collected, _, _ = cb.collect(genomes, tmp / "results")
+            self.assertEqual((collected[0]["truth_single"], collected[0]["truth_single_strong"], collected[0]["gene_judged"]), (2, 1, "5"))
+            models_table = cb.collect_models(genomes, tmp / "results")
+            self.assertEqual((len(models_table), models_table[0]["genome_acc"]), (6, "G1"))
+
+
+class TestTruthTiers(unittest.TestCase):
+    GENES = {"PA": "gA", "PB": "gB", "PC": "gC"}
+
+    def hits(self, **over):
+        base = dict(q="r1|OG1", s="PA", qlen=100, qs=1, qe=100, bits=300, slen=110, ss=1, se=100)
+        base.update(over)
+        return (base["q"], base["s"], base["qlen"], base["qs"], base["qe"], base["bits"], base["slen"], base["ss"], base["se"])
+
+    def tier(self, hits, og="OG1", **kw):
+        row = rt.decide(hits, self.GENES, **kw)[og]
+        return row["tier"], row["weak_reason"]
+
+    def test_strong(self):
+        self.assertEqual(self.tier([self.hits()]), ("strong", ""))
+
+    def test_each_criterion(self):
+        self.assertEqual(self.tier([self.hits(qe=70)]), ("weak", "qcov"))                 # 70% of the reference protein
+        self.assertEqual(self.tier([self.hits(slen=400)]), ("weak", "scov"))              # a domain of a much longer published protein
+        self.assertEqual(self.tier([self.hits(bits=85)]), ("weak", "score"))              # the bitscore-85 look-alike
+        self.assertEqual(self.tier([self.hits(), self.hits(q="r2|OG2", bits=290)], og="OG1"), ("weak", "rbh"))   # another OG's gene is as good
+        self.assertEqual(self.tier([self.hits(qe=70, bits=85)]), ("weak", "qcov,score"))
+
+    def test_subject_columns_are_optional(self):
+        self.assertEqual(self.tier([("r1|OG1", "PA", 100, 1, 100, 300)]), ("strong", ""))
+
+    def test_reciprocal_best_hit(self):
+        # PA also hits another OG's gene, clearly worse: still reciprocal
+        self.assertEqual(self.tier([self.hits(), self.hits(q="r2|OG2", bits=150)]), ("strong", ""))
+        # the other OG's gene wins: not reciprocal for OG1 (and OG2 is strong, it is the best hit)
+        both = [self.hits(bits=150), self.hits(q="r2|OG2", bits=300)]
+        self.assertEqual(self.tier(both, og="OG1"), ("weak", "rbh"))
+        self.assertEqual(self.tier(both, og="OG2"), ("strong", ""))
+
+    def test_nested_ogs_share_a_gene(self):
+        # the same reference gene is a member of two OGs (OrthoDB levels): neither is penalised by the other
+        hits = [self.hits(q="r1|OG1"), self.hits(q="r1|OG1b")]
+        rows = rt.decide(hits, self.GENES)
+        self.assertEqual((rows["OG1"]["tier"], rows["OG1b"]["tier"]), ("strong", "strong"))
+
+    def test_multi_is_independent_of_tier(self):
+        hits = [self.hits(), self.hits(s="PB", bits=290)]
+        row = rt.decide(hits, self.GENES)["OG1"]
+        self.assertEqual(row["status"], "multi")
 
 
 if __name__ == "__main__":

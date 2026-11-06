@@ -11,8 +11,9 @@ The annotators write the same thing in different shapes, all handled here:
 
 * NCBI / RefSeq / GenBank: ``gene > mRNA > exon`` and ``CDS`` whose ``Parent`` is the mRNA, the protein in ``protein_id=`` or in
   the CDS id (``ID=cds-<protein accession>``);
-* miniprot: ``mRNA`` + ``CDS`` (``Parent`` = the mRNA), the query protein in ``Target=``;
-* MetaEuk: ``gene > mRNA > exon > CDS`` (the CDS's ``Parent`` is the *exon*; features are named by ``TCS_ID``, not ``ID``);
+* miniprot: ``mRNA`` + ``CDS`` (``Parent`` = the mRNA), the query protein in ``Target=`` (kept as ``Model.label``);
+* MetaEuk: ``gene > mRNA > exon > CDS`` (the CDS's ``Parent`` is the *exon*; features are named by ``TCS_ID``, not ``ID``; the query
+  protein is ``Target_ID``, kept as ``Model.label``);
 * Augustus (``--gff3=on``): ``gene > transcript > CDS`` (+ intron/start/stop lines that are ignored).
 
 A CDS is attached to the nearest ancestor that is a transcript (``mRNA``, ``transcript``, ...). Features without a usable ancestor
@@ -37,6 +38,14 @@ class Model:
     gene: str = ""
     exons: List[Tuple[int, int]] = field(default_factory=list)
     proteins: List[str] = field(default_factory=list)
+    label: str = ""          # the reference protein a homology-based tool placed (miniprot ``Target``, MetaEuk ``Target_ID``); "" for ab initio
+
+    @property
+    def og(self) -> str:
+        """Marker OG of the label: ``<gene>|<og>`` (reference protein) or ``<og>_<suffix>`` (as written by orthodb_place); "" without label."""
+        if "|" in self.label:
+            return self.label.rpartition("|")[2]
+        return self.label.rsplit("_", 1)[0] if self.label else ""
 
     @property
     def cds_length(self) -> int:
@@ -87,7 +96,9 @@ def read_models(path) -> Dict[str, Model]:
                 if parent:
                     parent_of[fid] = parent.split(",")[0]
             if feature in TRANSCRIPT_TYPES and fid:
-                transcripts[fid] = Model(fid, f[0], f[6], gene=(parent or "").split(",")[0] or fid)
+                target = a.get("Target", "").split()
+                transcripts[fid] = Model(fid, f[0], f[6], gene=(parent or "").split(",")[0] or fid,
+                                         label=target[0] if target else a.get("Target_ID", ""))
             elif feature == "CDS" and parent:
                 protein = a.get("protein_id", "")
                 if not protein and fid and fid.startswith("cds-"):      # GenBank/RefSeq style: ID=cds-<protein accession>

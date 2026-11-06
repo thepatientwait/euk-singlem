@@ -55,7 +55,7 @@ import notebook_narrative as nn
 BM = Path(PARAMS["benchmark_dir"])
 OUT = Path(PARAMS["out_dir"])
 OUT.mkdir(parents=True, exist_ok=True)
-TEXT = ("genome_acc", "refset", "name", "tool", "og", "protein", "reference_model", "contig", "strand", "pred_model")
+TEXT = ("genome_acc", "refset", "name", "tool", "og", "protein", "reference_model", "contig", "strand", "pred_model", "truth_tier")
 
 def read_table(name):
     raw = pl.read_csv(BM / name, separator="\\t", infer_schema_length=0)
@@ -72,6 +72,7 @@ code("""
 BEST_GAP = nn.Rule(look=0.05, bad=0.15)            # recall of the pipeline's tool below the best tool by this much (absolute)
 UNION_GAIN = nn.Rule(look=0.05, bad=0.15)          # extra markers (share of the reference) that other tools find and the pipeline's tool misses
 INTRON_SENS = nn.Rule(look=0.80, bad=0.50, higher_is_worse=False)    # intron sensitivity of the pipeline's tool
+GENE_PREC = nn.Rule(look=0.90, bad=0.70, higher_is_worse=False)      # gene precision of the pipeline's tool
 MIN_REFERENCE = 20                                 # a genome with fewer reference markers than this is too small to judge
 FINDINGS = nn.Findings()
 
@@ -141,6 +142,33 @@ fig, axis = plt.subplots(figsize=(12, 3.8))
 grouped_bars(axis, {t: [float(structure.filter(pl.col("tool") == t)[m][0] or 0) for m in metrics] for t in TOOLS}, metrics, "gene structure at the found loci (mean over genomes)", "share")
 axis.legend(fontsize=8)
 finish(fig, "structure")
+""")
+
+md("""
+## 2b. Is the predicted gene the marker? (precision)
+
+Recall alone rewards a tool that annotates every gene. Every gene a homology-based tool placed for a marker OG is looked up in the published
+annotation. *Gene precision* = placed at the OG's own published gene / all placements of OGs in the truth (a second copy elsewhere is an error).
+*Locus precision* = placed at any published gene; its complement are loci with no published gene (false positives, or genes the published
+annotation lacks). A tool without OG labels (Augustus) has only locus precision, over all its genes. The truth is restricted to OGs with strong
+evidence (full-length reciprocal best hit) unless the run used `truth_tier: any`.
+""")
+code("""
+PREC = ["gene_precision", "locus_precision"]
+if all(c in usable.columns for c in PREC):
+    precision = usable.group_by("tool").agg(
+        pl.col("labelled_models").sum().alias("labelled_models"), pl.col("gene_judged").sum().alias("judged"), pl.col("gene_correct").sum().alias("correct"),
+        pl.col("pred_wrong_gene").sum().alias("wrong_gene"), pl.col("pred_no_reference_gene").sum().alias("no_reference_gene"),
+        pl.col("gene_precision").mean().alias("gene_precision"), pl.col("locus_precision").mean().alias("locus_precision"),
+        pl.col("truth_ogs_used").sum().alias("truth_ogs_used"), pl.col("truth_ogs_single").sum().alias("truth_ogs_single")).sort("tool")
+    show_all(precision)
+    precision.write_csv(OUT / "precision_by_tool.tsv", separator="\\t")
+    fig, axis = plt.subplots(figsize=(8, 3.6))
+    grouped_bars(axis, {t: [float(precision.filter(pl.col("tool") == t)[m][0] or 0) for m in PREC] for t in TOOLS}, PREC, "precision of the predicted genes (mean over genomes)", "share")
+    axis.set_ylim(0, 1.05); axis.legend(fontsize=8)
+    finish(fig, "precision")
+else:
+    print("this run has no precision columns (it predates gene-level precision): rerun the comparison")
 """)
 
 md("""
@@ -227,6 +255,11 @@ if best.height:
         FINDINGS.say(INTRON_SENS.status(float(sens[0])), f"`{PIPELINE_TOOL}` recovers {nn.pct(float(sens[0]), 1)} of the reference introns exactly.",
                      evidence=f"intron sensitivity {nn.pct(float(sens[0]), 1)}",
                      action="Low intron sensitivity weakens the intron-aware window choice for the metapackage: consider a splice-aware refinement.")
+    prec = precision.filter(pl.col("tool") == PIPELINE_TOOL)["gene_precision"] if "precision" in globals() else pl.Series([], dtype=pl.Float64)
+    if prec.len() and prec[0] is not None:
+        FINDINGS.say(GENE_PREC.status(float(prec[0])), f"{nn.pct(float(prec[0]), 1)} of the genes `{PIPELINE_TOOL}` places for a marker OG sit at that OG's published gene.",
+                     evidence=f"gene precision {nn.pct(float(prec[0]), 1)}",
+                     action="Low gene precision means the placements are often a paralog or a locus the published annotation lacks: tighten the coverage thresholds or check the loci without a published gene.")
 nn.show("### What to do next\\n\\n" + FINDINGS.actions())
 pl.DataFrame(FINDINGS.table()).write_csv(OUT / "findings.tsv", separator="\\t")
 """)

@@ -41,7 +41,13 @@ def build(root: Path, n_genomes=6, n_markers=40, seed=0):
                                 "same_intron_count": 1, "identical": int(rec == ref_i), "cds_ratio": 1.0})
                 rows.append(row)
             cm.write_tsv(rows, folder / f"{tool}.per_og.tsv", cm.PER_OG_COLUMNS)
-            summary = cm.summarise(rows, tool, {})
+            labelled = tool != "augustus"
+            judged = int(rng.integers(30, 40)) if labelled else 0
+            correct = int(judged * {"miniprot": 0.92, "miniprot_sensitive": 0.85, "metaeuk": 0.75}.get(tool, 0))
+            precision = {"labelled_models": judged + 3 if labelled else 0, "gene_judged": judged, "gene_correct": correct,
+                         "gene_precision": round(correct / judged, 4) if judged else None, "pred_wrong_gene": judged - correct, "pred_no_reference_gene": 3,
+                         "pred_unjudged": 0, "locus_precision": 0.9 if labelled else 0.8}
+            summary = cm.summarise(rows, tool, {}, precision, {"truth_tier": "strong", "truth_ogs_single": n + 5, "truth_ogs_used": n})
             cm.write_tsv([summary], folder / f"{tool}.summary.tsv", list(summary))
             (folder / f"{tool}.time.tsv").write_text("s\th:m:s\tmax_rss\tmax_vms\tmax_uss\tmax_pss\tio_in\tio_out\tmean_load\tcpu_time\n"
                                                       f"{(10 + 5 * i) * (1 if tool == 'metaeuk' else 3 if tool == 'augustus' else 0.5):.1f}\t0:00:10\t{2000 + 300 * i}\t0\t0\t0\t0\t0\t0\t5\n")

@@ -114,6 +114,7 @@ rule bm_truth:
     params:
         script = str(SCRIPTS_DIR / "reference_truth.py"),
         coverage = BM["truth_min_coverage"],
+        strong = f"--strong-qcov {BM['truth_strong_qcov']} --strong-scov {BM['truth_strong_scov']} --min-score {BM['truth_min_score']} --rbh-ratio {BM['truth_rbh_ratio']}",
         diamond = env("diamond") + "/bin/diamond"
     threads: 4
     retries: ATTEMPTS - 1
@@ -124,7 +125,7 @@ rule bm_truth:
         log_path("bm_truth", "acc")
     shell:
         "exec > {log} 2>&1; d=$(mktemp -d); zcat {input.faa} > $d/proteome.faa; "
-        "{PYTHON} {params.script} --diamond {input.refs} $d/proteome.faa {output} --gff {input.gff} --min-coverage {params.coverage} "
+        "{PYTHON} {params.script} --diamond {input.refs} $d/proteome.faa {output} --gff {input.gff} --min-coverage {params.coverage} {params.strong} "
         "--threads {threads} --diamond-path {params.diamond}; rm -rf $d"
 
 
@@ -215,29 +216,33 @@ rule bm_compare:
         pred = f"{BM_DIR}/results/{{acc}}/{{tool}}.gff.gz"
     output:
         per_og = f"{BM_DIR}/results/{{acc}}/{{tool}}.per_og.tsv",
-        summary = f"{BM_DIR}/results/{{acc}}/{{tool}}.summary.tsv"
+        summary = f"{BM_DIR}/results/{{acc}}/{{tool}}.summary.tsv",
+        per_model = f"{BM_DIR}/results/{{acc}}/{{tool}}.per_model.tsv"
     wildcard_constraints:
         acc = "[^/]+", tool = "|".join(BM_TOOLS)
     params:
         script = str(SCRIPTS_DIR / "compare_models.py"),
-        overlap = BM["min_overlap"]
+        overlap = BM["min_overlap"],
+        tier = BM["truth_tier"]
     localrule: True
     log:
         log_path("bm_compare", "acc", "tool")
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} {input.gff} {input.truth} {input.pred} --tool {wildcards.tool} "
-        "--min-overlap {params.overlap} --out-per-og {output.per_og} --out-summary {output.summary}"
+        "--min-overlap {params.overlap} --truth-tier {params.tier} --out-per-og {output.per_og} --out-summary {output.summary} "
+        "--out-per-model {output.per_model}"
 
 
 rule bm_collect:
-    """All genomes and tools in three tables: summary, per marker, and runtime / memory."""
+    """All genomes and tools in four tables: summary, per marker, runtime / memory, and per predicted gene."""
     input:
         genomes = f"{BM_DIR}/genomes.tsv",
         summaries = bm_targets
     output:
         summary = f"{BM_DIR}/summary.tsv",
         per_og = f"{BM_DIR}/per_og.tsv",
-        runtime = f"{BM_DIR}/runtime.tsv"
+        runtime = f"{BM_DIR}/runtime.tsv",
+        per_model = f"{BM_DIR}/per_model.tsv"
     params:
         script = str(SCRIPTS_DIR / "collect_benchmark.py"),
         results = f"{BM_DIR}/results"
@@ -245,7 +250,7 @@ rule bm_collect:
     log:
         log_path("bm_collect")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.results} {output.summary} {output.per_og} {output.runtime}"
+        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.results} {output.summary} {output.per_og} {output.runtime} {output.per_model}"
 
 
 rule annotator_benchmark_notebook:

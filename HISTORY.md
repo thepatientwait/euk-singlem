@@ -292,3 +292,10 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 
 ## 18. Status audit from the latest logs (Nov 6)
 - Read the newest Snakemake/cluster logs: phase 1 (TSA included) finished Oct 30; 9,830 BUSCO result dirs, phase 2 not started; `family5` tree subset finished Oct 31; no annotation_workflow run yet. `transcripts` was already merged into `feature/v2-ncbi-hybrid`; `annotation` is 16 commits ahead. Added the "check the latest logs first" rule to `AGENTS.md`.
+
+## 19. Benchmark yardstick: strong truth tier and gene-level precision (Nov 6; branch `annotation`; TODO B1, B2)
+- `reference_truth.py`: evidence tiers per marker OG (`strong` = query coverage >= 0.8, subject coverage >= 0.7, bitscore >= 100, reciprocal best hit with nested-OG handling; else `weak` with `weak_reason`); DIAMOND now also reports `slen sstart send`. New columns `tier qcov scov rbh weak_reason`.
+- `compare_models.py`: `--truth-tier strong|any` (default strong; error if the truth file has no tier column), `classify_models` (gene precision / locus precision, per predicted gene classes), `--out-per-model`. `gff_models.Model` keeps the placed reference protein (`label`, `og`).
+- `rules/benchmark.smk`, `config.yaml` (`benchmark.truth_*`), `collect_benchmark.py` (`per_model.tsv`, `truth_single_strong`), notebook section 2b + finding. 23 tests in `test_benchmark_compare.py` (tiers, RBH, nested OGs, classes, collector); the notebook test runs on synthetic results with the new columns. A dry run of `--config run_benchmark=true test_subset=true` parses all rules.
+- Not run on real data yet (needs the batch queue + downloads). The next step is the Theileria trial genome: how many of its 33 OGs stay strong and what the precision of each tool is.
+
