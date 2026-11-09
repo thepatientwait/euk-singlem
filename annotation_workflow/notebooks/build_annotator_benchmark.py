@@ -181,9 +181,9 @@ code("""
 TRUTH_REPORTS = BM / "truth_reports.tsv"
 if TRUTH_REPORTS.is_file():
     quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0).with_columns(pl.exclude("genome_acc").cast(pl.Float64, strict=False))
-    show_all(quality.select("genome_acc", "train_junctions", "judge_junctions", "truth_junctions", "canonical_share", "train_confirmed", "judge_found", "judge_found_10plus",
+    show_all(quality.select("genome_acc", "evidence_junctions", "judge_junctions", "truth_junctions", "canonical_share", "evidence_confirmed", "judge_found", "judge_found_10plus",
                             "published_introns_supported", "truth_in_published"))
-    print("train_confirmed = share of the train-run junctions also found by the judge runs; judge_found_10plus = same for well-supported junctions: the ceiling any tool can reach.")
+    print("evidence_confirmed = share of the evidence-run junctions also found by the judge runs; judge_found_10plus = same for well-supported junctions: the ceiling any tool can reach.")
 else:
     print("no truth_reports.tsv next to the benchmark tables: build it with the rule rt_report_all")
 """)

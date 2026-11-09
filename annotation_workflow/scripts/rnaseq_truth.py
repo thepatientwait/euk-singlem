@@ -4,13 +4,13 @@
     rnaseq_truth.py plan     --taxid 5874 --out runs.tsv [--min-gbp 0.5] [--max-gbp-set 20] [--max-runs-set 6] [--seed 1] [--runs-tsv RUNS]
     rnaseq_truth.py sam      ALIGNMENTS.sam|-  junctions.tsv [--min-mapq 1] [--min-overhang 8] [--min-intron 20] [--max-intron 500000]
     rnaseq_truth.py star-sj  SJ.out.tab junctions.tsv
-    rnaseq_truth.py report   --train train_junctions.tsv --judge judge_junctions.tsv --truth judge_truth.tsv [--reference ref.gff.gz] --out report.tsv
+    rnaseq_truth.py report   --evidence evidence_junctions.tsv --judge judge_junctions.tsv --truth judge_truth.tsv [--reference ref.gff.gz] --out report.tsv
     rnaseq_truth.py urls     runs.tsv RUN                    # kind (1, 2 or U), FASTQ url and md5 of a run
     rnaseq_truth.py merge    A.tsv B.tsv ... --out set_junctions.tsv
     rnaseq_truth.py truth    set_junctions.tsv truth.tsv [--min-reads 3] [--min-runs 1] [--genome GENOME.fa[.gz]] [--canonical-only]
 
 Why the split: a tool that is allowed to see RNA-seq (arm E2) must not be scored against the same reads. ``plan`` divides the public RNA-seq
-runs of a species into a **train** set (what E2 tools may use) and a **judge** set (what the truth is built from; no tool sees it):
+runs of a species into an **evidence** set (what E2 tools may use: training genes, hints) and a **judge** set (what the truth is built from; no tool sees it):
 
 * only short-read RNA-seq (``library_source=TRANSCRIPTOMIC``), runs with >= ``--min-gbp`` Gbp;
 * the sets are separated by the strongest unit available: whole *studies* when there are two or more, else *samples*, else single *runs*;
@@ -18,14 +18,14 @@ runs of a species into a **train** set (what E2 tools may use) and a **judge** s
 * each set is capped (``--max-runs-set`` runs and ``--max-gbp-set`` Gbp) to keep the alignment cheap: runs of distinct samples first, preferring runs
   of an even share of the budget (several moderate runs give replicates; one huge run would use it all).
 
-Output columns: ``run, study, sample, platform, layout, gbp, set, unit, fastq_urls, fastq_md5, fastq_bytes`` (``set`` = train / judge / unused). The ``unit`` says
+Output columns: ``run, study, sample, platform, layout, gbp, set, unit, fastq_urls, fastq_md5, fastq_bytes`` (``set`` = evidence / judge / unused). The ``unit`` says
 how the sets were separated (study / sample / run): the judge set is less independent when it is ``run``.
 
 The alignments themselves (HISAT2 or STAR) are made by the workflow. ``sam`` turns any SAM stream into a junction table from the ``N``
 operations of the CIGAR of uniquely mapped reads (``NH:i:1``, or MAPQ >= ``--min-mapq``), requiring ``--min-overhang`` aligned bases on both
 sides; ``star-sj`` reads STAR's ``SJ.out.tab``. Junction tables have the columns ``contig, start, end, strand, reads, runs`` with the intron
 coordinates 1-based and inclusive, the same as ``gff_models.Model.introns()``; strand is ``+``, ``-`` or ``.`` (unstranded: the ``XS`` tag when present).
-``report`` describes the quality of one genome's truth (size, depth, motifs, reproducibility between the train and judge runs, agreement with the published
+``report`` describes the quality of one genome's truth (size, depth, motifs, reproducibility between the evidence and judge runs, agreement with the published
 annotation). ``merge`` sums the reads of several runs (``runs`` = number of runs that saw the junction). ``truth`` keeps the junctions supported by
 ``--min-reads`` reads in ``--min-runs`` runs and, with ``--genome``, adds the splice motif (``GT-AG`` ...) and ``canonical`` (GT-AG, GC-AG, AT-AC); ``--canonical-only``
 drops the rest (noisy alignments).
@@ -118,7 +118,7 @@ def cap_set(members, max_gbp, max_runs):
 
 
 def split_runs(runs, max_gbp_set=20.0, max_runs_set=6, seed=1):
-    """Divide usable runs into ``train`` / ``judge`` / ``unused`` (module docstring). Returns the runs with ``set`` and ``unit`` added;
+    """Divide usable runs into ``evidence`` / ``judge`` / ``unused`` (module docstring). Returns the runs with ``set`` and ``unit`` added;
     with fewer than two independent units (one study, one sample, one run) nothing can be separated and every run is ``unused`` (unit ``none``)."""
     if not runs:
         return []
@@ -130,17 +130,17 @@ def split_runs(runs, max_gbp_set=20.0, max_runs_set=6, seed=1):
             break
     else:
         return sorted(({**r, "set": "unused", "unit": "none"} for r in runs), key=lambda r: r["run"])
-    bases = {"train": 0.0, "judge": 0.0}
+    bases = {"evidence": 0.0, "judge": 0.0}
     side = {}
     for g in sorted(groups, key=lambda g: stable_hash(seed, f"{unit}:{g}")):     # each unit goes to the set with fewer bases so far
-        if bases["judge"] != bases["train"]:
-            pick = "judge" if bases["judge"] < bases["train"] else "train"
+        if bases["judge"] != bases["evidence"]:
+            pick = "judge" if bases["judge"] < bases["evidence"] else "evidence"
         else:
-            pick = "judge" if len(side) % 2 == 0 else "train"
+            pick = "judge" if len(side) % 2 == 0 else "evidence"
         side[g] = pick
         bases[pick] += sum(r["gbp"] for r in groups[g])
     out = []
-    for chosen in ("train", "judge"):
+    for chosen in ("evidence", "judge"):
         members = [r for g, set_ in side.items() if set_ == chosen for r in groups[g]]
         kept = {r["run"] for r in cap_set(members, max_gbp_set, max_runs_set)}
         out += [{**r, "set": chosen if r["run"] in kept else "unused", "unit": unit} for r in members]
@@ -149,13 +149,13 @@ def split_runs(runs, max_gbp_set=20.0, max_runs_set=6, seed=1):
 
 def fastq_files(row):
     """The FASTQ files of one run of ``plan``'s table: ``[(kind, url, md5), ...]`` with kind ``1`` / ``2`` (paired) or ``U`` (single).
-    ENA lists ``X_1.fastq.gz;X_2.fastq.gz`` for paired runs (sometimes also an unpaired ``X.fastq.gz``, ignored) and ``X.fastq.gz`` for single."""
+    ENA lists ``ftp.sra.ebi.ac.uk/...`` paths (fetched over https); it lists ``X_1.fastq.gz;X_2.fastq.gz`` for paired runs (sometimes also an unpaired ``X.fastq.gz``, ignored) and ``X.fastq.gz`` for single."""
     urls = [u for u in row["fastq_urls"].split(";") if u]
     md5s = (row.get("fastq_md5") or "").split(";")
     md5s += [""] * (len(urls) - len(md5s))
     named = {}
     for url, md5 in zip(urls, md5s):
-        full = url if "://" in url else f"ftp://{url}"
+        full = url if "://" in url else f"https://{url}"
         for suffix, kind in (("_1.fastq.gz", "1"), ("_2.fastq.gz", "2")):
             if url.endswith(suffix):
                 named[kind] = (kind, full, md5)
@@ -438,23 +438,23 @@ def genome_wide_junction_metrics(models, index, prefix="gw"):
     return out
 
 
-def truth_report(train_rows, judge_rows, truth_rows, reference_models=None, min_reads=3):
-    """Quality of one genome's RNA-seq truth: size, depth, splice motifs, reproducibility between the train and judge runs, and agreement with the published annotation.
+def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, min_reads=3):
+    """Quality of one genome's RNA-seq truth: size, depth, splice motifs, reproducibility between the evidence and judge runs, and agreement with the published annotation.
 
-    * ``reproducibility``: the junctions of the train runs (>= ``min_reads`` reads) against the judge runs: ``train_confirmed`` = share of train junctions that are
-      also in the judge set, ``judge_found`` = share of judge junctions that are in the train set, and the same restricted to deeply supported judge junctions
+    * ``reproducibility``: the junctions of the evidence runs (>= ``min_reads`` reads) against the judge runs: ``evidence_confirmed`` = share of evidence junctions that are
+      also in the judge set, ``judge_found`` = share of judge junctions that are in the evidence set, and the same restricted to deeply supported judge junctions
       (``judge_found_10plus``). Two independent sets of runs should find the same well-expressed junctions; the numbers are a ceiling for what any tool can agree on.
     * with the published models: ``published_introns_supported`` = share of the published introns that the judge truth confirms, and ``truth_in_published`` =
       share of the truth junctions inside a published gene that are published introns (low = the annotation misses real introns).
     """
     keyset = lambda rows, k=min_reads: {(r["contig"], int(r["start"]), int(r["end"])) for r in rows if int(float(r["reads"])) >= k}
-    train, judge = keyset(train_rows), keyset(judge_rows)
+    evidence, judge = keyset(evidence_rows), keyset(judge_rows)
     judge_reads = {(r["contig"], int(r["start"]), int(r["end"])): int(float(r["reads"])) for r in judge_rows}
     share = lambda a, b: round(a / b, 4) if b else None
     deep = {k for k in judge if judge_reads[k] >= 10}
-    out = {"train_junctions": len(train), "judge_junctions": len(judge), "truth_junctions": len(truth_rows),
-           "train_confirmed": share(len(train & judge), len(train)), "judge_found": share(len(train & judge), len(judge)),
-           "judge_found_10plus": share(len(train & deep), len(deep)), "jaccard": share(len(train & judge), len(train | judge))}
+    out = {"evidence_junctions": len(evidence), "judge_junctions": len(judge), "truth_junctions": len(truth_rows),
+           "evidence_confirmed": share(len(evidence & judge), len(evidence)), "judge_found": share(len(evidence & judge), len(judge)),
+           "judge_found_10plus": share(len(evidence & deep), len(deep)), "jaccard": share(len(evidence & judge), len(evidence | judge))}
     canonical = [r for r in truth_rows if r.get("canonical")]
     out["canonical_share"] = share(sum(r["canonical"] == "yes" for r in canonical), len(canonical))
     reads = sorted(int(float(r["reads"])) for r in truth_rows)
@@ -500,7 +500,7 @@ def main(argv=None):
     m = sub.add_parser("merge")
     m.add_argument("tables", nargs="+"); m.add_argument("--out", required=True)
     rp = sub.add_parser("report")
-    rp.add_argument("--train", required=True); rp.add_argument("--judge", required=True); rp.add_argument("--truth", required=True)
+    rp.add_argument("--evidence", required=True); rp.add_argument("--judge", required=True); rp.add_argument("--truth", required=True)
     rp.add_argument("--reference", default=None); rp.add_argument("--min-reads", type=int, default=3); rp.add_argument("--out", required=True)
     rp.add_argument("--genome", default="")
     t = sub.add_parser("truth")
@@ -516,7 +516,7 @@ def main(argv=None):
         write_tsv(rows, args.out, RUN_COLUMNS)
         n = lambda name: sum(r["set"] == name for r in rows)
         gb = lambda name: sum(r["gbp"] for r in rows if r["set"] == name)
-        print(f"{len(raw)} runs listed, {len(rows)} usable; train {n('train')} runs / {gb('train'):.1f} Gbp, judge {n('judge')} runs / {gb('judge'):.1f} Gbp, "
+        print(f"{len(raw)} runs listed, {len(rows)} usable; evidence {n('evidence')} runs / {gb('evidence'):.1f} Gbp, judge {n('judge')} runs / {gb('judge'):.1f} Gbp, "
               f"separated by {rows[0]['unit'] if rows else '-'}")
     elif args.command == "sam":
         with open_text(args.sam) as handle:
@@ -539,10 +539,10 @@ def main(argv=None):
         if args.reference:
             from gff_models import read_models
             reference = read_models(args.reference)
-        row = truth_report(read_tsv(args.train), read_tsv(args.judge), read_tsv(args.truth), reference, args.min_reads)
+        row = truth_report(read_tsv(args.evidence), read_tsv(args.judge), read_tsv(args.truth), reference, args.min_reads)
         row = {"genome_acc": args.genome, **row}
         write_tsv([row], args.out, list(row))
-        print(f"truth {row['truth_junctions']} junctions; train confirmed {row['train_confirmed']}, judge found {row['judge_found']} (>=10 reads: {row['judge_found_10plus']})"
+        print(f"truth {row['truth_junctions']} junctions; evidence confirmed {row['evidence_confirmed']}, judge found {row['judge_found']} (>=10 reads: {row['judge_found_10plus']})"
               + (f"; published introns supported {row['published_introns_supported']}, truth in published {row['truth_in_published']}" if reference is not None else ""))
     elif args.command == "merge":
         rows = merge_junctions([read_tsv(t) for t in args.tables])

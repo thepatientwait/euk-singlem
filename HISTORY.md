@@ -322,3 +322,10 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 - `compare_models.py --junctions` now adds `gw_*` for the tool and `ref_gw_*` for the published annotation next to the marker-locus `rna_*` columns.
 - Rules: truth for the benchmark genomes (`rnaseq_truth.genomes`), `rt_report`, `rt_report_all` (`truth_reports.tsv`); `bm_compare` takes the judge truth when `benchmark_rnaseq_truth` is on. Notebook section 2c + finding. 46 new tests; the DAG for the 9 test-subset benchmark genomes dry-runs (55 jobs up to the alignments). Not run on real data (no hisat2 here).
 
+## 24. FastTree sizing, genome numbers, condense fix, BUSCO predictor (Nov 9)
+- `tree_workflow`: `build_tree` memory now follows the alignment size (`tree.fasttree_mem_per_aln_mb: 250`, measured ~0.2 GB per MB from the Oct 30 family5 jobs: 936 tips 5.0 GB, 2,259 tips 9.0 GB) and runtime starts at 48 h (queue cap; `fasttree_max_hours`). ~30k tips is ~160 GB, ~39k ~210 GB; time extrapolated 25-40 h. Dry run on the family5 subset checked (12 GB, 48 h for the 2.3k-tip tree).
+- Genome numbers: 37,031 complete-taxonomy genomes, 27,300 species, 2,020 species with >= 2 genomes; species-level derep floor ~30k tips. The novelty estimation needs every species, so no cap; planned: a within-species guard in `dereplicate_genomes.py` (not written).
+- `condense_run`: a run with no hits at all failed the post-condense check (90 such results); now writes an empty `proteins.faa.gz`. Test added.
+- User decision: replace BUSCO's default predictor (miniprot) with the benchmark winner (TODO P1-P3); compleasm looked up (miniprot based, speed not sensitivity).
+- Nov 9 (later): the RNA-seq run sets are now called `evidence` / `judge` (was train / judge: nothing is trained; `evidence` is what a tool may use: training genes, hints). ENA FASTQ over https, `ena_conn` resource for the downloads, `test_max_gbp_set` 6 / `test_max_runs_set` 2 for the test subset; stale plan files removed.
+

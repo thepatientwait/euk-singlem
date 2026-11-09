@@ -103,21 +103,21 @@ class TestPlan(unittest.TestCase):
             side.setdefault(r["study"], set()).add(r["set"].replace("unused", "x"))
         studies_in_both = [s for s, v in {k: {x for x in v if x != "x"} for k, v in side.items()}.items() if len(v) > 1]
         self.assertEqual(studies_in_both, [])
-        self.assertTrue({"train", "judge"} <= {r["set"] for r in rows})
+        self.assertTrue({"evidence", "judge"} <= {r["set"] for r in rows})
 
     def test_both_sets_get_depth(self):
         rows = self.plan()
         gb = Counter()
         for r in rows:
             gb[r["set"]] += r["gbp"]
-        self.assertGreater(min(gb["train"], gb["judge"]), 0.4 * max(gb["train"], gb["judge"]))
+        self.assertGreater(min(gb["evidence"], gb["judge"]), 0.4 * max(gb["evidence"], gb["judge"]))
 
     def test_caps(self):
         rows = self.plan(max_runs_set=2, max_gbp_set=100)
-        self.assertLessEqual(Counter(r["set"] for r in rows)["train"], 2)
+        self.assertLessEqual(Counter(r["set"] for r in rows)["evidence"], 2)
         self.assertLessEqual(Counter(r["set"] for r in rows)["judge"], 2)
         rows = self.plan(max_runs_set=10, max_gbp_set=4.0)
-        for name in ("train", "judge"):
+        for name in ("evidence", "judge"):
             self.assertLessEqual(sum(r["gbp"] for r in rows if r["set"] == name), 4.0 + 1e-9)
 
     def test_one_run_per_sample_before_a_second_one(self):
@@ -136,7 +136,7 @@ class TestPlan(unittest.TestCase):
         runs = [ena(f"R{i}", "S1", f"M{i}", 1.0) for i in range(4)]
         rows = rt.split_runs(rt.usable_runs(runs))
         self.assertEqual({r["unit"] for r in rows}, {"sample"})
-        self.assertEqual(Counter(r["set"] for r in rows), {"train": 2, "judge": 2})
+        self.assertEqual(Counter(r["set"] for r in rows), {"evidence": 2, "judge": 2})
 
     def test_runs_when_there_is_one_study_and_sample(self):
         runs = [ena(f"R{i}", "S1", "M1", 1.0) for i in range(3)]
@@ -170,17 +170,17 @@ class TestPlan(unittest.TestCase):
 class TestFastqFiles(unittest.TestCase):
     def test_paired(self):
         row = {"fastq_urls": "ftp.sra.ebi.ac.uk/v/R1/R1_1.fastq.gz;ftp.sra.ebi.ac.uk/v/R1/R1_2.fastq.gz", "fastq_md5": "aa;bb"}
-        self.assertEqual(rt.fastq_files(row), [("1", "ftp://ftp.sra.ebi.ac.uk/v/R1/R1_1.fastq.gz", "aa"), ("2", "ftp://ftp.sra.ebi.ac.uk/v/R1/R1_2.fastq.gz", "bb")])
+        self.assertEqual(rt.fastq_files(row), [("1", "https://ftp.sra.ebi.ac.uk/v/R1/R1_1.fastq.gz", "aa"), ("2", "https://ftp.sra.ebi.ac.uk/v/R1/R1_2.fastq.gz", "bb")])
 
     def test_paired_with_an_orphan_file_ignores_it(self):
         row = {"fastq_urls": "h/R1.fastq.gz;h/R1_1.fastq.gz;h/R1_2.fastq.gz", "fastq_md5": "x;aa;bb"}
         self.assertEqual([k for k, _, _ in rt.fastq_files(row)], ["1", "2"])
 
     def test_single(self):
-        self.assertEqual(rt.fastq_files({"fastq_urls": "h/D1.fastq.gz", "fastq_md5": "cc"}), [("U", "ftp://h/D1.fastq.gz", "cc")])
+        self.assertEqual(rt.fastq_files({"fastq_urls": "h/D1.fastq.gz", "fastq_md5": "cc"}), [("U", "https://h/D1.fastq.gz", "cc")])
 
     def test_a_lone_mate_is_used_as_single(self):
-        self.assertEqual(rt.fastq_files({"fastq_urls": "h/R_1.fastq.gz", "fastq_md5": ""}), [("U", "ftp://h/R_1.fastq.gz", "")])
+        self.assertEqual(rt.fastq_files({"fastq_urls": "h/R_1.fastq.gz", "fastq_md5": ""}), [("U", "https://h/R_1.fastq.gz", "")])
 
     def test_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -191,7 +191,7 @@ class TestFastqFiles(unittest.TestCase):
             out = io.StringIO()
             with redirect_stdout(out):
                 rt.main(["urls", str(path), "R1"])
-            self.assertEqual(out.getvalue().splitlines(), ["1\tftp://h/R1_1.fastq.gz\ta", "2\tftp://h/R1_2.fastq.gz\tb"])
+            self.assertEqual(out.getvalue().splitlines(), ["1\thttps://h/R1_1.fastq.gz\ta", "2\thttps://h/R1_2.fastq.gz\tb"])
 
 
 class TestTruth(unittest.TestCase):
@@ -314,14 +314,14 @@ class TestGenomeWide(unittest.TestCase):
 
 class TestTruthReport(unittest.TestCase):
     def test_reproducibility_and_published_agreement(self):
-        train = jrows(("c1", 201, 299, "+", 30), ("c1", 401, 599, "+", 5), ("c1", 900, 950, "+", 8), ("c1", 1000, 1100, "+", 1))
+        evidence = jrows(("c1", 201, 299, "+", 30), ("c1", 401, 599, "+", 5), ("c1", 900, 950, "+", 8), ("c1", 1000, 1100, "+", 1))
         judge = jrows(("c1", 201, 299, "+", 40), ("c1", 401, 599, "+", 3), ("c1", 2201, 2299, "-", 20), ("c1", 5000, 5100, "+", 60))
         truth = [{**r, "canonical": "yes"} for r in judge[:3]] + [{**judge[3], "canonical": "no"}]
-        rep = rt.truth_report(train, judge, truth, load_models(MODELS))
-        self.assertEqual((rep["train_junctions"], rep["judge_junctions"]), (3, 4))                     # the 1-read train junction is below min_reads
-        self.assertEqual(rep["train_confirmed"], round(2 / 3, 4))                                       # 201-299 and 401-599 are in both
+        rep = rt.truth_report(evidence, judge, truth, load_models(MODELS))
+        self.assertEqual((rep["evidence_junctions"], rep["judge_junctions"]), (3, 4))                     # the 1-read evidence junction is below min_reads
+        self.assertEqual(rep["evidence_confirmed"], round(2 / 3, 4))                                       # 201-299 and 401-599 are in both
         self.assertEqual(rep["judge_found"], 0.5)
-        self.assertEqual(rep["judge_found_10plus"], round(1 / 3, 4))                                    # judge junctions with >= 10 reads: 201-299, 2201-2299, 5000-5100; only the first is in train
+        self.assertEqual(rep["judge_found_10plus"], round(1 / 3, 4))                                    # judge junctions with >= 10 reads: 201-299, 2201-2299, 5000-5100; only the first is in evidence
         self.assertEqual(rep["canonical_share"], 0.75)
         self.assertEqual((rep["truth_3_9"], rep["truth_10_99"], rep["truth_100plus"]), (1, 3, 0))
         self.assertEqual(rep["published_introns"], 4)
@@ -333,11 +333,11 @@ class TestTruthReport(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             cols = rt.JUNCTION_COLUMNS
-            rt.write_tsv(jrows(("c1", 201, 299, "+", 30)), tmp / "train.tsv", cols)
+            rt.write_tsv(jrows(("c1", 201, 299, "+", 30)), tmp / "evidence.tsv", cols)
             rt.write_tsv(jrows(("c1", 201, 299, "+", 40)), tmp / "judge.tsv", cols)
             rt.write_tsv(jrows(("c1", 201, 299, "+", 40)), tmp / "truth.tsv", cols)
             (tmp / "ref.gff").write_text(MODELS)
-            rt.main(["report", "--train", str(tmp / "train.tsv"), "--judge", str(tmp / "judge.tsv"), "--truth", str(tmp / "truth.tsv"),
+            rt.main(["report", "--evidence", str(tmp / "evidence.tsv"), "--judge", str(tmp / "judge.tsv"), "--truth", str(tmp / "truth.tsv"),
                      "--reference", str(tmp / "ref.gff"), "--out", str(tmp / "r.tsv"), "--genome", "G1"])
             row = rt.read_tsv(tmp / "r.tsv")[0]
             self.assertEqual((row["genome_acc"], row["jaccard"], row["published_introns"]), ("G1", "1.0", "4"))

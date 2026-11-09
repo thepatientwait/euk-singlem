@@ -175,13 +175,15 @@ discovery:
   min_conservation_families: 8 # ... and is measured only when this many families with >= 2 sampled genera carry the OG
 
 # --- RNA-seq intron truth of the benchmark genomes (rules in rules/rnaseq_truth.smk; TODO V3, B4) ----------------------------------------
-# Public RNA-seq of the genome's species is split into a train set (what tools may use as evidence) and a judge set (what the truth is made
+# Public RNA-seq of the genome's species is split into an evidence set (what a tool may use: training genes, hints) and a judge set (what the truth is made
 # of; no tool sees it), aligned with HISAT2 and reduced to splice junctions. Needs the pixi env `rnaseq` (pixi install --all) and network access.
 rnaseq_truth:
   genomes: benchmark           # whose RNA-seq truth the rules build: the annotator benchmark's genomes (benchmark) or panels A and B (panel)
   min_gbp: 0.5                 # runs smaller than this are not used
-  max_gbp_set: 20              # budget per set (train / judge)
+  max_gbp_set: 20              # budget per set (evidence / judge)
   max_runs_set: 6
+  test_max_gbp_set: 6          # --config test_subset=true: a small budget for a first run (<= 6 Gbp and 2 runs per set)
+  test_max_runs_set: 2
   seed: 1
   threads: 8
   hisat2_args: "--dta --no-unal --max-intronlen 500000"

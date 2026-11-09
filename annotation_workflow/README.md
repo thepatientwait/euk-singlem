@@ -97,11 +97,11 @@ misses many markers and that recall alone hides structure quality.
 
 ### RNA-seq intron truth (`rules/rnaseq_truth.smk`, `scripts/rnaseq_truth.py`)
 
-For each benchmark genome, public RNA-seq of its species is split by study (else sample, else run) into a *train* set (what a tool may use as evidence) and a *judge* set; the
+For each benchmark genome, public RNA-seq of its species is split by study (else sample, else run) into an *evidence* set (what a tool may use as evidence) and a *judge* set; the
 judge reads are aligned (HISAT2), reduced to splice junctions, and the junctions with enough uniquely mapped reads are the truth. Scoring (`compare_models.py --junctions`,
 switch `benchmark.rnaseq_truth` / `--config benchmark_rnaseq_truth=true`): **marker loci** (`rna_*`: introns of the found loci) and **genome-wide** (`gw_*`, and `ref_gw_*` for the published
 annotation): intron precision over all predicted introns, junction recall over all truth junctions, recall inside predicted genes (the fair sensitivity), and that recall by junction
-depth. `rt_report` rates the truth itself: size, depth, splice motifs, **reproducibility** (train junctions confirmed by the judge runs) and agreement with the published annotation.
+depth. `rt_report` rates the truth itself: size, depth, splice motifs, **reproducibility** (evidence junctions confirmed by the judge runs) and agreement with the published annotation.
 
 ## Test subset
 

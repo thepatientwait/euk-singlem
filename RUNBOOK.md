@@ -78,11 +78,11 @@ Uses the truth-source scan in `outputs/benchmark_panel/scan/` (rerun `scripts/sc
 cd annotation_workflow
 pixi install --all
 serpent outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv      # Cryptococcus depauperatus, 16 Mb: plan, HISAT2 index, align the judge runs, truth
-cut -f1-3 outputs/benchmark_panel/truth/GCF_001720195.1/runs.tsv | head     # which runs went to train / judge (never the same study or sample)
+cut -f1-3 outputs/benchmark_panel/truth/GCF_001720195.1/runs.tsv | head     # which runs went to evidence / judge (never the same study or sample)
 awk -F'\t' 'NR>1{n++; c+=($NF=="yes")} END{print n, "junctions,", c/n, "canonical"}' outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv
 ```
 Expect ~10-30k junctions and mostly canonical (GT-AG) motifs for a fungus. Each run is 5-15 Gbp of FASTQ (downloaded to a temporary folder and deleted after alignment).
-`train_truth.tsv` (the other set) is what tools with RNA-seq evidence (arm E2) may use. Settings: `rnaseq_truth:` in the config.
+`evidence_truth.tsv` (the other set) is what tools with RNA-seq evidence (arm E2) may use. Settings: `rnaseq_truth:` in the config.
 
 ## 3e. Marker discovery from predicted genes (data-driven candidate OGs)
 
@@ -121,11 +121,11 @@ Paste the summary back: the DIAMOND memory / time against the full database are 
 ```bash
 cd annotation_workflow
 pixi install --all                                                      # once: env `rnaseq` (hisat2)
-serpent outputs/benchmark_panel/truth/truth_reports.tsv --config test_subset=true     # the 9 test-subset benchmark genomes: plan the runs, align the TRAIN and JUDGE sets, truth, quality report
-column -t outputs/benchmark_panel/truth/truth_reports.tsv | cut -c1-200                # junctions, canonical share, train/judge reproducibility, agreement with the published annotation
+serpent outputs/benchmark_panel/truth/truth_reports.tsv --config test_subset=true --resources ena_conn=8    # the 9 test-subset benchmark genomes: plan the runs, align the EVIDENCE and JUDGE sets, truth, quality report
+column -t outputs/benchmark_panel/truth/truth_reports.tsv | cut -c1-200                # junctions, canonical share, evidence/judge reproducibility, agreement with the published annotation
 serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true        # every tool scored against the RNA-seq junctions (gw_* columns, notebook section 2c)
 ```
-Per genome the alignment budget is `rnaseq_truth.max_gbp_set` Gbp for each of the train and judge sets (20 + 20 Gbp by default; lower it for a quick test). Look first at `truth_reports.tsv`: `train_confirmed` / `judge_found_10plus`
+Per genome the alignment budget is `rnaseq_truth.max_gbp_set` Gbp for each of the evidence and judge sets (20 + 20 Gbp in a full run; the test subset uses `test_max_gbp_set` = 6 Gbp and 2 runs per set). `ena_conn` limits simultaneous ENA downloads. Look first at `truth_reports.tsv`: `evidence_confirmed` / `judge_found_10plus`
 tell how reproducible the truth is (they cap what any tool can agree on), `canonical_share` should be > 0.9 for most genomes, and `published_introns_supported` shows how well the published annotation agrees with the RNA-seq.
 
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)

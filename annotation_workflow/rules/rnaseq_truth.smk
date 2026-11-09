@@ -1,6 +1,6 @@
 # RNA-seq splice-junction truth for the benchmark panel genomes (TODO V3, B4). Included by ../snakefile; run by name, e.g.
 #   serpent outputs/benchmark_panel/truth/<genome_acc>/judge_truth.tsv
-# Per genome (a row of outputs/benchmark_panel/panel.tsv): plan the runs (rnaseq_truth.py plan), build a HISAT2 index, align every run of the train and
+# Per genome (a row of outputs/benchmark_panel/panel.tsv): plan the runs (rnaseq_truth.py plan), build a HISAT2 index, align every run of the evidence and
 # judge sets (the FASTQ files are downloaded to a temporary folder, reduced to a junction table and deleted), merge per set, and make the truth.
 # Needs the pixi env `rnaseq` (hisat2) and network access to ENA.
 
@@ -40,19 +40,19 @@ def rt_species_taxid(acc):
 
 
 def rt_runs(acc, chosen_set):
-    """Runs of a set (train / judge) of a genome; waits for the plan."""
+    """Runs of a set (evidence / judge) of a genome; waits for the plan."""
     path = checkpoints.rt_plan.get(acc=acc).output.runs
     with open(path, newline="", encoding="utf-8") as handle:
         return [r["run"] for r in csv.DictReader(handle, delimiter="\t") if r["set"] == chosen_set]
 
 
 def rt_has_truth(acc):
-    """Does the plan of this genome have both a train and a judge set? A species with no (or only one) usable run cannot get an independent truth."""
-    return bool(rt_runs(acc, "train")) and bool(rt_runs(acc, "judge"))
+    """Does the plan of this genome have both an evidence and a judge set? A species with no (or only one) usable run cannot get an independent truth."""
+    return bool(rt_runs(acc, "evidence")) and bool(rt_runs(acc, "judge"))
 
 
 checkpoint rt_plan:
-    """Which public RNA-seq runs of the species go to the train set and which to the judge set (never the same study / sample)."""
+    """Which public RNA-seq runs of the species go to the evidence set and which to the judge set (never the same study / sample)."""
     input:
         panel = lambda w: rt_table()
     output:
@@ -61,7 +61,8 @@ checkpoint rt_plan:
         acc = "[^/]+"
     params:
         taxid = lambda w: rt_species_taxid(w.acc),
-        args = f"--min-gbp {RT['min_gbp']} --max-gbp-set {RT['max_gbp_set']} --max-runs-set {RT['max_runs_set']} --seed {RT['seed']}"
+        args = (f"--min-gbp {RT['min_gbp']} --max-gbp-set {RT['test_max_gbp_set'] if TEST else RT['max_gbp_set']} "
+                f"--max-runs-set {RT['test_max_runs_set'] if TEST else RT['max_runs_set']} --seed {RT['seed']}")
     retries: ATTEMPTS - 1
     resources:
         runtime = "1h"
@@ -111,6 +112,7 @@ rule rt_align:
     threads: int(RT["threads"])
     retries: ATTEMPTS - 1
     resources:
+        ena_conn = 1,                      # downloads from ENA at once: run with `--resources ena_conn=8` (ENA throttles heavy parallel use)
         mem_mb = lambda w, attempt: 12000 * attempt,
         runtime = lambda w, attempt: f"{8 * attempt}h"
     log:
@@ -136,7 +138,7 @@ rule rt_set_junctions:
     output:
         f"{RT_DIR}/{{acc}}/{{set}}_junctions.tsv"
     wildcard_constraints:
-        acc = "[^/]+", set = "train|judge"
+        acc = "[^/]+", set = "evidence|judge"
     localrule: True
     log:
         log_path("rt_set_junctions", "acc", "set")
@@ -152,7 +154,7 @@ rule rt_truth:
     output:
         f"{RT_DIR}/{{acc}}/{{set}}_truth.tsv"
     wildcard_constraints:
-        acc = "[^/]+", set = "train|judge"
+        acc = "[^/]+", set = "evidence|judge"
     params:
         genome = lambda w: rt_panel_row(w.acc)["genome_path"],
         args = f"--min-reads {RT['min_reads']} --min-runs {RT['min_runs']}" + (" --canonical-only" if RT["canonical_only"] else "")
@@ -164,9 +166,9 @@ rule rt_truth:
 
 
 rule rt_report:
-    """How good is the truth of a genome? Size, depth, motifs, reproducibility between the train and judge runs, agreement with the published annotation."""
+    """How good is the truth of a genome? Size, depth, motifs, reproducibility between the evidence and judge runs, agreement with the published annotation."""
     input:
-        train = f"{RT_DIR}/{{acc}}/train_junctions.tsv",
+        evidence = f"{RT_DIR}/{{acc}}/evidence_junctions.tsv",
         judge = f"{RT_DIR}/{{acc}}/judge_junctions.tsv",
         truth = f"{RT_DIR}/{{acc}}/judge_truth.tsv",
         reference = lambda w: [f"{BM_DIR}/reference/{w.acc}.gff.gz"] if RT_GENOMES == "benchmark" else []
@@ -181,12 +183,12 @@ rule rt_report:
     log:
         log_path("rt_report", "acc")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {RT_SCRIPT} report --train {input.train} --judge {input.judge} --truth {input.truth} {params.reference} "
+        "exec > {log} 2>&1; {PYTHON} {RT_SCRIPT} report --evidence {input.evidence} --judge {input.judge} --truth {input.truth} {params.reference} "
         "--min-reads {params.min_reads} --genome {wildcards.acc} --out {output}"
 
 
 def rt_report_targets(wildcards):
-    """Reports of the genomes that have a train and a judge set (the others have no independent RNA-seq truth and are left out)."""
+    """Reports of the genomes that have an evidence and a judge set (the others have no independent RNA-seq truth and are left out)."""
     return [f"{RT_DIR}/{acc}/truth_report.tsv" for acc in sorted(bm_rows() if RT_GENOMES == "benchmark" else {}) if rt_has_truth(acc)]
 
 
