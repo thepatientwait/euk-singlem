@@ -108,7 +108,8 @@ rule disc_diamond:
     """Search the predicted proteins against the OrthoDB eukaryote OG sequences (hits are named `<gene>|<og>`)."""
     input:
         proteins = f"{DISC_DIR}/{{acc}}/proteins.faa.gz",
-        db = f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd"
+        db = f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd",
+        panel = ancient(f"{DISC_DIR}/panel.tsv")          # the run time reads the genome size from it
     output:
         f"{DISC_DIR}/{{acc}}/hits.tsv.gz"
     wildcard_constraints:

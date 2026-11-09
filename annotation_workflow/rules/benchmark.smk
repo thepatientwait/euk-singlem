@@ -107,6 +107,8 @@ checkpoint benchmark_panel:
 
 rule bm_reference:
     """The published annotation of a benchmark genome: gene models (GFF) and proteins."""
+    input:
+        table = lambda w: checkpoints.benchmark_genomes.get().output.table          # the params below read it: a cluster job rebuilds only this rule, so it must be an input
     output:
         gff = f"{BM_DIR}/reference/{{acc}}.gff.gz",
         faa = f"{BM_DIR}/reference/{{acc}}.faa.gz"
@@ -132,7 +134,8 @@ rule bm_refs:
     """Reference proteins for the genome's refset, without the genome's own species and genus."""
     input:
         refs = lambda w: f"{ANN}/markers/refsets/{bm_rows()[w.acc]['refset']}.faa",
-        species = f"{RAW}/{FILE_NAME['species']}"
+        species = f"{RAW}/{FILE_NAME['species']}",
+        table = lambda w: checkpoints.benchmark_genomes.get().output.table
     output:
         f"{BM_DIR}/refs/{{acc}}.faa"
     wildcard_constraints:
@@ -235,7 +238,8 @@ rule bm_metaeuk:
 rule bm_augustus:
     """Augustus ab initio (no protein evidence) with the closest available species model."""
     input:
-        genome = lambda w: bm_rows()[w.acc]["genome_path"]
+        genome = lambda w: bm_rows()[w.acc]["genome_path"],
+        table = lambda w: checkpoints.benchmark_genomes.get().output.table
     output:
         f"{BM_DIR}/results/{{acc}}/augustus.gff.gz"
     wildcard_constraints:
