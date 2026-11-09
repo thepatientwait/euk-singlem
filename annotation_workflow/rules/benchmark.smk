@@ -263,7 +263,7 @@ rule bm_compare:
         gff = f"{BM_DIR}/reference/{{acc}}.gff.gz",
         truth = f"{BM_DIR}/results/{{acc}}/truth.tsv",
         pred = f"{BM_DIR}/results/{{acc}}/{{tool}}.gff.gz",
-        junctions = lambda w: [f"{BP['out_dir']}/truth/{w.acc}/judge_truth.tsv"] if _flag_bm("rnaseq_truth") else []
+        junctions = lambda w: [f"{BP['out_dir']}/truth/{w.acc}/judge_truth.tsv"] if _flag_bm("rnaseq_truth") and rt_has_truth(w.acc) else []
     output:
         per_og = f"{BM_DIR}/results/{{acc}}/{{tool}}.per_og.tsv",
         summary = f"{BM_DIR}/results/{{acc}}/{{tool}}.summary.tsv",

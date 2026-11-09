@@ -88,6 +88,7 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
 - [x] V3b. RNA-seq assessment expanded (Nov 9; code + tests, NOT run on real data): the rt_* rules now build the truth for the annotator benchmark genomes (`rnaseq_truth.genomes: benchmark`, or `panel`); genome-wide
   metrics for every tool and for the published annotation (`gw_*`, `ref_gw_*`: intron precision, junction recall, recall inside predicted genes, by junction depth); truth quality report (`rt_report`, `truth_reports.tsv`:
   reproducibility of train vs judge runs, canonical share, agreement with the published annotation); notebook section 2c with a finding; switch `--config benchmark_rnaseq_truth=true`. Commands: RUNBOOK 3g.
+  Genomes with no train or no judge set (live ENA plan of the 9 test genomes: Heterostelium album, Synchytrium microbalum) are skipped by `rt_report_all` and `bm_compare` (`rt_has_truth`).
   NEXT (USER): run RUNBOOK 3g on the 9 test genomes and look at `truth_reports.tsv` first.
 - [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
   bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.

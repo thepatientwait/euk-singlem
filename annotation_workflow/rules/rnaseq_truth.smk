@@ -46,6 +46,11 @@ def rt_runs(acc, chosen_set):
         return [r["run"] for r in csv.DictReader(handle, delimiter="\t") if r["set"] == chosen_set]
 
 
+def rt_has_truth(acc):
+    """Does the plan of this genome have both a train and a judge set? A species with no (or only one) usable run cannot get an independent truth."""
+    return bool(rt_runs(acc, "train")) and bool(rt_runs(acc, "judge"))
+
+
 checkpoint rt_plan:
     """Which public RNA-seq runs of the species go to the train set and which to the judge set (never the same study / sample)."""
     input:
@@ -181,7 +186,8 @@ rule rt_report:
 
 
 def rt_report_targets(wildcards):
-    return [f"{RT_DIR}/{acc}/truth_report.tsv" for acc in sorted(bm_rows() if RT_GENOMES == "benchmark" else {})]
+    """Reports of the genomes that have a train and a judge set (the others have no independent RNA-seq truth and are left out)."""
+    return [f"{RT_DIR}/{acc}/truth_report.tsv" for acc in sorted(bm_rows() if RT_GENOMES == "benchmark" else {}) if rt_has_truth(acc)]
 
 
 rule rt_report_all:
