@@ -329,6 +329,27 @@ class TestTruthReport(unittest.TestCase):
         self.assertEqual(rep["truth_in_published_genes"], 3)
         self.assertEqual(rep["truth_in_published"], round(2 / 3, 4))                                    # 2201-2299 is inside p2 but not one of its introns
 
+    def test_truth_ok_and_the_reasons_it_is_not(self):
+        judge = jrows(("c1", 201, 299, "+", 40), ("c1", 401, 599, "+", 30), ("c1", 2201, 2299, "-", 20))
+        ev = jrows(("c1", 201, 299, "+", 30))
+        ref = load_models(MODELS)                                                  # 4 published introns, 2 of them in the truth, median length ~ 85 bp
+        ok = rt.truth_report(ev, judge, judge, ref, min_published_introns=2)
+        self.assertEqual((ok["truth_ok"], ok["truth_issue"], ok["contig_overlap"]), ("yes", "", 1.0))
+        few = rt.truth_report(ev, judge, judge, ref)                                 # default: needs 500 published introns (trans-splicing or an intron-poor genome)
+        self.assertEqual(few["truth_ok"], "no")
+        self.assertIn("only 4 introns", few["truth_issue"])
+        renamed = jrows(("GG1", 201, 299, "+", 40), ("GG1", 401, 599, "+", 30))
+        names = rt.truth_report(ev, renamed, renamed, ref, min_published_introns=2)
+        self.assertEqual((names["truth_ok"], names["contig_overlap"]), ("no", 0.0))
+        self.assertIn("contig names", names["truth_issue"])
+        gene_a = "".join(MODELS.splitlines(keepends=True)[:4])                                                                 # only the first gene
+        tiny = load_models(gene_a.replace("CDS\t300\t400", "CDS\t216\t400").replace("CDS\t600\t700", "CDS\t415\t700"))     # its two introns are 15 and 14 bp
+        short = rt.truth_report(ev, judge, judge, tiny, min_published_introns=2)
+        self.assertIn("shorter than the aligner", short["truth_issue"])
+        unsupported = rt.truth_report(ev, jrows(("c1", 9000, 9100, "+", 40)), jrows(("c1", 9000, 9100, "+", 40)), ref, min_published_introns=2)
+        self.assertIn("confirms only 0 %", unsupported["truth_issue"])
+        self.assertNotIn("truth_ok", rt.truth_report(ev, judge, judge))             # no published models: no verdict
+
     def test_without_reference_and_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

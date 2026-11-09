@@ -104,6 +104,11 @@ Genomes with fewer than `MIN_REFERENCE` reference markers are listed but not use
 """)
 code("""
 usable = summary.filter(pl.col("reference_markers") >= MIN_REFERENCE)
+if "reference_contig_share" in usable.columns:       # the published GFF names its sequences differently from the genome file (RefSeq vs GenBank): every number against it is meaningless
+    mismatch = usable.filter(pl.col("reference_contig_share") < 0.5)
+    if mismatch.height:
+        print("excluded, contig names of the published annotation do not match the genome:", sorted(mismatch["name"].unique().to_list()))
+    usable = usable.filter(pl.col("reference_contig_share").fill_null(1.0) >= 0.5)
 by_tool = usable.group_by("tool").agg(
     pl.len().alias("genomes"), pl.col("reference_markers").sum().alias("reference_markers"), pl.col("found").sum().alias("found"),
     pl.col("recall").mean().alias("mean_recall"), pl.col("mean_cds_overlap").mean().alias("mean_cds_overlap")).sort("mean_recall", descending=True)
@@ -156,12 +161,21 @@ the same way: if it scores like the tools, the disagreement with the published m
 """)
 code("""
 RNA_COLUMNS = ["gw_intron_precision", "gw_junction_recall_in_loci", "gw_junction_recall_in_loci_3_9", "gw_junction_recall_in_loci_10_99", "gw_junction_recall_in_loci_100plus"]
-have_rna = all(c in usable.columns for c in RNA_COLUMNS) and usable["gw_intron_precision"].drop_nulls().len() > 0
+TRUTH_REPORTS = BM / "truth_reports.tsv"
+rna_rows = usable
+if TRUTH_REPORTS.is_file():                           # only genomes whose RNA-seq truth passed the checks of rt_report (truth_ok)
+    quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0)
+    if "truth_ok" in quality.columns:
+        bad = quality.filter(pl.col("truth_ok") == "no")
+        for row in bad.iter_rows(named=True):
+            print("excluded from the RNA-seq comparison:", row["genome_acc"], "-", row["truth_issue"])
+        rna_rows = usable.filter(pl.col("genome_acc").is_in(quality.filter(pl.col("truth_ok") != "no")["genome_acc"].to_list()))
+have_rna = all(c in rna_rows.columns for c in RNA_COLUMNS) and rna_rows.height > 0 and rna_rows["gw_intron_precision"].drop_nulls().len() > 0
 if have_rna:
-    rna = usable.group_by("tool").agg([pl.col(c).mean() for c in RNA_COLUMNS] + [pl.col("gw_pred_introns").sum().alias("predicted_introns"),
+    rna = rna_rows.group_by("tool").agg([pl.col(c).mean() for c in RNA_COLUMNS] + [pl.col("gw_pred_introns").sum().alias("predicted_introns"),
                                                                                pl.col("rna_intron_precision").mean().alias("marker_intron_precision"),
                                                                                pl.col("rna_junction_sensitivity").mean().alias("marker_junction_sensitivity")]).sort("tool")
-    one = usable.filter(pl.col("tool") == usable["tool"][0])
+    one = rna_rows.filter(pl.col("tool") == rna_rows["tool"][0])
     published = {c: float(one["ref_" + c].mean() or 0) for c in RNA_COLUMNS}
     show_all(rna)
     print("published annotation:", {k: round(v, 3) for k, v in published.items()})
@@ -178,11 +192,10 @@ else:
     print("this run has no RNA-seq truth (benchmark.rnaseq_truth: false, or the columns are missing): run the rt_* rules and bm_compare with the junction truth")
 """)
 code("""
-TRUTH_REPORTS = BM / "truth_reports.tsv"
 if TRUTH_REPORTS.is_file():
-    quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0).with_columns(pl.exclude("genome_acc").cast(pl.Float64, strict=False))
+    quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0).with_columns(pl.exclude("genome_acc", "truth_ok", "truth_issue").cast(pl.Float64, strict=False))
     show_all(quality.select("genome_acc", "evidence_junctions", "judge_junctions", "truth_junctions", "canonical_share", "evidence_confirmed", "judge_found", "judge_found_10plus",
-                            "published_introns_supported", "truth_in_published"))
+                            "published_introns_supported", "truth_in_published", "truth_ok"))
     print("evidence_confirmed = share of the evidence-run junctions also found by the judge runs; judge_found_10plus = same for well-supported junctions: the ceiling any tool can reach.")
 else:
     print("no truth_reports.tsv next to the benchmark tables: build it with the rule rt_report_all")

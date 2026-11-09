@@ -111,12 +111,15 @@ rule bm_reference:
         table = lambda w: checkpoints.benchmark_genomes.get().output.table          # the params below read it: a cluster job rebuilds only this rule, so it must be an input
     output:
         gff = f"{BM_DIR}/reference/{{acc}}.gff.gz",
-        faa = f"{BM_DIR}/reference/{{acc}}.faa.gz"
+        faa = f"{BM_DIR}/reference/{{acc}}.faa.gz",
+        contigs = f"{BM_DIR}/reference/{{acc}}.contigs.tsv"
     wildcard_constraints:
         acc = "[^/]+"
     params:
         gff = lambda w: bm_rows()[w.acc]["gff_url"],
         faa = lambda w: bm_rows()[w.acc]["protein_url"],
+        genome = lambda w: bm_rows()[w.acc]["genome_path"],
+        check = str(SCRIPTS_DIR / "benchmark_genomes.py"),
         script = str(SCRIPTS_DIR / "fetch_file.py"),
         min_bytes = int(config.get("min_download_bytes", 1))
     retries: ATTEMPTS - 1
@@ -127,7 +130,8 @@ rule bm_reference:
         log_path("bm_reference", "acc")
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} {params.gff} {output.gff} --min-bytes {params.min_bytes} && "
-        "{PYTHON} {params.script} {params.faa} {output.faa} --min-bytes {params.min_bytes}"
+        "{PYTHON} {params.script} {params.faa} {output.faa} --min-bytes {params.min_bytes} && "
+        "{PYTHON} {params.check} contigs {output.gff} {params.genome} {output.contigs}"
 
 
 rule bm_refs:
@@ -267,6 +271,7 @@ rule bm_compare:
         gff = f"{BM_DIR}/reference/{{acc}}.gff.gz",
         truth = f"{BM_DIR}/results/{{acc}}/truth.tsv",
         pred = f"{BM_DIR}/results/{{acc}}/{{tool}}.gff.gz",
+        contigs = f"{BM_DIR}/reference/{{acc}}.contigs.tsv",
         junctions = lambda w: [f"{BP['out_dir']}/truth/{w.acc}/judge_truth.tsv"] if _flag_bm("rnaseq_truth") and rt_has_truth(w.acc) else []
     output:
         per_og = f"{BM_DIR}/results/{{acc}}/{{tool}}.per_og.tsv",
@@ -285,7 +290,7 @@ rule bm_compare:
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} {input.gff} {input.truth} {input.pred} --tool {wildcards.tool} "
         "--min-overlap {params.overlap} --truth-tier {params.tier} --out-per-og {output.per_og} --out-summary {output.summary} "
-        "--out-per-model {output.per_model} {params.junctions}"
+        "--out-per-model {output.per_model} --contig-check {input.contigs} {params.junctions}"
 
 
 rule bm_collect:

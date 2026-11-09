@@ -109,12 +109,12 @@ rule rt_align:
         fetch = str(SCRIPTS_DIR / "fetch_file.py"),
         args = RT["hisat2_args"],
         env = RT_ENV
-    threads: int(RT["threads"])
+    threads: int(RT["align_threads"])
     retries: ATTEMPTS - 1
     resources:
         ena_conn = 1,                      # downloads from ENA at once: run with `--resources ena_conn=8` (ENA throttles heavy parallel use)
-        mem_mb = lambda w, attempt: 12000 * attempt,
-        runtime = lambda w, attempt: f"{8 * attempt}h"
+        mem_mb = lambda w, attempt: int(RT["align_mem_mb"]) * attempt,
+        runtime = lambda w, attempt: rt_align_minutes(w.acc, w.run, attempt)
     log:
         log_path("rt_align", "acc", "run")
     shell:
@@ -125,6 +125,17 @@ rule rt_align:
         "  case $kind in 1) ins=\"$ins -1 $d/1.fastq.gz\";; 2) ins=\"$ins -2 $d/2.fastq.gz\";; U) ins=\"$ins -U $d/U.fastq.gz\";; esac; "
         "done < <({PYTHON} {RT_SCRIPT} urls {input.runs} {wildcards.run}); [ -n \"$ins\" ] || {{ echo 'no FASTQ files for the run'; exit 1; }}; "
         "{params.env}/bin/hisat2 -p {threads} {params.args} -x {RT_DIR}/{wildcards.acc}/index/genome $ins | {PYTHON} {RT_SCRIPT} sam - {output}; rm -rf $d"
+
+
+def rt_run_gbp(acc, run):
+    """Gbp of one run of the plan (the alignment time follows the amount of data)."""
+    with open(checkpoints.rt_plan.get(acc=acc).output.runs, newline="", encoding="utf-8") as handle:
+        return next(float(r["gbp"]) for r in csv.DictReader(handle, delimiter="\t") if r["run"] == run)
+
+
+def rt_align_minutes(acc, run, attempt=1):
+    """Measured on 22 alignments (Nov 2026, 0.7-17.5 Gbp each): 8-34 wall-min per Gbp, mostly the download (CPU time is a third of it), max 200 min for 17.5 Gbp."""
+    return int(min((RT["align_base_minutes"] + RT["align_minutes_per_gbp"] * rt_run_gbp(acc, run)) * 1.0, 2880 / attempt) * attempt)
 
 
 def rt_set_input(chosen_set):

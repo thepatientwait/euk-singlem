@@ -2,6 +2,7 @@
 """Benchmark inputs: choose genomes that have a published annotation, and take the genome's own relatives out of the references.
 
     benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3]
+    benchmark_genomes.py contigs GFF GENOME OUT.tsv
     benchmark_genomes.py filter-refs REFS.faa SPECIES.tab.gz OUT.faa --taxid 5874 --name "Theileria orientalis" [--exclude genus]
 
 ``select``: from the annotation genome list (``genomes.tsv``) keep the genomes that have a published annotation, within the size limits
@@ -128,6 +129,29 @@ def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0, refseq_ro
     return chosen
 
 
+def fasta_names(path):
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        return [line[1:].split()[0] for line in handle if line.startswith(">")]
+
+
+def gff_seqids(path):
+    opener = gzip.open if str(path).endswith(".gz") else open
+    seen = set()
+    with opener(path, "rt", encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith("#"):
+                continue
+            seen.add(line.split("\t", 1)[0])
+    return seen
+
+
+def contig_check(gff_ids, genome_names):
+    """Do the sequence names of a published GFF belong to the genome file? A GenBank genome (``GG738845.1``) with the GFF of its RefSeq twin (``NW_003163326.1``) has none in common."""
+    ids, names = set(gff_ids), set(genome_names)
+    return {"gff_contigs": len(ids), "genome_contigs": len(names), "shared": len(ids & names), "share": round(len(ids & names) / len(ids), 4) if ids else 0.0}
+
+
 def organisms_to_drop(species_rows, taxid, name, exclude="genus"):
     """Organism ids (``<taxid>_<n>``) to leave out: the same tax id, and with ``genus`` also the same genus name.
 
@@ -186,6 +210,8 @@ def main(argv=None):
     a.add_argument("config"); a.add_argument("genomes"); a.add_argument("p10k"); a.add_argument("out")
     a.add_argument("--per-refset", type=int, default=None)
     a.add_argument("--refseq", nargs="*", default=[], help="NCBI RefSeq assembly_summary.txt files (fungi, protozoa, plant)")
+    c = sub.add_parser("contigs")
+    c.add_argument("gff"); c.add_argument("genome"); c.add_argument("out")
     b = sub.add_parser("filter-refs")
     b.add_argument("refs"); b.add_argument("species"); b.add_argument("out")
     b.add_argument("--taxid", required=True); b.add_argument("--name", required=True)
@@ -205,6 +231,13 @@ def main(argv=None):
             w.writeheader(); w.writerows(rows)
         print(f"{len(rows)} benchmark genomes ({sum(r['source'] == 'refseq' for r in rows)} RefSeq, {sum(r['source'] == 'p10k' for r in rows)} P10K): "
               + ", ".join(f"{k}={sum(1 for r in rows if r['refset'] == k)}" for k in sorted({r['refset'] for r in rows})))
+    elif args.command == "contigs":
+        row = contig_check(gff_seqids(args.gff), fasta_names(args.genome))
+        with open(args.out, "w", newline="", encoding="utf-8") as h:
+            w = csv.DictWriter(h, fieldnames=list(row), delimiter="\t")
+            w.writeheader(); w.writerow(row)
+        print(f"contigs: {row['shared']} of the {row['gff_contigs']} sequence names of the GFF are in the genome ({row['genome_contigs']} sequences)"
+              + ("  <-- MISMATCH: published-annotation numbers of this genome are meaningless" if row["share"] < 0.5 else ""))
     else:
         drop = organisms_to_drop(read_species(args.species), args.taxid, args.name, args.exclude)
         kept, dropped = filter_fasta(args.refs, args.out, drop)

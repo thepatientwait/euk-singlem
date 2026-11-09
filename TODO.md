@@ -4,15 +4,21 @@ Last updated: 2026-11-06. Mark items done (move to `HISTORY.md` with a line) rat
 
 ## Runs only the user can start (batch queue)
 
-1. **Metapackage phase 2.** (TSA download finished 2026-10-30, so the 377 transcriptomes are included.) ~29,426 `run_busco` jobs (+ QC), then regenerate `dereplicated_genome_representatives.txt`
+1. **Metapackage phase 2.** (TSA download finished 2026-10-30, so the 377 transcriptomes are included.) ~29,426 `run_busco` jobs (+ QC), then regenerate `dereplicated_genome_representatives.txt` (now with the species guard)
    (August list has 3,089 genomes). Downloads are finished, so this is unblocked.
    `cd metapackage_workflow && pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda -s subworkflows/generate_metapackage.smk`
 2. **Rerun the full intron survey** after step 1 (`--forcerun intron_window`), create a snapshot and `compare` it with `baseline_2026-10-26`.
 3. **Full tree run** after step 1: `cd tree_workflow && pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --keep-going`.
-   Raise `build_tree` memory to ~24 GB first. Decide a cap for NCBI genomes (the `all` tree may exceed 30k tips).
+   `build_tree` memory now scales with the alignment size (`tree.fasttree_mem_per_aln_mb`, Nov 9: ~160 GB for 30k tips, ~210 GB for 39k) and runtime is 48 h (queue cap, FastTree cannot checkpoint); check the real alignment size in the dry run. No cap on NCBI genomes: the novelty estimation needs every known species, so shrink the tree by dereplicating WITHIN species (the galah ANI-97 clustering does not guarantee one representative per species; see MEMORY).
 4. Check the new tree machinery on full data: peer copy selection (switch rate, `copy_selection` notebook), MIXED naming (`mixed_nodes.tsv`), label masking.
 
 The ordered list of commands to run is in `RUNBOOK.md`.
+
+## BUSCO predictor (decided to change, Nov 9)
+
+P1. **Choose the gene predictor BUSCO uses** (the default miniprot is not good enough; see MEMORY). Input: the annotator benchmark (B1-B9, V4-V7). Decide BEFORE phase 2 (item 1 above): everything is rerun with the new predictor, so phase 2 waits for this; the 9,830 existing results are miniprot.
+P2. Implement the choice in `run_busco.py` (BUSCO `--metaeuk` / `--augustus` is a flag change; another annotator needs an adapter to the `run_*/` layout) and check `busco_table.py`, `condense_run`, `extract_marker_cds.py` and `intron_utils` on the new output.
+P3. Rerun BUSCO for all genomes with the chosen predictor (user: everything is rerun), then phase 2 as usual; remove the obsolete miniprot results.
 
 ## Disk space (do before phase 2 finishes)
 
@@ -89,7 +95,8 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
   metrics for every tool and for the published annotation (`gw_*`, `ref_gw_*`: intron precision, junction recall, recall inside predicted genes, by junction depth); truth quality report (`rt_report`, `truth_reports.tsv`:
   reproducibility of train vs judge runs, canonical share, agreement with the published annotation); notebook section 2c with a finding; switch `--config benchmark_rnaseq_truth=true`. Commands: RUNBOOK 3g.
   Genomes with no train or no judge set (live ENA plan of the 9 test genomes: Heterostelium album, Synchytrium microbalum) are skipped by `rt_report_all` and `bm_compare` (`rt_has_truth`).
-  NEXT (USER): run RUNBOOK 3g on the 9 test genomes and look at `truth_reports.tsv` first.
+  RESULT (Nov 9, 7 genomes): see MEMORY. Checks added: `truth_ok` / `truth_issue` in the report (intron-poor or trans-splicing genomes, introns shorter than 20 bp, contig-name mismatch, RNA confirms < 20 % of the published introns); `bm_reference` contig check; the notebook leaves flagged genomes out of the RNA comparison.
+  OPEN: (a) map RefSeq <-> GenBank sequence names for P10K genomes like Naegleria (assembly report), (b) tiny-intron genomes (ciliates) need an aligner setting below 20 bp or are excluded, (c) trans-splicers (Euglenozoa) are excluded from the intron truth, (d) next: run the benchmark itself with the truth (RUNBOOK 3g, last command).
 - [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
   bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.
 - [ ] V5. One rule per annotator (GFF3 out + timing), combiners, extend `compare_models.py` (precision, junction truth, window-level score), notebook.

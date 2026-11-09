@@ -247,6 +247,7 @@ def main(argv=None):
     parser.add_argument("--truth-tier", choices=["strong", "any"], default="strong")
     parser.add_argument("--out-per-og", required=True); parser.add_argument("--out-summary", required=True)
     parser.add_argument("--out-per-model", default=None, help="where every predicted gene sits in the published annotation")
+    parser.add_argument("--contig-check", default=None, help="reference/<acc>.contigs.tsv (benchmark_genomes.py contigs): adds reference_contig_share to the summary")
     parser.add_argument("--junctions", default=None, help="RNA-seq truth junctions (rnaseq_truth.py truth): adds the rna_* columns")
     args = parser.parse_args(argv)
     reference = read_models(args.reference)
@@ -260,6 +261,8 @@ def main(argv=None):
         write_tsv(model_rows, args.out_per_model, PER_MODEL_COLUMNS)
     truth_ogs = {"truth_tier": args.truth_tier, "truth_ogs_single": len(read_truth(args.truth, "any")), "truth_ogs_used": len(truth)}
     summary = summarise(rows, args.tool, predicted, precision, truth_ogs)
+    if args.contig_check:
+        summary["reference_contig_share"] = float(read_junction_table(args.contig_check)[0]["share"])
     if index is not None:
         summary.update(genome_wide_junction_metrics(predicted, index, "gw"))
         summary.update(genome_wide_junction_metrics(reference, index, "ref_gw"))

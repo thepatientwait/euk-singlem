@@ -185,7 +185,11 @@ rnaseq_truth:
   test_max_gbp_set: 6          # --config test_subset=true: a small budget for a first run (<= 6 Gbp and 2 runs per set)
   test_max_runs_set: 2
   seed: 1
-  threads: 8
+  threads: 8                   # HISAT2 index build
+  align_threads: 4             # per run: measured CPU time is a third of the wall time (the download dominates)
+  align_mem_mb: 4000           # measured peak 2.7 GB
+  align_base_minutes: 20       # runtime of an alignment = base + per_gbp x Gbp of the run (measured 8-34 wall-min per Gbp; 130-200 min for 17 Gbp)
+  align_minutes_per_gbp: 14
   hisat2_args: "--dta --no-unal --max-intronlen 500000"
   min_reads: 3                 # a truth junction needs this many uniquely mapped reads ...
   min_runs: 1                  # ... in this many runs

@@ -245,6 +245,17 @@ class TestRnaTruth(unittest.TestCase):
             self.assertEqual((s["ref_gw_pred_introns"], s["ref_gw_intron_precision"], s["ref_gw_junction_recall"]), ("3", "1.0", "1.0"))
             self.assertEqual(s["gw_junction_recall_in_loci_3_9"], "0.6667")                 # all three junctions have 5 reads
 
+    def test_contig_check_goes_into_the_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "ref.gff").write_text(REF); (tmp / "pred.gff").write_text(PRED)
+            (tmp / "truth.tsv").write_text("og\tprotein\tgene\tstatus\tscore\ttier\n" + "".join(f"{o}\t{p}\tg\tsingle\t1\tstrong\n" for o, p in TRUTH))
+            (tmp / "c.tsv").write_text("gff_contigs\tgenome_contigs\tshared\tshare\n10\t10\t2\t0.2\n")
+            cm.main([str(tmp / "ref.gff"), str(tmp / "truth.tsv"), str(tmp / "pred.gff"), "--tool", "toy", "--out-per-og", str(tmp / "o.tsv"),
+                     "--out-summary", str(tmp / "s.tsv"), "--contig-check", str(tmp / "c.tsv")])
+            with open(tmp / "s.tsv") as handle:
+                self.assertEqual(list(csv.DictReader(handle, delimiter="\t"))[0]["reference_contig_share"], "0.2")
+
     def test_without_junctions_there_are_no_rna_columns(self):
         rows = cm.evaluate(TRUTH, models(REF), models(PRED), "toy")
         self.assertNotIn("rna_intron_precision", cm.summarise(rows, "toy", models(PRED)))

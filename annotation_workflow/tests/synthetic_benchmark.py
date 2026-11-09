@@ -51,7 +51,7 @@ def build(root: Path, n_genomes=6, n_markers=40, seed=0):
             q = {"miniprot": 0.8, "miniprot_sensitive": 0.75, "metaeuk": 0.7, "augustus": 0.6}[tool]
             summary.update({"gw_pred_introns": 4000, "gw_intron_precision": q, "gw_junction_recall_in_loci": q - 0.1, "gw_junction_recall_in_loci_3_9": q - 0.3,
                             "gw_junction_recall_in_loci_10_99": q - 0.1, "gw_junction_recall_in_loci_100plus": q, "rna_intron_precision": q, "rna_junction_sensitivity": q - 0.1,
-                            "ref_gw_intron_precision": 0.9, "ref_gw_junction_recall_in_loci": 0.85, "ref_gw_junction_recall_in_loci_3_9": 0.6,
+                            "reference_contig_share": 1.0, "ref_gw_intron_precision": 0.9, "ref_gw_junction_recall_in_loci": 0.85, "ref_gw_junction_recall_in_loci_3_9": 0.6,
                             "ref_gw_junction_recall_in_loci_10_99": 0.85, "ref_gw_junction_recall_in_loci_100plus": 0.97})
             cm.write_tsv([summary], folder / f"{tool}.summary.tsv", list(summary))
             (folder / f"{tool}.time.tsv").write_text("s\th:m:s\tmax_rss\tmax_vms\tmax_uss\tmax_pss\tio_in\tio_out\tmean_load\tcpu_time\n"

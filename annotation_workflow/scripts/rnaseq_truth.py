@@ -438,7 +438,7 @@ def genome_wide_junction_metrics(models, index, prefix="gw"):
     return out
 
 
-def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, min_reads=3):
+def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, min_reads=3, min_published_introns=500, min_supported=0.2, min_intron_length=20):
     """Quality of one genome's RNA-seq truth: size, depth, splice motifs, reproducibility between the evidence and judge runs, and agreement with the published annotation.
 
     * ``reproducibility``: the junctions of the evidence runs (>= ``min_reads`` reads) against the judge runs: ``evidence_confirmed`` = share of evidence junctions that are
@@ -446,6 +446,11 @@ def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, m
       (``judge_found_10plus``). Two independent sets of runs should find the same well-expressed junctions; the numbers are a ceiling for what any tool can agree on.
     * with the published models: ``published_introns_supported`` = share of the published introns that the judge truth confirms, and ``truth_in_published`` =
       share of the truth junctions inside a published gene that are published introns (low = the annotation misses real introns).
+    * ``truth_ok`` / ``truth_issue``: can this truth be used to judge introns? Not when the published annotation has fewer than ``min_published_introns`` introns
+      (an intron-poor genome, or trans-splicing: in trypanosomes the spliced-leader joins read as thousands of long "junctions" that are not introns), when its
+      median intron is shorter than ``min_intron_length`` (the aligner cannot see it: ciliate introns of 15 bp), when the truth junctions are on contigs the annotation
+      does not have (``contig_overlap`` < 0.5: RefSeq and GenBank sequence names differ), or when the RNA-seq confirms fewer than ``min_supported`` of the published
+      introns (wrong species or strain, or a coordinate mismatch). Without published models the flag is empty.
     """
     keyset = lambda rows, k=min_reads: {(r["contig"], int(r["start"]), int(r["end"])) for r in rows if int(float(r["reads"])) >= k}
     evidence, judge = keyset(evidence_rows), keyset(judge_rows)
@@ -468,8 +473,23 @@ def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, m
         spans = SpanIndex(reference_models.values())
         pub_keys = {(c, a, b) for c, a, b, _ in published}
         in_published = [k for k, strands in index.exact.items() if spans.contains(k[0], k[1], k[2], "." if len(strands) != 1 else next(iter(strands)))]
+        lengths = sorted(b - a + 1 for _, a, b, _ in published)
+        ref_contigs = {m.contig for m in reference_models.values()}
+        truth_contigs = {r["contig"] for r in truth_rows}
+        overlap = share(len(truth_contigs & ref_contigs), len(truth_contigs))
         out.update({"published_introns": len(published), "published_introns_supported": share(supported, len(published)),
+                    "published_median_intron": lengths[len(lengths) // 2] if lengths else None, "contig_overlap": overlap,
                     "truth_in_published_genes": len(in_published), "truth_in_published": share(sum(k in pub_keys for k in in_published), len(in_published))})
+        issues = []
+        if overlap is not None and overlap < 0.5:
+            issues.append("the contig names of the annotation and the genome differ")
+        if len(published) < min_published_introns:
+            issues.append(f"the published annotation has only {len(published)} introns (intron-poor, or trans-splicing that makes spurious junctions)")
+        elif out["published_median_intron"] is not None and out["published_median_intron"] < min_intron_length:
+            issues.append(f"the published introns (median {out['published_median_intron']} bp) are shorter than the aligner can detect ({min_intron_length} bp)")
+        elif share(supported, len(published)) is not None and share(supported, len(published)) < min_supported:
+            issues.append(f"RNA-seq confirms only {100 * supported / len(published):.0f} % of the published introns (species or strain mismatch?)")
+        out.update({"truth_ok": "no" if issues else "yes", "truth_issue": "; ".join(issues)})
     return out
 
 

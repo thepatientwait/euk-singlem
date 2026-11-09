@@ -96,5 +96,23 @@ class TestRefseq(unittest.TestCase):
             self.assertEqual(rows, [{"assembly_accession": "GCF_1.1", "gbrs_paired_asm": "GCA_1.1", "ftp_path": "https://x/GCF_1.1_A"}])
 
 
+class TestContigCheck(unittest.TestCase):
+    def test_share_of_gff_sequences_in_the_genome(self):
+        self.assertEqual(bg.contig_check({"c1", "c2", "c3"}, ["c1", "c2", "c9"])["share"], round(2 / 3, 4))
+        self.assertEqual(bg.contig_check({"NW_003163326.1"}, ["GG738845.1"])["share"], 0.0)          # RefSeq GFF, GenBank genome
+        self.assertEqual(bg.contig_check(set(), ["c1"])["share"], 0.0)
+
+    def test_files_and_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "g.fa").write_text(">c1 description\nACGT\n>c2\nAC\n")
+            (tmp / "a.gff").write_text("##gff-version 3\nc1\tx\tgene\t1\t10\t.\t+\t.\tID=g\nc3\tx\tgene\t1\t10\t.\t+\t.\tID=h\n")
+            self.assertEqual(bg.fasta_names(tmp / "g.fa"), ["c1", "c2"])
+            self.assertEqual(bg.gff_seqids(tmp / "a.gff"), {"c1", "c3"})
+            bg.main(["contigs", str(tmp / "a.gff"), str(tmp / "g.fa"), str(tmp / "o.tsv")])
+            row = next(__import__("csv").DictReader(open(tmp / "o.tsv"), delimiter="\t"))
+            self.assertEqual((row["gff_contigs"], row["shared"], row["share"]), ("2", "1", "0.5"))
+
+
 if __name__ == "__main__":
     unittest.main()
