@@ -95,6 +95,27 @@ serpent outputs/annotation/discovery/candidates.tsv                             
 Then set `markers.candidate_source: discovery` in `config/config.yaml` (the rule `og_candidates_from_discovery` takes over from `og_candidates`) and run steps 2-3 as usual. Needs the
 OrthoDB sequences and DIAMOND index of step 2 (`orthodb_diamond_index`). Look first at the share of proteins that got an OG (`assign_stats.tsv` of a genome) and at the median conservation.
 
+## 3f. Discovery with the FULL OrthoDB database, 100 families (and the compute it costs)
+
+```bash
+cd annotation_workflow
+serpent -n outputs/annotation/discovery/candidates.tsv          # dry run first: expect ONE fetch_orthodb_file (the 35 GB og_aa_fasta), orthodb_fasta, orthodb_diamond_index, 178 x (disc_augustus, disc_proteins, disc_diamond, disc_assign)
+serpent outputs/annotation/discovery/candidates.tsv --keep-going
+cat outputs/annotation/discovery/candidates_summary.txt
+```
+`discovery.max_families: 100` (178 genomes, 7.8 Gbp, 47 families with several genera). The chain: download the 35 GB sequence file -> `orthodb_fasta` (joins it with the eukaryote OG table into `>gene|og`; 24 GB, hours) ->
+`orthodb_diamond_index` (32 GB) -> per genome Augustus (<= 7 h, 1 CPU) -> proteins -> DIAMOND (8 threads, 32 GB) -> OG per protein -> candidates. If the dry run shows `fetch_orthodb_file` for `OG2genes`
+too, the recorded script path differs from your shell's (the sandbox and your shell spell the project path differently); that file is already on disk, so touch it (`touch outputs/orthodb/raw/odb13v0_OG2genes.tab.gz`) and rerun the dry run.
+
+Compute report after the run (requested vs used per rule, from the cluster logs):
+```bash
+python3 ~/phd/env_predictors/tools/resource_history.py collect /tmp/disc_jobs.tsv --since 2026-11-09 --workflow annotation_workflow
+python3 ~/phd/env_predictors/tools/resource_history.py summary /tmp/disc_jobs.tsv --by rule
+ls -la outputs/orthodb/raw/odb13v0_og_aa_fasta.gz outputs/orthodb/index/orthodb_2759.dmnd
+.pixi/envs/diamond/bin/diamond dbinfo -d outputs/orthodb/index/orthodb_2759.dmnd | grep -E "Sequences|Letters"
+```
+Paste the summary back: the DIAMOND memory / time against the full database are guesses (32 GB; 60 min + 1.2 min per Mb) until measured.
+
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
 ```bash

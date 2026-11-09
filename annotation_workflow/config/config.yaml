@@ -145,7 +145,7 @@ benchmark_panel:
 # OGs that are present, single-copy and conserved within families become the candidate markers. Genome size limits: benchmark_panel.min/max_genome_mb.
 discovery:
   genera_per_family: 3
-  max_families: 0              # 0 = every family with an eligible genome (643 families, 1,083 genomes on the Nov 6 scan)
+  max_families: 100            # families in a full-database run (178 genomes, 7.8 Gbp); 0 = every family with an eligible genome (643 families, 1,083 genomes)
   test_families: 200           # --config test_subset=true: 200 families = 365 genomes (every clade of the refsets with >= 8 genomes except Rhodophyta, Euglenozoa, Amoebozoa); 6 families = 12 genomes
                                # was too small: only Eukaryota and Fungi reached min_genomes
   seed: 1
@@ -158,10 +158,10 @@ discovery:
   diamond_mode: "--sensitive"
   diamond_evalue: 1e-5
   diamond_max_targets: 5
-  diamond_threads: 4
-  diamond_mem_mb: 24000
-  diamond_base_minutes: 20      # time = base + per_mb x genome size (NOT measured yet: set from the first run)
-  diamond_minutes_per_mb: 0.6
+  diamond_threads: 8
+  diamond_mem_mb: 32000          # the test database (3 % of OrthoDB) needed 2.5 GB; the full one is ~30x larger: UNMEASURED, read it from the first full run
+  diamond_base_minutes: 60      # time = base + per_mb x genome size (test database: 1-5 min per genome; full database NOT measured yet)
+  diamond_minutes_per_mb: 1.2
   min_bitscore: 60
   min_qcov: 0.5
   max_evalue: 1e-5
