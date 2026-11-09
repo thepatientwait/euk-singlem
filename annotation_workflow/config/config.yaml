@@ -146,12 +146,14 @@ benchmark_panel:
 discovery:
   genera_per_family: 3
   max_families: 0              # 0 = every family with an eligible genome (643 families, 1,083 genomes on the Nov 6 scan)
-  test_families: 6             # --config test_subset=true
+  test_families: 200           # --config test_subset=true: 200 families = 365 genomes (every clade of the refsets with >= 8 genomes except Rhodophyta, Euglenozoa, Amoebozoa); 6 families = 12 genomes
+                               # was too small: only Eukaryota and Fungi reached min_genomes
   seed: 1
   min_protein_length: 30
   # Augustus (the annotator of the discovery step; replace by the benchmark's winner when it is known): time = base + per_mb x genome size
-  augustus_base_minutes: 20
-  augustus_minutes_per_mb: 1.0
+  augustus_base_minutes: 15     # measured on 12 genomes (12.8-95.5 Mb): 19-133 min, i.e. 1.2-1.7 min per Mb; 2 of 14 jobs hit the old 1.0 min/Mb limit
+  augustus_minutes_per_mb: 2.0
+  augustus_mem_mb: 4000          # measured peak 2.2 GB
   # protein -> OG (DIAMOND against the OrthoDB eukaryote OG sequences)
   diamond_mode: "--sensitive"
   diamond_evalue: 1e-5

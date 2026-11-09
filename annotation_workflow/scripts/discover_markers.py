@@ -139,12 +139,13 @@ def clade_genomes(panel, refsets):
 
 def score_candidates(panel, copies_by_genome, refsets, clade_order, min_presence=0.8, min_single=0.8, min_conservation=0.0,
                      min_conservation_families=8, min_genomes=8, per_clade=1500):
-    """``(chosen, stats)``: ``chosen`` = ``{og: [clades]}``; ``stats`` = ``{clade: {og: dict of presence, single_share, ...}}`` for the chosen OGs.
+    """``(chosen, stats)``: ``chosen`` = ``{og: [clades it was chosen for]}``; ``stats`` = ``{clade: {og: dict of presence, single_share, ...}}`` for every chosen OG in
+    every clade with enough genomes (not only the clades it was chosen for).
 
     ``copies_by_genome``: ``{genome_acc: {og: copies}}`` (genomes without a table are ignored).
     """
     members = clade_genomes([r for r in panel if r["genome_acc"] in copies_by_genome], refsets)
-    chosen, stats = defaultdict(list), {}
+    chosen, everything = defaultdict(list), {}
     for clade in clade_order:
         genomes = members.get(clade, [])
         if len(genomes) < min_genomes:
@@ -161,25 +162,23 @@ def score_candidates(panel, copies_by_genome, refsets, clade_order, min_presence
                 single[og] += n == 1
                 in_family[og][family_of[g["genome_acc"]]] += 1
         n_families = len(sampled)
-        scored = []
+        scored, everything[clade] = [], {}
         for og, n_present in present.items():
             presence = n_present / len(genomes)
-            if presence < min_presence:
-                continue
             single_share = single[og] / n_present
-            if single_share < min_single:
-                continue
             multi = [in_family[og][f] / sampled[f] for f in in_family[og] if sampled[f] >= 2]
             conservation = sum(multi) / len(multi) if len(multi) >= min_conservation_families else None
+            everything[clade][og] = {"presence": presence, "single_share": single_share, "family_presence": len(in_family[og]) / n_families,
+                                     "conservation": conservation, "genomes": len(genomes)}
+            if presence < min_presence or single_share < min_single:
+                continue
             if conservation is not None and conservation < min_conservation:          # off by default (0)
                 continue
-            score = presence * single_share                                          # conservation is reported, not ranked on
-            scored.append((-score, og, {"presence": presence, "single_share": single_share, "family_presence": len(in_family[og]) / n_families,
-                                        "conservation": conservation, "genomes": len(genomes)}))
-        stats[clade] = {}
-        for _, og, values in sorted(scored)[:per_clade]:
+            scored.append((-presence * single_share, og))                            # conservation is reported, not ranked on
+        for _, og in sorted(scored)[:per_clade]:
             chosen[og].append(clade)
-            stats[clade][og] = values
+    # the numbers of a chosen OG in EVERY clade (also where it was not chosen), so the table shows where it is widespread and where it is not
+    stats = {clade: {og: values for og, values in table.items() if og in chosen} for clade, table in everything.items()}
     return dict(chosen), stats
 
 
@@ -209,6 +208,7 @@ def read_stats_tables(directory, accessions):
 
 
 def summary_text(panel, chosen, stats, clade_order, refsets, assign_stats, min_conservation_families):
+    per_clade = Counter(c for clades in chosen.values() for c in clades)
     lines = []
     members = clade_genomes(panel, refsets)
     lines.append(f"discovery genomes with an OG table: {len(assign_stats)} of {len(panel)}")
@@ -223,9 +223,9 @@ def summary_text(panel, chosen, stats, clade_order, refsets, assign_stats, min_c
         gs = members.get(c, [])
         fam = Counter(g["family"] for g in gs)
         multi = sum(1 for n in fam.values() if n >= 2)
-        cons = sorted(v["conservation"] for v in stats.get(c, {}).values() if v["conservation"] is not None)
+        cons = sorted(v["conservation"] for og, v in stats.get(c, {}).items() if c in chosen[og] and v["conservation"] is not None)
         rate = lambda t: f"{100 * sum(x >= t - 1e-9 for x in cons) / len(cons):.0f} %" if cons else "-"
-        lines.append(f"{c:16} {len(gs):>8} {len(fam):>9} {multi:>12} {len(stats.get(c, {})):>11} {len(cons):>9} {(f'{cons[len(cons) // 2]:.3f}' if cons else '-'):>7} "
+        lines.append(f"{c:16} {len(gs):>8} {len(fam):>9} {multi:>12} {per_clade[c]:>11} {len(cons):>9} {(f'{cons[len(cons) // 2]:.3f}' if cons else '-'):>7} "
                      f"{rate(0.9):>7} {rate(0.95):>7} {rate(1.0):>7}")
     lines.append("")
     lines.append(f"conservation is measured for an OG only with >= {min_conservation_families} families that have >= 2 sampled genera and carry it (else the column is empty)")

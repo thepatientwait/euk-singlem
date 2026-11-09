@@ -68,7 +68,7 @@ The candidate OGs of the pipeline above come from OrthoDB's tables alone, so the
    filter on it, default 0). The output has the format of `og_candidates.py select` plus family presence, conservation and genome counts per clade;
    `candidates_summary.txt` shows per clade the genomes, families, multi-genus families, candidates and the share of them with conservation >= 0.9 / 0.95 / 1.0.
 
-Run `serpent outputs/annotation/discovery/candidates.tsv` (add `--config test_subset=true` for 6 families), look at the summary, then set
+Run `serpent outputs/annotation/discovery/candidates.tsv` (add `--config test_subset=true` for the 200-family test subset, `discovery.test_families`), look at the summary, then set
 `markers.candidate_source: discovery` and run the workflow as usual. Limits: a gene family that OrthoDB lacks cannot become a candidate (the share of
 proteins without an OG is in `assign_stats.tsv`; clustering the unassigned proteins is the next step if it is large); single-copy is judged on predicted genes,
 so a gene split in two by the predictor counts as two copies.

@@ -140,8 +140,22 @@ class TestCandidates(unittest.TestCase):
         panel, copies = world()
         copies.pop("F0G0")
         chosen, stats = dm.score_candidates(panel, copies, REFSETS, ORDER, min_genomes=4, per_clade=1)
-        self.assertEqual(len(stats["Fungi"]), 1)
+        self.assertEqual([og for og, c in chosen.items() if "Fungi" in c], ["core"])
         self.assertEqual(stats["Fungi"]["core"]["genomes"], 29)
+
+    def test_table_has_the_numbers_of_every_clade_for_a_chosen_og(self):
+        panel, copies = world()
+        chosen, stats = dm.score_candidates(panel, copies, REFSETS, ORDER, min_genomes=4)
+        self.assertEqual(chosen["patchy"], ["Fungi"])                               # chosen for Fungi only (Chlorophyta has no such OG)
+        self.assertEqual(stats["Eukaryota"]["patchy"]["genomes"], 34)               # but its numbers are there for the whole of Eukaryota
+        self.assertAlmostEqual(stats["Eukaryota"]["patchy"]["presence"], 26 / 34, places=3)
+        self.assertNotIn("rare", stats["Fungi"])                                    # an OG chosen nowhere is not listed
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "c.tsv"
+            dm.write_candidates(path, chosen, stats, ORDER, Counter())
+            row = next(r for r in csv.DictReader(open(path), delimiter="\t") if r["og"] == "patchy")
+            self.assertEqual(row["Eukaryota_presence"], "0.765")                    # no blank cells for a clade it was not chosen for
+            self.assertEqual(row["clades"], "Fungi")
 
     def test_output_is_readable_by_the_reference_step(self):
         panel, copies = world()

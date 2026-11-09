@@ -27,7 +27,7 @@ def disc_targets(wildcards):
 
 
 def disc_augustus_minutes(acc, attempt=1):
-    """Augustus is single-threaded: measured ~0.75 min per Mb (6.6 min for a 9 Mb genome); a fixed part plus 1 min per Mb, times the attempt."""
+    """Augustus is single-threaded: measured 1.2-1.7 min per Mb on 12 genomes (Nov 2026); a fixed part plus `augustus_minutes_per_mb` per Mb, times the attempt."""
     mb = float(disc_rows()[acc]["genome_mb"])
     return int(min(DISC["augustus_base_minutes"] + DISC["augustus_minutes_per_mb"] * mb, 2880 / attempt) * attempt)
 
@@ -64,7 +64,7 @@ checkpoint discovery_panel:
 rule disc_augustus:
     """Genome-wide gene prediction with Augustus (closest available species model of the genome's refset); proteins are in the GFF comments."""
     input:
-        panel = f"{DISC_DIR}/panel.tsv"
+        panel = ancient(f"{DISC_DIR}/panel.tsv")          # only read for the genome path / species model: a new panel must not rerun genomes that are already done
     output:
         gff = f"{DISC_DIR}/{{acc}}/augustus.gff.gz"
     wildcard_constraints:
@@ -76,7 +76,7 @@ rule disc_augustus:
     threads: 1
     retries: ATTEMPTS - 1
     resources:
-        mem_mb = lambda w, attempt: 8000 * attempt,
+        mem_mb = lambda w, attempt: int(DISC["augustus_mem_mb"]) * attempt,
         runtime = lambda w, attempt: disc_augustus_minutes(w.acc, attempt)
     benchmark:
         f"{DISC_DIR}/{{acc}}/augustus.time.tsv"

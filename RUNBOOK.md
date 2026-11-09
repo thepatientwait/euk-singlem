@@ -88,7 +88,7 @@ Expect ~10-30k junctions and mostly canonical (GT-AG) motifs for a fungus. Each 
 
 ```bash
 cd annotation_workflow
-serpent outputs/annotation/test_subset/discovery/candidates.tsv --config test_subset=true   # 6 families, <= 18 genomes: Augustus, DIAMOND, candidates
+serpent outputs/annotation/test_subset/discovery/candidates.tsv --config test_subset=true   # 200 families, 365 genomes (discovery.test_families): Augustus ~400-650 CPU-h, DIAMOND, candidates
 cat outputs/annotation/test_subset/discovery/candidates_summary.txt                       # genomes, families, multi-genus families, candidates and conservation per clade
 serpent outputs/annotation/discovery/candidates.tsv                                       # all 643 families / 1,083 genomes (~600 CPU-h of Augustus, DIAMOND not measured yet)
 ```
