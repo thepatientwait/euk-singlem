@@ -3,6 +3,12 @@
 
 BM = config["benchmark"]
 BM_DIR = f"{ANN}/benchmark"
+
+
+def _flag_bm(name):
+    """Boolean setting of the `benchmark:` block, or the command-line switch `--config benchmark_<name>=true` (a `--config` value arrives as a string)."""
+    off = ("false", "0", "no", "n", "")
+    return str(BM.get(name, False)).strip().lower() not in off or str(config.get(f"benchmark_{name}", False)).strip().lower() not in off
 BM_TOOLS = list(BM["tools"])
 BENCH = _flag("run_benchmark", False)
 AUGUSTUS_ENV = env("annotate")
@@ -256,7 +262,8 @@ rule bm_compare:
     input:
         gff = f"{BM_DIR}/reference/{{acc}}.gff.gz",
         truth = f"{BM_DIR}/results/{{acc}}/truth.tsv",
-        pred = f"{BM_DIR}/results/{{acc}}/{{tool}}.gff.gz"
+        pred = f"{BM_DIR}/results/{{acc}}/{{tool}}.gff.gz",
+        junctions = lambda w: [f"{BP['out_dir']}/truth/{w.acc}/judge_truth.tsv"] if _flag_bm("rnaseq_truth") else []
     output:
         per_og = f"{BM_DIR}/results/{{acc}}/{{tool}}.per_og.tsv",
         summary = f"{BM_DIR}/results/{{acc}}/{{tool}}.summary.tsv",
@@ -266,14 +273,15 @@ rule bm_compare:
     params:
         script = str(SCRIPTS_DIR / "compare_models.py"),
         overlap = BM["min_overlap"],
-        tier = BM["truth_tier"]
+        tier = BM["truth_tier"],
+        junctions = lambda w, input: f"--junctions {input.junctions[0]}" if input.junctions else ""
     localrule: True
     log:
         log_path("bm_compare", "acc", "tool")
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} {input.gff} {input.truth} {input.pred} --tool {wildcards.tool} "
         "--min-overlap {params.overlap} --truth-tier {params.tier} --out-per-og {output.per_og} --out-summary {output.summary} "
-        "--out-per-model {output.per_model}"
+        "--out-per-model {output.per_model} {params.junctions}"
 
 
 rule bm_collect:

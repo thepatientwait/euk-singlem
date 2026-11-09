@@ -48,6 +48,11 @@ def build(root: Path, n_genomes=6, n_markers=40, seed=0):
                          "gene_precision": round(correct / judged, 4) if judged else None, "pred_wrong_gene": judged - correct, "pred_no_reference_gene": 3,
                          "pred_unjudged": 0, "locus_precision": 0.9 if labelled else 0.8}
             summary = cm.summarise(rows, tool, {}, precision, {"truth_tier": "strong", "truth_ogs_single": n + 5, "truth_ogs_used": n})
+            q = {"miniprot": 0.8, "miniprot_sensitive": 0.75, "metaeuk": 0.7, "augustus": 0.6}[tool]
+            summary.update({"gw_pred_introns": 4000, "gw_intron_precision": q, "gw_junction_recall_in_loci": q - 0.1, "gw_junction_recall_in_loci_3_9": q - 0.3,
+                            "gw_junction_recall_in_loci_10_99": q - 0.1, "gw_junction_recall_in_loci_100plus": q, "rna_intron_precision": q, "rna_junction_sensitivity": q - 0.1,
+                            "ref_gw_intron_precision": 0.9, "ref_gw_junction_recall_in_loci": 0.85, "ref_gw_junction_recall_in_loci_3_9": 0.6,
+                            "ref_gw_junction_recall_in_loci_10_99": 0.85, "ref_gw_junction_recall_in_loci_100plus": 0.97})
             cm.write_tsv([summary], folder / f"{tool}.summary.tsv", list(summary))
             (folder / f"{tool}.time.tsv").write_text("s\th:m:s\tmax_rss\tmax_vms\tmax_uss\tmax_pss\tio_in\tio_out\tmean_load\tcpu_time\n"
                                                       f"{(10 + 5 * i) * (1 if tool == 'metaeuk' else 3 if tool == 'augustus' else 0.5):.1f}\t0:00:10\t{2000 + 300 * i}\t0\t0\t0\t0\t0\t0\t5\n")

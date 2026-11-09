@@ -72,6 +72,7 @@ code("""
 BEST_GAP = nn.Rule(look=0.05, bad=0.15)            # recall of the pipeline's tool below the best tool by this much (absolute)
 UNION_GAIN = nn.Rule(look=0.05, bad=0.15)          # extra markers (share of the reference) that other tools find and the pipeline's tool misses
 INTRON_SENS = nn.Rule(look=0.80, bad=0.50, higher_is_worse=False)    # intron sensitivity of the pipeline's tool
+RNA_GAP = nn.Rule(look=0.05, bad=0.15)                # published annotation's RNA intron precision minus the pipeline tool's
 GENE_PREC = nn.Rule(look=0.90, bad=0.70, higher_is_worse=False)      # gene precision of the pipeline's tool
 MIN_REFERENCE = 20                                 # a genome with fewer reference markers than this is too small to judge
 FINDINGS = nn.Findings()
@@ -142,6 +143,49 @@ fig, axis = plt.subplots(figsize=(12, 3.8))
 grouped_bars(axis, {t: [float(structure.filter(pl.col("tool") == t)[m][0] or 0) for m in metrics] for t in TOOLS}, metrics, "gene structure at the found loci (mean over genomes)", "share")
 axis.legend(fontsize=8)
 finish(fig, "structure")
+""")
+
+md("""
+## 2c. Do the introns agree with RNA-seq?
+
+The published annotation is another pipeline's output. RNA-seq reads that no tool saw (a held-out set of public runs of the same species) give an independent check of the
+introns: a *truth junction* is a splice junction with enough uniquely mapped reads. Over **all** predicted gene models of a tool: *intron precision* = predicted introns that
+are truth junctions (a lower bound: an unexpressed gene cannot be confirmed); *recall in loci* = truth junctions inside a predicted gene that are predicted introns, split by the
+depth of the junction (a tool that misses only rarely supported junctions is better than one that misses the strong ones). The row **published** scores the published annotation
+the same way: if it scores like the tools, the disagreement with the published models in section 2 is the yardstick's, not the tools'.
+""")
+code("""
+RNA_COLUMNS = ["gw_intron_precision", "gw_junction_recall_in_loci", "gw_junction_recall_in_loci_3_9", "gw_junction_recall_in_loci_10_99", "gw_junction_recall_in_loci_100plus"]
+have_rna = all(c in usable.columns for c in RNA_COLUMNS) and usable["gw_intron_precision"].drop_nulls().len() > 0
+if have_rna:
+    rna = usable.group_by("tool").agg([pl.col(c).mean() for c in RNA_COLUMNS] + [pl.col("gw_pred_introns").sum().alias("predicted_introns"),
+                                                                               pl.col("rna_intron_precision").mean().alias("marker_intron_precision"),
+                                                                               pl.col("rna_junction_sensitivity").mean().alias("marker_junction_sensitivity")]).sort("tool")
+    one = usable.filter(pl.col("tool") == usable["tool"][0])
+    published = {c: float(one["ref_" + c].mean() or 0) for c in RNA_COLUMNS}
+    show_all(rna)
+    print("published annotation:", {k: round(v, 3) for k, v in published.items()})
+    rna.write_csv(OUT / "rna_by_tool.tsv", separator="\\t")
+    names = TOOLS + ["published"]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.8))
+    for axis, cols, title in ((axes[0], RNA_COLUMNS[:2], "precision and recall in loci"), (axes[1], RNA_COLUMNS[2:], "recall in loci by junction depth")):
+        table = {t: [float(rna.filter(pl.col("tool") == t)[c][0] or 0) for c in cols] for t in TOOLS}
+        table["published"] = [published[c] for c in cols]
+        grouped_bars(axis, table, [c.replace("gw_", "").replace("_in_loci", "").replace("junction_recall_", "recall ") for c in cols], title, "share")
+        axis.set_ylim(0, 1.05); axis.legend(fontsize=8)
+    finish(fig, "rna_support")
+else:
+    print("this run has no RNA-seq truth (benchmark.rnaseq_truth: false, or the columns are missing): run the rt_* rules and bm_compare with the junction truth")
+""")
+code("""
+TRUTH_REPORTS = BM / "truth_reports.tsv"
+if TRUTH_REPORTS.is_file():
+    quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0).with_columns(pl.exclude("genome_acc").cast(pl.Float64, strict=False))
+    show_all(quality.select("genome_acc", "train_junctions", "judge_junctions", "truth_junctions", "canonical_share", "train_confirmed", "judge_found", "judge_found_10plus",
+                            "published_introns_supported", "truth_in_published"))
+    print("train_confirmed = share of the train-run junctions also found by the judge runs; judge_found_10plus = same for well-supported junctions: the ceiling any tool can reach.")
+else:
+    print("no truth_reports.tsv next to the benchmark tables: build it with the rule rt_report_all")
 """)
 
 md("""
@@ -260,6 +304,13 @@ if best.height:
         FINDINGS.say(GENE_PREC.status(float(prec[0])), f"{nn.pct(float(prec[0]), 1)} of the genes `{PIPELINE_TOOL}` places for a marker OG sit at that OG's published gene.",
                      evidence=f"gene precision {nn.pct(float(prec[0]), 1)}",
                      action="Low gene precision means the placements are often a paralog or a locus the published annotation lacks: tighten the coverage thresholds or check the loci without a published gene.")
+    if have_rna:
+        mine_rna = rna.filter(pl.col("tool") == PIPELINE_TOOL)["gw_intron_precision"]
+        if mine_rna.len() and mine_rna[0] is not None:
+            gap = published["gw_intron_precision"] - float(mine_rna[0])
+            FINDINGS.say(RNA_GAP.status(gap), f"`{PIPELINE_TOOL}` introns are confirmed by held-out RNA-seq {nn.pct(float(mine_rna[0]), 1)} of the time, the published annotation's {nn.pct(published['gw_intron_precision'], 1)}.",
+                         evidence=f"intron precision {nn.pct(float(mine_rna[0]), 1)} vs published {nn.pct(published['gw_intron_precision'], 1)}",
+                         action="A large gap means the tool's introns are often wrong, not just different from the published ones: check the clade breakdown and the splice-site settings.")
 nn.show("### What to do next\\n\\n" + FINDINGS.actions())
 pl.DataFrame(FINDINGS.table()).write_csv(OUT / "findings.tsv", separator="\\t")
 """)

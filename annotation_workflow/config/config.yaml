@@ -104,6 +104,8 @@ benchmark:
   truth_rbh_ratio: 0.9         # strong: no reference gene outside the OG scores within this share of the best score
   min_overlap: 0.5             # a locus is found when the prediction shares this much of the reference CDS
   threads: 8
+  rnaseq_truth: false          # true (or `--config benchmark_rnaseq_truth=true`): also score every tool against the RNA-seq splice junctions of the genome
+                               # (needs outputs/benchmark_panel/truth/<acc>/judge_truth.tsv: build it with the rt_* rules, see rnaseq_truth:)
   tools: [miniprot, miniprot_sensitive, metaeuk, augustus]
   miniprot_sensitive_args: "-k 5 -M 0"
   p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
@@ -176,6 +178,7 @@ discovery:
 # Public RNA-seq of the genome's species is split into a train set (what tools may use as evidence) and a judge set (what the truth is made
 # of; no tool sees it), aligned with HISAT2 and reduced to splice junctions. Needs the pixi env `rnaseq` (pixi install --all) and network access.
 rnaseq_truth:
+  genomes: benchmark           # whose RNA-seq truth the rules build: the annotator benchmark's genomes (benchmark) or panels A and B (panel)
   min_gbp: 0.5                 # runs smaller than this are not used
   max_gbp_set: 20              # budget per set (train / judge)
   max_runs_set: 6

@@ -85,6 +85,10 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
   intron-rich panel A genome, e.g. `GCF_001720195.1` (Cryptococcus depauperatus, 16 Mb), and check `judge_truth.tsv` (junction count, `canonical` share ~ >90 %).
   Caveats: the species' RNA-seq is not necessarily from the assembly's strain; HISAT2 junctions in low-coverage regions are noisy (`min_reads`, `min_runs`, `canonical_only`).
   Still to do under V3: the strict marker truth is B1 (done); the Theileria trial genome is not a panel genome (P10K), so test it by adding it to the panel or with the commands by hand.
+- [x] V3b. RNA-seq assessment expanded (Nov 9; code + tests, NOT run on real data): the rt_* rules now build the truth for the annotator benchmark genomes (`rnaseq_truth.genomes: benchmark`, or `panel`); genome-wide
+  metrics for every tool and for the published annotation (`gw_*`, `ref_gw_*`: intron precision, junction recall, recall inside predicted genes, by junction depth); truth quality report (`rt_report`, `truth_reports.tsv`:
+  reproducibility of train vs judge runs, canonical share, agreement with the published annotation); notebook section 2c with a finding; switch `--config benchmark_rnaseq_truth=true`. Commands: RUNBOOK 3g.
+  NEXT (USER): run RUNBOOK 3g on the 9 test genomes and look at `truth_reports.tsv` first.
 - [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
   bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.
 - [ ] V5. One rule per annotator (GFF3 out + timing), combiners, extend `compare_models.py` (precision, junction truth, window-level score), notebook.

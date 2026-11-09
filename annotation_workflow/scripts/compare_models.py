@@ -28,6 +28,11 @@ annotation and of every gene predictor. For the predicted model of every found l
 predicted introns) and ``rna_junction_sensitivity`` (supported introns / (supported + missed junctions)). The same two numbers for the published models
 (``ref_rna_*``) tell how much of the disagreement is the yardstick's: if the published annotation scores 0.9 and a tool 0.6, the tool is wrong, not the reference.
 
+Genome-wide (``gw_*``; ``ref_gw_*`` for the published annotation, ``genome_wide_junction_metrics`` in ``rnaseq_truth.py``): the same question over ALL predicted gene models
+of the tool, not only the marker loci. ``gw_intron_precision`` (unique predicted introns that are truth junctions), ``gw_junction_recall`` (truth junctions that are a predicted
+intron: genome-wide sensitivity, small by design for a tool that only places marker genes), ``gw_junction_recall_in_loci`` (the same over the truth junctions that lie inside
+a predicted gene: the fair sensitivity of any tool) and its split by junction depth (``_3_9``, ``_10_99``, ``_100plus`` reads).
+
 Gene-level precision (``gene_precision``; recall alone rewards a tool that annotates everything): every predicted model that a
 homology-based tool placed for a marker OG (miniprot, MetaEuk: ``Model.label``) is looked up in the published annotation. It sits at a
 published gene when its CDS shares >= ``--min-overlap`` of the shorter CDS with that gene on the same strand. For labelled models:
@@ -54,7 +59,7 @@ from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gff_models import index_by_contig, longest_per_gene, read_models  # noqa: E402
-from rnaseq_truth import JunctionIndex, model_junction_support, read_tsv as read_junction_table  # noqa: E402
+from rnaseq_truth import JunctionIndex, genome_wide_junction_metrics, model_junction_support, read_tsv as read_junction_table  # noqa: E402
 
 PER_MODEL_COLUMNS = ["tool", "model", "og", "contig", "strand", "cds", "ref_gene", "ref_model", "shared_fraction", "og_in_truth", "class"]
 PER_OG_COLUMNS = ["tool", "og", "protein", "reference_model", "contig", "strand", "ref_exons", "ref_cds", "found", "pred_model",
@@ -255,12 +260,17 @@ def main(argv=None):
         write_tsv(model_rows, args.out_per_model, PER_MODEL_COLUMNS)
     truth_ogs = {"truth_tier": args.truth_tier, "truth_ogs_single": len(read_truth(args.truth, "any")), "truth_ogs_used": len(truth)}
     summary = summarise(rows, args.tool, predicted, precision, truth_ogs)
+    if index is not None:
+        summary.update(genome_wide_junction_metrics(predicted, index, "gw"))
+        summary.update(genome_wide_junction_metrics(reference, index, "ref_gw"))
     write_tsv([summary], args.out_summary, list(summary))
     print(f"{args.tool}: {summary['found']}/{summary['reference_markers']} reference markers found "
           f"(intron sensitivity {summary['intron_sensitivity']}, precision {summary['intron_precision']}; "
           f"gene precision {summary['gene_precision']}, locus precision {summary['locus_precision']}; truth {args.truth_tier}: "
           f"{summary['truth_ogs_used']} of {summary['truth_ogs_single']} single-gene OGs)"
-          + (f"; RNA-seq: intron precision {summary['rna_intron_precision']}, junction sensitivity {summary['rna_junction_sensitivity']} "
+          + (f"; RNA-seq genome-wide: intron precision {summary['gw_intron_precision']} (published {summary['ref_gw_intron_precision']}), "
+             f"recall in loci {summary['gw_junction_recall_in_loci']} (published {summary['ref_gw_junction_recall_in_loci']}); "
+             f"at the marker loci: intron precision {summary['rna_intron_precision']}, junction sensitivity {summary['rna_junction_sensitivity']} "
              f"(published models {summary['ref_rna_intron_precision']} / {summary['ref_rna_junction_sensitivity']}) over {summary['rna_expressed_loci']} expressed loci" if index else ""))
 
 

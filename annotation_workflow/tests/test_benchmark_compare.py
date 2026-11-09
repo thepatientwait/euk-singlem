@@ -228,6 +228,23 @@ class TestRnaTruth(unittest.TestCase):
         self.assertAlmostEqual(s["rna_junction_sensitivity"], 2 / 3, places=3)
         self.assertEqual((s["ref_rna_intron_precision"], s["ref_rna_junction_sensitivity"]), (1.0, 1.0))      # the published models fit the RNA-seq
 
+    def test_genome_wide_columns_in_the_cli_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "ref.gff").write_text(REF); (tmp / "pred.gff").write_text(PRED)
+            (tmp / "truth.tsv").write_text("og\tprotein\tgene\tstatus\tscore\ttier\n" + "".join(f"{o}\t{p}\tg\tsingle\t1\tstrong\n" for o, p in TRUTH))
+            rna.write_tsv([{**j, "reads": 5, "runs": 2} for j in self.JUNCTIONS], tmp / "j.tsv", rna.JUNCTION_COLUMNS)
+            cm.main([str(tmp / "ref.gff"), str(tmp / "truth.tsv"), str(tmp / "pred.gff"), "--tool", "toy", "--out-per-og", str(tmp / "o.tsv"),
+                     "--out-summary", str(tmp / "s.tsv"), "--junctions", str(tmp / "j.tsv")])
+            with open(tmp / "s.tsv") as handle:
+                s = list(csv.DictReader(handle, delimiter="\t"))[0]
+            # PRED: gene A exact (2 introns, both in the truth), gene B with 2 wrong introns, gene C one exon: 4 introns, 2 confirmed
+            self.assertEqual((s["gw_pred_introns"], s["gw_intron_precision"], s["gw_truth_junctions"], s["gw_junction_recall"]), ("4", "0.5", "3", "0.6667"))
+            self.assertEqual((s["gw_truth_in_loci"], s["gw_junction_recall_in_loci"]), ("3", "0.6667"))
+            # the published annotation has all three truth junctions as introns of its genes
+            self.assertEqual((s["ref_gw_pred_introns"], s["ref_gw_intron_precision"], s["ref_gw_junction_recall"]), ("3", "1.0", "1.0"))
+            self.assertEqual(s["gw_junction_recall_in_loci_3_9"], "0.6667")                 # all three junctions have 5 reads
+
     def test_without_junctions_there_are_no_rna_columns(self):
         rows = cm.evaluate(TRUTH, models(REF), models(PRED), "toy")
         self.assertNotIn("rna_intron_precision", cm.summarise(rows, "toy", models(PRED)))

@@ -116,6 +116,18 @@ ls -la outputs/orthodb/raw/odb13v0_og_aa_fasta.gz outputs/orthodb/index/orthodb_
 ```
 Paste the summary back: the DIAMOND memory / time against the full database are guesses (32 GB; 60 min + 1.2 min per Mb) until measured.
 
+## 3g. RNA-seq truth for the annotator benchmark genomes, then the benchmark scored against it
+
+```bash
+cd annotation_workflow
+pixi install --all                                                      # once: env `rnaseq` (hisat2)
+serpent outputs/benchmark_panel/truth/truth_reports.tsv --config test_subset=true     # the 9 test-subset benchmark genomes: plan the runs, align the TRAIN and JUDGE sets, truth, quality report
+column -t outputs/benchmark_panel/truth/truth_reports.tsv | cut -c1-200                # junctions, canonical share, train/judge reproducibility, agreement with the published annotation
+serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true        # every tool scored against the RNA-seq junctions (gw_* columns, notebook section 2c)
+```
+Per genome the alignment budget is `rnaseq_truth.max_gbp_set` Gbp for each of the train and judge sets (20 + 20 Gbp by default; lower it for a quick test). Look first at `truth_reports.tsv`: `train_confirmed` / `judge_found_10plus`
+tell how reproducible the truth is (they cap what any tool can agree on), `canonical_share` should be > 0.9 for most genomes, and `published_introns_supported` shows how well the published annotation agrees with the RNA-seq.
+
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
 ```bash

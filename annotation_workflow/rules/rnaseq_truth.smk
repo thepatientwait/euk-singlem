@@ -10,11 +10,19 @@ RT_ENV = env("rnaseq")
 RT_SCRIPT = str(SCRIPTS_DIR / "rnaseq_truth.py")
 
 _RT_PANEL = {}
+RT_GENOMES = RT.get("genomes", "benchmark")        # which genomes get an RNA-seq truth: "benchmark" = the genomes of the annotator benchmark (genomes.tsv), "panel" = panels A and B
+
+
+def rt_table():
+    """Path of the genome table the truth is built for (a checkpoint output, so using it waits for the checkpoint)."""
+    if RT_GENOMES == "panel":
+        return checkpoints.benchmark_panel.get().output.panel
+    return checkpoints.benchmark_genomes.get().output.table
 
 
 def rt_panel_row(acc):
-    """Row of the benchmark panel (read once; the panel is a checkpoint output, so this waits for it)."""
-    path = checkpoints.benchmark_panel.get().output.panel
+    """Row of the genome table (read once)."""
+    path = rt_table()
     if path not in _RT_PANEL:
         with open(path, newline="", encoding="utf-8") as handle:
             _RT_PANEL[path] = {r["genome_acc"]: r for r in csv.DictReader(handle, delimiter="\t")}
@@ -41,7 +49,7 @@ def rt_runs(acc, chosen_set):
 checkpoint rt_plan:
     """Which public RNA-seq runs of the species go to the train set and which to the judge set (never the same study / sample)."""
     input:
-        panel = lambda w: checkpoints.benchmark_panel.get().output.panel
+        panel = lambda w: rt_table()
     output:
         runs = f"{RT_DIR}/{{acc}}/runs.tsv"
     wildcard_constraints:
@@ -61,7 +69,7 @@ checkpoint rt_plan:
 rule rt_index:
     """HISAT2 index of the genome."""
     input:
-        panel = lambda w: checkpoints.benchmark_panel.get().output.panel
+        panel = lambda w: rt_table()
     output:
         marker = f"{RT_DIR}/{{acc}}/index/genome.1.ht2"
     wildcard_constraints:
@@ -135,7 +143,7 @@ rule rt_truth:
     """The truth junctions of a set: enough reads in enough runs, with the splice motif. `judge_truth.tsv` is the benchmark's intron truth."""
     input:
         junctions = f"{RT_DIR}/{{acc}}/{{set}}_junctions.tsv",
-        panel = lambda w: checkpoints.benchmark_panel.get().output.panel
+        panel = lambda w: rt_table()
     output:
         f"{RT_DIR}/{{acc}}/{{set}}_truth.tsv"
     wildcard_constraints:
@@ -148,3 +156,48 @@ rule rt_truth:
         log_path("rt_truth", "acc", "set")
     shell:
         "exec > {log} 2>&1; {PYTHON} {RT_SCRIPT} truth {input.junctions} {output} --genome {params.genome} {params.args}"
+
+
+rule rt_report:
+    """How good is the truth of a genome? Size, depth, motifs, reproducibility between the train and judge runs, agreement with the published annotation."""
+    input:
+        train = f"{RT_DIR}/{{acc}}/train_junctions.tsv",
+        judge = f"{RT_DIR}/{{acc}}/judge_junctions.tsv",
+        truth = f"{RT_DIR}/{{acc}}/judge_truth.tsv",
+        reference = lambda w: [f"{BM_DIR}/reference/{w.acc}.gff.gz"] if RT_GENOMES == "benchmark" else []
+    output:
+        f"{RT_DIR}/{{acc}}/truth_report.tsv"
+    wildcard_constraints:
+        acc = "[^/]+"
+    params:
+        reference = lambda w, input: f"--reference {input.reference[0]}" if input.reference else "",
+        min_reads = RT["min_reads"]
+    localrule: True
+    log:
+        log_path("rt_report", "acc")
+    shell:
+        "exec > {log} 2>&1; {PYTHON} {RT_SCRIPT} report --train {input.train} --judge {input.judge} --truth {input.truth} {params.reference} "
+        "--min-reads {params.min_reads} --genome {wildcards.acc} --out {output}"
+
+
+def rt_report_targets(wildcards):
+    return [f"{RT_DIR}/{acc}/truth_report.tsv" for acc in sorted(bm_rows() if RT_GENOMES == "benchmark" else {})]
+
+
+rule rt_report_all:
+    """The truth reports of all benchmark genomes in one table."""
+    input:
+        rt_report_targets
+    output:
+        f"{RT_DIR}/truth_reports.tsv"
+    localrule: True
+    run:
+        rows = []
+        for path in input:
+            with open(path, newline="", encoding="utf-8") as handle:
+                rows += list(csv.DictReader(handle, delimiter="\t"))
+        columns = list(dict.fromkeys(k for r in rows for k in r))
+        with open(output[0], "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=columns, delimiter="\t", restval="")
+            writer.writeheader()
+            writer.writerows(rows)

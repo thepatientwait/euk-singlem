@@ -4,6 +4,7 @@
     rnaseq_truth.py plan     --taxid 5874 --out runs.tsv [--min-gbp 0.5] [--max-gbp-set 20] [--max-runs-set 6] [--seed 1] [--runs-tsv RUNS]
     rnaseq_truth.py sam      ALIGNMENTS.sam|-  junctions.tsv [--min-mapq 1] [--min-overhang 8] [--min-intron 20] [--max-intron 500000]
     rnaseq_truth.py star-sj  SJ.out.tab junctions.tsv
+    rnaseq_truth.py report   --train train_junctions.tsv --judge judge_junctions.tsv --truth judge_truth.tsv [--reference ref.gff.gz] --out report.tsv
     rnaseq_truth.py urls     runs.tsv RUN                    # kind (1, 2 or U), FASTQ url and md5 of a run
     rnaseq_truth.py merge    A.tsv B.tsv ... --out set_junctions.tsv
     rnaseq_truth.py truth    set_junctions.tsv truth.tsv [--min-reads 3] [--min-runs 1] [--genome GENOME.fa[.gz]] [--canonical-only]
@@ -24,7 +25,8 @@ The alignments themselves (HISAT2 or STAR) are made by the workflow. ``sam`` tur
 operations of the CIGAR of uniquely mapped reads (``NH:i:1``, or MAPQ >= ``--min-mapq``), requiring ``--min-overhang`` aligned bases on both
 sides; ``star-sj`` reads STAR's ``SJ.out.tab``. Junction tables have the columns ``contig, start, end, strand, reads, runs`` with the intron
 coordinates 1-based and inclusive, the same as ``gff_models.Model.introns()``; strand is ``+``, ``-`` or ``.`` (unstranded: the ``XS`` tag when present).
-``merge`` sums the reads of several runs (``runs`` = number of runs that saw the junction). ``truth`` keeps the junctions supported by
+``report`` describes the quality of one genome's truth (size, depth, motifs, reproducibility between the train and judge runs, agreement with the published
+annotation). ``merge`` sums the reads of several runs (``runs`` = number of runs that saw the junction). ``truth`` keeps the junctions supported by
 ``--min-reads`` reads in ``--min-runs`` runs and, with ``--genome``, adds the splice motif (``GT-AG`` ...) and ``canonical`` (GT-AG, GC-AG, AT-AC); ``--canonical-only``
 drops the rest (noisy alignments).
 """
@@ -32,6 +34,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+from bisect import bisect_right
 import io
 import os
 import re
@@ -307,10 +310,12 @@ class JunctionIndex:
 
     def __init__(self, rows):
         self.exact = {}
+        self.reads = {}                                   # (contig, start, end) -> reads (the largest over strands)
         self.by_contig = defaultdict(list)
         for r in rows:
             key = (r["contig"], int(r["start"]), int(r["end"]))
             self.exact.setdefault(key, set()).add(r["strand"])
+            self.reads[key] = max(self.reads.get(key, 0), int(float(r.get("reads") or 0)))
             self.by_contig[r["contig"]].append((int(r["start"]), int(r["end"]), r["strand"]))
         for v in self.by_contig.values():
             v.sort()
@@ -331,6 +336,141 @@ def model_junction_support(model, index):
     supported = [i for i in introns if index.supports(model.contig, i[0], i[1], model.strand)]
     inside = set(index.inside(model.contig, model.start, model.end, model.strand))
     return len(introns), len(supported), len(inside - set(introns))
+
+
+# --- genome-wide assessment of a set of gene models against the truth ------------------------------------------------------------------------
+
+DEPTH_BINS = [("3_9", 3, 9), ("10_99", 10, 99), ("100plus", 100, None)]          # reads supporting a truth junction
+BIN_LABELS = {"3_9": "3-9 reads", "10_99": "10-99 reads", "100plus": ">= 100 reads"}
+
+
+def depth_bin(reads):
+    for name, low, high in DEPTH_BINS:
+        if reads >= low and (high is None or reads <= high):
+            return name
+    return None
+
+
+def _strand_ok(a, b):
+    """Strands ``a`` and ``b`` can describe the same intron (``.`` = unknown fits either)."""
+    return a == "." or b == "." or a == b
+
+
+class SpanIndex:
+    """Gene spans per contig and strand for "is this junction inside a gene?" in O(log n): spans sorted by start with the running maximum end."""
+
+    def __init__(self, models):
+        spans = defaultdict(list)
+        for m in models:
+            spans[(m.contig, m.strand)].append((m.start, m.end))
+        self.starts, self.max_end = {}, {}
+        for key, items in spans.items():
+            items.sort()
+            self.starts[key] = [s for s, _ in items]
+            running, ends = 0, []
+            for _, e in items:
+                running = max(running, e)
+                ends.append(running)
+            self.max_end[key] = ends
+
+    def contains(self, contig, start, end, strand):
+        """Is there a span of a compatible strand with span_start <= start and end <= span_end?"""
+        for s in ("+", "-") if strand == "." else (strand,):
+            starts = self.starts.get((contig, s))
+            if starts:
+                i = bisect_right(starts, start)
+                if i and self.max_end[(contig, s)][i - 1] >= end:
+                    return True
+        return False
+
+
+def genome_wide_junction_metrics(models, index, prefix="gw"):
+    """How well do the introns of a set of gene models (``{id: Model}``, any annotator, or the published annotation) agree with the RNA-seq truth?
+
+    * ``<p>_pred_introns`` unique predicted introns (contig, start, end, strand); ``<p>_intron_precision`` = those that are truth junctions / all of them
+      (a lower bound: an intron of a gene that is not expressed in the RNA-seq cannot be confirmed);
+      ``<p>_intron_precision_expressed`` = the same over the introns of *expressed* predicted genes (a gene with >= 1 truth junction inside it);
+    * ``<p>_truth_junctions`` truth junctions; ``<p>_junction_recall`` = those that are an intron of some predicted model. For a tool that predicts every gene
+      (Augustus) this is genome-wide sensitivity; for a tool that only places marker genes it is small by design;
+    * ``<p>_truth_in_loci`` truth junctions that lie inside a predicted gene, and ``<p>_junction_recall_in_loci`` the share of those that are predicted
+      introns: the fair sensitivity of any tool, since it only asks about the genes the tool has;
+    * the recall in loci by the depth of the junction (``_3_9``, ``_10_99``, ``_100plus`` reads): a tool that misses only the rare junctions is better than
+      one that misses the well-supported ones.
+    """
+    predicted = defaultdict(set)                                  # (contig, start, end) -> strands of predicted introns
+    expressed_introns, supported_introns, all_introns = set(), set(), set()
+    for m in models.values():
+        introns = m.introns()
+        if not introns:
+            continue
+        expressed = bool(index.inside(m.contig, m.start, m.end, m.strand))
+        for start, end in introns:
+            key = (m.contig, start, end, m.strand)
+            all_introns.add(key)
+            predicted[(m.contig, start, end)].add(m.strand)
+            if index.supports(m.contig, start, end, m.strand):
+                supported_introns.add(key)
+            if expressed:
+                expressed_introns.add(key)
+    spans = SpanIndex(models.values())
+    share = lambda a, b: round(a / b, 4) if b else None
+    out = {f"{prefix}_pred_introns": len(all_introns), f"{prefix}_intron_precision": share(len(supported_introns), len(all_introns)),
+           f"{prefix}_intron_precision_expressed": share(len(expressed_introns & supported_introns), len(expressed_introns))}
+    total = recovered = in_loci = in_loci_recovered = 0
+    per_bin = {name: [0, 0] for name, _, _ in DEPTH_BINS}            # in loci, recovered
+    for key, strands in index.exact.items():
+        contig, start, end = key
+        truth_strand = "." if "." in strands else sorted(strands)[0] if len(strands) == 1 else "."
+        found = any(_strand_ok(truth_strand, ps) for ps in predicted.get(key, ()))
+        total += 1
+        recovered += found
+        if spans.contains(contig, start, end, truth_strand):
+            in_loci += 1
+            in_loci_recovered += found
+            b = depth_bin(index.reads.get(key, 0))
+            if b:
+                per_bin[b][0] += 1
+                per_bin[b][1] += found
+    out.update({f"{prefix}_truth_junctions": total, f"{prefix}_junction_recall": share(recovered, total), f"{prefix}_truth_in_loci": in_loci,
+                f"{prefix}_junction_recall_in_loci": share(in_loci_recovered, in_loci)})
+    for name, (n, hit) in per_bin.items():
+        out[f"{prefix}_junction_recall_in_loci_{name}"] = share(hit, n)
+    return out
+
+
+def truth_report(train_rows, judge_rows, truth_rows, reference_models=None, min_reads=3):
+    """Quality of one genome's RNA-seq truth: size, depth, splice motifs, reproducibility between the train and judge runs, and agreement with the published annotation.
+
+    * ``reproducibility``: the junctions of the train runs (>= ``min_reads`` reads) against the judge runs: ``train_confirmed`` = share of train junctions that are
+      also in the judge set, ``judge_found`` = share of judge junctions that are in the train set, and the same restricted to deeply supported judge junctions
+      (``judge_found_10plus``). Two independent sets of runs should find the same well-expressed junctions; the numbers are a ceiling for what any tool can agree on.
+    * with the published models: ``published_introns_supported`` = share of the published introns that the judge truth confirms, and ``truth_in_published`` =
+      share of the truth junctions inside a published gene that are published introns (low = the annotation misses real introns).
+    """
+    keyset = lambda rows, k=min_reads: {(r["contig"], int(r["start"]), int(r["end"])) for r in rows if int(float(r["reads"])) >= k}
+    train, judge = keyset(train_rows), keyset(judge_rows)
+    judge_reads = {(r["contig"], int(r["start"]), int(r["end"])): int(float(r["reads"])) for r in judge_rows}
+    share = lambda a, b: round(a / b, 4) if b else None
+    deep = {k for k in judge if judge_reads[k] >= 10}
+    out = {"train_junctions": len(train), "judge_junctions": len(judge), "truth_junctions": len(truth_rows),
+           "train_confirmed": share(len(train & judge), len(train)), "judge_found": share(len(train & judge), len(judge)),
+           "judge_found_10plus": share(len(train & deep), len(deep)), "jaccard": share(len(train & judge), len(train | judge))}
+    canonical = [r for r in truth_rows if r.get("canonical")]
+    out["canonical_share"] = share(sum(r["canonical"] == "yes" for r in canonical), len(canonical))
+    reads = sorted(int(float(r["reads"])) for r in truth_rows)
+    out["median_reads"] = reads[len(reads) // 2] if reads else None
+    for name, low, high in DEPTH_BINS:
+        out[f"truth_{name}"] = sum(1 for n in reads if n >= low and (high is None or n <= high))
+    if reference_models is not None:
+        index = JunctionIndex(truth_rows)
+        published = {(m.contig, a, b, m.strand) for m in reference_models.values() for a, b in m.introns()}
+        supported = sum(index.supports(c, a, b, st) for c, a, b, st in published)
+        spans = SpanIndex(reference_models.values())
+        pub_keys = {(c, a, b) for c, a, b, _ in published}
+        in_published = [k for k, strands in index.exact.items() if spans.contains(k[0], k[1], k[2], "." if len(strands) != 1 else next(iter(strands)))]
+        out.update({"published_introns": len(published), "published_introns_supported": share(supported, len(published)),
+                    "truth_in_published_genes": len(in_published), "truth_in_published": share(sum(k in pub_keys for k in in_published), len(in_published))})
+    return out
 
 
 # --- command line --------------------------------------------------------------------------------------------------------------------
@@ -359,6 +499,10 @@ def main(argv=None):
     u.add_argument("runs"); u.add_argument("run")
     m = sub.add_parser("merge")
     m.add_argument("tables", nargs="+"); m.add_argument("--out", required=True)
+    rp = sub.add_parser("report")
+    rp.add_argument("--train", required=True); rp.add_argument("--judge", required=True); rp.add_argument("--truth", required=True)
+    rp.add_argument("--reference", default=None); rp.add_argument("--min-reads", type=int, default=3); rp.add_argument("--out", required=True)
+    rp.add_argument("--genome", default="")
     t = sub.add_parser("truth")
     t.add_argument("junctions"); t.add_argument("out")
     t.add_argument("--min-reads", type=int, default=3); t.add_argument("--min-runs", type=int, default=1)
@@ -390,6 +534,16 @@ def main(argv=None):
             parser.error(f"run {args.run} is not in {args.runs}")
         for kind, url, md5 in fastq_files(row):
             print(f"{kind}\t{url}\t{md5}")
+    elif args.command == "report":
+        reference = None
+        if args.reference:
+            from gff_models import read_models
+            reference = read_models(args.reference)
+        row = truth_report(read_tsv(args.train), read_tsv(args.judge), read_tsv(args.truth), reference, args.min_reads)
+        row = {"genome_acc": args.genome, **row}
+        write_tsv([row], args.out, list(row))
+        print(f"truth {row['truth_junctions']} junctions; train confirmed {row['train_confirmed']}, judge found {row['judge_found']} (>=10 reads: {row['judge_found_10plus']})"
+              + (f"; published introns supported {row['published_introns_supported']}, truth in published {row['truth_in_published']}" if reference is not None else ""))
     elif args.command == "merge":
         rows = merge_junctions([read_tsv(t) for t in args.tables])
         write_tsv(rows, args.out, JUNCTION_COLUMNS)

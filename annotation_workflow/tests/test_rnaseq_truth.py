@@ -248,5 +248,101 @@ class TestModelSupport(unittest.TestCase):
         self.assertFalse(index.supports("c1", 131, 629, "+"))
 
 
+def jrows(*items):
+    return [{"contig": c, "start": s, "end": e, "strand": st, "reads": n, "runs": 1} for c, s, e, st, n in items]
+
+
+MODELS = """c1\tT\tmRNA\t100\t700\t1\t+\t.\tID=p1
+c1\tT\tCDS\t100\t200\t1\t+\t0\tParent=p1
+c1\tT\tCDS\t300\t400\t1\t+\t0\tParent=p1
+c1\tT\tCDS\t600\t700\t1\t+\t0\tParent=p1
+c1\tT\tmRNA\t2000\t2500\t1\t-\t.\tID=p2
+c1\tT\tCDS\t2000\t2150\t1\t-\t0\tParent=p2
+c1\tT\tCDS\t2200\t2250\t1\t-\t0\tParent=p2
+c1\tT\tCDS\t2310\t2500\t1\t-\t0\tParent=p2
+c1\tT\tmRNA\t4000\t4300\t1\t+\t.\tID=p3
+c1\tT\tCDS\t4000\t4300\t1\t+\t0\tParent=p3
+"""
+
+
+def load_models(text):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "m.gff"
+        path.write_text(text)
+        return gm.read_models(path)
+
+
+class TestGenomeWide(unittest.TestCase):
+    TRUTH = jrows(("c1", 201, 299, "+", 12), ("c1", 401, 599, "+", 120), ("c1", 2201, 2299, "-", 5), ("c1", 700, 800, "+", 4), ("c1", 9000, 9100, "+", 50))
+
+    def test_precision_recall_and_depth_bins(self):
+        m = rt.genome_wide_junction_metrics(load_models(MODELS), rt.JunctionIndex(self.TRUTH))
+        self.assertEqual(m["gw_pred_introns"], 4)
+        self.assertEqual(m["gw_intron_precision"], 0.5)                       # p1's two introns are in the truth, p2's two are not
+        self.assertEqual(m["gw_intron_precision_expressed"], 0.5)
+        self.assertEqual((m["gw_truth_junctions"], m["gw_junction_recall"]), (5, 0.4))
+        self.assertEqual((m["gw_truth_in_loci"], m["gw_junction_recall_in_loci"]), (3, 0.6667))      # 700-800 ends outside p1, 9000-9100 is in no gene
+        self.assertEqual((m["gw_junction_recall_in_loci_3_9"], m["gw_junction_recall_in_loci_10_99"], m["gw_junction_recall_in_loci_100plus"]), (0.0, 1.0, 1.0))
+
+    def test_unexpressed_genes_do_not_count_against_the_expressed_precision(self):
+        extra = MODELS + ("c2\tT\tmRNA\t100\t400\t1\t+\t.\tID=p4\nc2\tT\tCDS\t100\t150\t1\t+\t0\tParent=p4\nc2\tT\tCDS\t300\t400\t1\t+\t0\tParent=p4\n")
+        m = rt.genome_wide_junction_metrics(load_models(extra), rt.JunctionIndex(self.TRUTH))
+        self.assertEqual(m["gw_pred_introns"], 5)
+        self.assertEqual(m["gw_intron_precision"], round(2 / 5, 4))           # the intron of the unexpressed gene p4 is unconfirmed
+        self.assertEqual(m["gw_intron_precision_expressed"], 0.5)             # ... but it is left out here
+
+    def test_strand_matters_and_unknown_strand_fits(self):
+        truth = jrows(("c1", 201, 299, "-", 10), ("c1", 401, 599, ".", 10))
+        m = rt.genome_wide_junction_metrics(load_models(MODELS), rt.JunctionIndex(truth))
+        self.assertEqual(m["gw_intron_precision"], 0.25)                      # (201,299) is on the other strand; (401,599) fits an unstranded junction
+        self.assertEqual(m["gw_junction_recall"], 0.5)
+
+    def test_no_models_or_no_truth(self):
+        m = rt.genome_wide_junction_metrics({}, rt.JunctionIndex(self.TRUTH))
+        self.assertEqual((m["gw_pred_introns"], m["gw_intron_precision"], m["gw_junction_recall"]), (0, None, 0.0))
+        m = rt.genome_wide_junction_metrics(load_models(MODELS), rt.JunctionIndex([]))
+        self.assertEqual((m["gw_truth_junctions"], m["gw_junction_recall"], m["gw_intron_precision"]), (0, None, 0.0))
+
+    def test_span_index(self):
+        spans = rt.SpanIndex(load_models(MODELS).values())
+        self.assertTrue(spans.contains("c1", 201, 299, "+"))
+        self.assertFalse(spans.contains("c1", 201, 299, "-"))
+        self.assertTrue(spans.contains("c1", 201, 299, "."))
+        self.assertFalse(spans.contains("c1", 700, 800, "+"))
+        self.assertFalse(spans.contains("c2", 201, 299, "+"))
+
+
+class TestTruthReport(unittest.TestCase):
+    def test_reproducibility_and_published_agreement(self):
+        train = jrows(("c1", 201, 299, "+", 30), ("c1", 401, 599, "+", 5), ("c1", 900, 950, "+", 8), ("c1", 1000, 1100, "+", 1))
+        judge = jrows(("c1", 201, 299, "+", 40), ("c1", 401, 599, "+", 3), ("c1", 2201, 2299, "-", 20), ("c1", 5000, 5100, "+", 60))
+        truth = [{**r, "canonical": "yes"} for r in judge[:3]] + [{**judge[3], "canonical": "no"}]
+        rep = rt.truth_report(train, judge, truth, load_models(MODELS))
+        self.assertEqual((rep["train_junctions"], rep["judge_junctions"]), (3, 4))                     # the 1-read train junction is below min_reads
+        self.assertEqual(rep["train_confirmed"], round(2 / 3, 4))                                       # 201-299 and 401-599 are in both
+        self.assertEqual(rep["judge_found"], 0.5)
+        self.assertEqual(rep["judge_found_10plus"], round(1 / 3, 4))                                    # judge junctions with >= 10 reads: 201-299, 2201-2299, 5000-5100; only the first is in train
+        self.assertEqual(rep["canonical_share"], 0.75)
+        self.assertEqual((rep["truth_3_9"], rep["truth_10_99"], rep["truth_100plus"]), (1, 3, 0))
+        self.assertEqual(rep["published_introns"], 4)
+        self.assertEqual(rep["published_introns_supported"], 0.5)                                       # (201,299) and (401,599) of p1; p2's introns are not in the truth
+        self.assertEqual(rep["truth_in_published_genes"], 3)
+        self.assertEqual(rep["truth_in_published"], round(2 / 3, 4))                                    # 2201-2299 is inside p2 but not one of its introns
+
+    def test_without_reference_and_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            cols = rt.JUNCTION_COLUMNS
+            rt.write_tsv(jrows(("c1", 201, 299, "+", 30)), tmp / "train.tsv", cols)
+            rt.write_tsv(jrows(("c1", 201, 299, "+", 40)), tmp / "judge.tsv", cols)
+            rt.write_tsv(jrows(("c1", 201, 299, "+", 40)), tmp / "truth.tsv", cols)
+            (tmp / "ref.gff").write_text(MODELS)
+            rt.main(["report", "--train", str(tmp / "train.tsv"), "--judge", str(tmp / "judge.tsv"), "--truth", str(tmp / "truth.tsv"),
+                     "--reference", str(tmp / "ref.gff"), "--out", str(tmp / "r.tsv"), "--genome", "G1"])
+            row = rt.read_tsv(tmp / "r.tsv")[0]
+            self.assertEqual((row["genome_acc"], row["jaccard"], row["published_introns"]), ("G1", "1.0", "4"))
+            self.assertNotIn("published_introns", rt.truth_report(jrows(("c1", 1, 2, "+", 5)), jrows(("c1", 1, 2, "+", 5)), jrows(("c1", 1, 2, "+", 5))))
+
+
 if __name__ == "__main__":
     unittest.main()
