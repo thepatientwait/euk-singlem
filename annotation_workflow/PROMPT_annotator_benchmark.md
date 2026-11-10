@@ -1,0 +1,24 @@
+You are taking over one self-contained task in the euk-singlem project: get the annotator benchmark (a reduced "benchmark v2") to a decision about which gene predictor annotates the eukaryote reference DB, with measured accuracy AND cost, in time for a deadline of about 2026-11-25.
+
+Start here, in this order (do not re-explore the repo beyond what these leave open):
+1. /mnt/hpccs01/home/n9985158/phd/euk-singlem/annotation_workflow/PLAN_db_annotation_by_dec2.md   (the plan: why, tiers, schedule, what is IN and OUT of scope; follow it)
+2. /mnt/hpccs01/home/n9985158/phd/euk-singlem/AGENTS.md, then MEMORY.md (read the benchmark entries: yardstick, v2 truth, RNA truth results), TODO.md (sections "Annotator benchmark" B1-B9 and v2 V1-V6, "Marker discovery"), ARCHITECTURE.md (annotation_workflow), RUNBOOK.md steps 3b, 3a, 3d, 3g, annotation_workflow/README.md
+3. /mnt/hpccs01/home/n9985158/phd/PROJECTS.md (priorities)
+Another agent is building a separate BUSCO predictor head-to-head (annotation_workflow/PLAN_busco_predictor.md, rules/busco_compare.smk). Do not touch those files; shared files (snakefile, config.yaml, pixi.toml) need small, separate commits and a `git pull`-style check of `git log` before you edit them.
+
+Your goal: the user must be able to choose, by about 2026-11-25, (a) the best tool for Tier A (microbial eukaryotes: fungi, P10K protists, algae; 6.7k genomes, 0.39 Tbp) and (b) the largest genome size up to which that tool can annotate genome-wide within the compute budget (Tier B). So deliver:
+- Scoring of the tools already coded (miniprot, miniprot_sensitive, metaeuk, augustus) against the RNA-seq truth on the usable truth genomes: marker metrics, genome-wide metrics (`gw_*`), and per-clade summaries. Nothing has been scored on real truth yet: the first scored run is `serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true` (RUNBOOK 3g); the user starts it. Of the 9 test benchmark genomes, 3 are unusable by the truth checks (Trypanosoma cruzi: trans-splicing; Blepharisma stoltei: 15 bp introns; Naegleria gruberi: GFF contig names are RefSeq NW_*, genome GenBank GG*; two others have no RNA-seq). Fix the cheap ones (the sequence-name mapping from the assembly report) and exclude the rest explicitly.
+- Cost per Mb of each tool run genome-wide (CPU-s and peak GB), measured, not guessed. Genome-wide Augustus is known: 1.2-1.7 min per Mb on one CPU.
+- A reference-free metric: BUSCO in protein mode (`-m proteins`, eukaryota_odb12, the metapackage busco env 6.1.0) on each tool's predicted proteome per genome.
+- A broader truth set: extend the RNA-seq truth to about 25-30 genomes across the clades (take them from outputs/benchmark_panel/panel.tsv panel A, prefer small genomes because the alignment budget is the cost; the `rt_*` rules already do the work, the user runs them).
+- Optional, drop first if time is short: one Helixer check on a GPU node (lineage models: fungi, land_plant, vertebrate, invertebrate; no protist model).
+- Then a decision memo: table of tool x clade (accuracy, cost per Mb), recommendation per tier, and the proposed `max_genome_mb`. Put it in an executed notebook section (annotator_benchmark.ipynb) and in MEMORY.md/TODO.md/HISTORY.md.
+OUT of scope this round (add one line to TODO instead): GlimmerHMM, SNAP, CodingQuarry, GeMoMa, Spaln, combiners, Funannotate, panel B, marker discovery runs, provenance B5.
+
+Ground rules:
+- Branch `annotation` in /mnt/hpccs01/home/n9985158/phd/euk-singlem. Commit often in small pieces (terse "area: what" messages, only intended files); tests are unittest; update RUNBOOK/ARCHITECTURE/TODO/MEMORY/HISTORY in the same commits as the code. Uncommitted edits by others may exist (git status): do not commit what is not yours.
+- Sandbox: 8 CPUs / 32 GB, no network, ~2 min tool timeout, /tmp scratch vanishes. You may run unit tests, snakemake dry runs (-n, targets BEFORE --config) and small trials on one tiny genome. You must NOT launch real Snakemake runs or big jobs; the user starts them (alias `serpent`). Write exact commands and expected outputs into RUNBOOK, and tell the user what to paste back.
+- Read the newest logs before stating any status (AGENTS.md "Check the latest logs first"). Rules whose params/resources read a checkpoint table must list it as an input. Never edit the snakefile or scripts while the user has jobs queued from them: ask first.
+- The user's time is the scarce resource: batch your requests, name the day each run is needed, and keep each run's command short.
+
+Report back with: what you changed (files), tests and dry-run results, the commands the user must run next and what each should produce, and the decision-relevant numbers as soon as they exist. If a step in the plan turns out wrong or unmeasurable, say so and propose the smallest alternative.
