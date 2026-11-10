@@ -66,7 +66,7 @@ submit via `snakemake_mqsub`, the user starts big runs.
 ## Run status (read from the latest logs on 2026-11-06; re-check before relying on it)
 - `metapackage_workflow`: last run `2026-10-30T110030` (phase 1: TSA download, cleanup, manifest) finished 4/4 steps. Nothing since.
 - `tree_workflow`: last run `2026-10-30T164914` (`output_subset_family5`) finished 1,856/1,856 steps on 2026-10-31 00:43.
-- `annotation_workflow`: no Snakemake run yet (no `.snakemake`, `outputs/` holds only `benchmark_panel/scan`, made 2026-11-04).
+- `annotation_workflow` (corrected 2026-11-10 from `annotation_workflow/.snakemake/log`): runs exist since 2026-11-06. 2026-11-09T125116 stopped after 20 min on `bm_reference` errors (the checkpoint-input gotcha, fixed); 2026-11-09T131444 finished 58/58 steps in 4 h 52 min (ends in `rt_report_all`: RNA-seq truth reports for the 9 test benchmark genomes, results in the 'First RNA-seq truth results' entry above). Not run: the benchmark itself scored against the truth, tool environments (V4), the annotator rules (V5), panel B (V6). No cluster jobs running 2026-11-10.
 - `benchmarking_workflow`: last run 2026-10-07.
 - No euk-singlem cluster jobs in `~/qsub_logs` after 2026-10-31 (only the tree/famsa/bmge/external BUSCO jobs of 2026-10-30).
 
