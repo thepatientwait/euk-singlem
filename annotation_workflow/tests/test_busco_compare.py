@@ -95,6 +95,8 @@ class TestCollect(unittest.TestCase):
         self.assertEqual(row["single"] + row["dup"] + row["frag"] + row["missing"], syn.N_MARKERS)
         self.assertEqual(row["busco_version"], "6.1.0")
         self.assertTrue(all(c["ok"] == 1 for c in costs))
+        sizes = {g["genome_acc"]: g["genome_mb"] for g in self.panel}
+        self.assertTrue(all(c["input_mb"] == sizes[c["acc"]] for c in costs))                 # the assembly size from the panel, not the file size
         self.assertEqual(len(costs), len(summary))
 
     def test_missing_arm_is_reported_not_invented(self):

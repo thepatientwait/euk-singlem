@@ -128,7 +128,9 @@ def collect(panel, runs_dir, predictors, lineage="eukaryota_odb12"):
             row.update(predictor=p, failed=int(failed), **counts_of(rows))
             row.update({k: cost.get(k, "") for k in ("busco_version", "threads", "wall_s", "cpu_s", "peak_tree_rss_mb", "max_process_rss_mb", "augustus_species")})
             summary.append(row)
-            costs.append({k: cost.get(k, "") for k in COST_COLUMNS} | {"acc": g["genome_acc"], "predictor": p, "ok": int(not failed), "augustus_long": int(bool(cost.get("augustus_long")))})
+            # the runner only knows the file size (x3.2 for .gz); the panel has the assembly size, which is what the phase-2 projection is made in
+            costs.append({k: cost.get(k, "") for k in COST_COLUMNS} | {"acc": g["genome_acc"], "predictor": p, "ok": int(not failed), "augustus_long": int(bool(cost.get("augustus_long"))),
+                                                                       "input_mb": g["genome_mb"] if g.get("genome_mb") else cost.get("input_mb", "")})
             if not failed:
                 markers += [{"genome_acc": g["genome_acc"], "predictor": p, **{k: r[k] for k in MARKER_COLUMNS[2:]}} for r in rows]
     return summary, markers, costs, missing
