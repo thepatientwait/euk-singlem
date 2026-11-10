@@ -531,6 +531,8 @@ def fill_reference_gaps(tree, leaves, red_cutoffs, phylum_floor=None, lineages=N
       3. by a generic placeholder named after the nearest named higher taxon, else the clade's kingdom group, else Eukarya (``Fungi_p3``),
          numbered in the order of the clade's first genome so that names do not depend on the tree layout.
     Returns the list of gap rows (rank, name, source, n_refs, red, first_genome). Names are stored in ``leaf.strict`` like database names.
+    Every name is given to exactly one clade, so a database taxon that is split over several clades by the tree (polyphyly) can end up with more
+    than one gap name at the rank above; database names themselves are never touched.
     """
     lineages = lineages or {}
     rows = []
@@ -587,7 +589,6 @@ def fill_reference_gaps(tree, leaves, red_cutoffs, phylum_floor=None, lineages=N
             for m in members:
                 m.strict[rank] = name
             rows.append({"rank": rank, "name": name, "source": source, "n_refs": len(members), "red": unit.red if unit.red is not None else 1.0, "first_genome": first})
-        harmonise_higher_ranks(leaves)                    # one name can come from several clades (polyphyly): keep one parent chain
     return rows
 
 
@@ -732,6 +733,7 @@ def assign_taxonomy(tree, known_tax, red_cutoffs, phylum_floor_quantile=None, li
     stats = {
         "reference_blank_ranks_filled": filled,
         "gaps": gaps,
+        "explicit": explicit,
         "kingdom_rows": kingdom_rows,
         "leaves": len(leaves),
         "reference": len(reference),
