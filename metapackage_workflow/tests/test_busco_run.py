@@ -96,6 +96,19 @@ class TestBuscoRun(unittest.TestCase):
         models = br.BuscoRun(self.run).gff_models("1at2759")
         self.assertEqual([m.exons for m in models], [[(11, 100)]])
 
+    def test_run_without_any_hit_still_condenses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "p10k" / "G2" / "run_eukaryota_odb12"
+            (run / "busco_sequences" / "single_copy_busco_sequences").mkdir(parents=True)
+            (run / "miniprot_output").mkdir()
+            (run / "full_table.tsv").write_text(TABLE.split("1at2759")[0])
+            self.assertEqual(br.BuscoRun(run).layout, "legacy")
+            br.condense_run(run)
+            checked = br.BuscoRun(run)
+            self.assertEqual(checked.layout, "condensed")
+            self.assertEqual(checked.protein_records("1at2759"), [])
+            self.assertFalse((run / "miniprot_output").exists())
+
     def test_condense_is_idempotent(self):
         br.condense_run(self.run)
         again = br.condense_run(self.run)

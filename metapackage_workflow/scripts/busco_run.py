@@ -211,6 +211,10 @@ def condense_run(run_dir, remove: bool = True) -> Dict[str, int]:
                         text = _tag_targets(text, path.name[: -len(EXT[kind])])
                     out.write(text if text.endswith("\n") or not text else text + "\n")
             os.replace(tmp, run_dir / name)
+        if not any((run_dir / name).exists() for name in FILES.values()):
+            # a genome with no BUSCO hit at all (all Missing): keep an empty marker so the run still reads as condensed
+            with gzip.open(run_dir / FILES["proteins"], "wt"):
+                pass
     if remove:
         _tidy_genome_dir(run_dir.parent, stats)
         for name in DISPOSABLE:
