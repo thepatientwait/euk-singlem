@@ -152,3 +152,71 @@ class TestMapping(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def entrez_record(tax_id, name, rank, lineage):
+    return {"TaxId": str(tax_id), "ScientificName": name, "Rank": rank,
+            "LineageEx": [{"TaxId": str(i), "ScientificName": n, "Rank": r} for i, n, r in lineage]}
+
+
+ROOT = [(131567, "cellular organisms", "cellular root"), (2759, "Eukaryota", "domain")]
+
+
+class TestKingdomAndClades(unittest.TestCase):
+    """Kingdom-level group and the clade names are extra columns; the seven-rank string used by the metapackage is unchanged."""
+
+    def test_protist_has_no_formal_kingdom_so_the_first_clade_under_eukaryota_is_used(self):
+        rec = entrez_record(2833, "Xanthophyceae", "class",
+                            ROOT + [(2698737, "Sar", "clade"), (33634, "Stramenopiles", "clade"), (2696291, "Ochrophyta", "clade"), (1, "PX clade", "clade")])
+        lin, _ = ft.lineage_from_entrez_record(rec)
+        self.assertEqual(lin.kingdom, "")
+        self.assertEqual(ft.kingdom_group(lin.kingdom, lin.clades), ("Sar", "ncbi_clade"))
+        self.assertEqual([n for n, _ in lin.clades], ["Sar", "Stramenopiles", "Ochrophyta", "PX clade", "Xanthophyceae"])
+
+    def test_formal_kingdom_wins(self):
+        rec = entrez_record(5059, "Aspergillus flavus", "species",
+                            ROOT + [(33154, "Opisthokonta", "clade"), (4751, "Fungi", "kingdom"), (451864, "Dikarya", "subkingdom"), (4890, "Ascomycota", "phylum")])
+        lin, _ = ft.lineage_from_entrez_record(rec)
+        self.assertEqual(ft.kingdom_group(lin.kingdom, lin.clades), ("Fungi", "ncbi_kingdom"))
+
+    def test_taxon_directly_under_eukaryota_names_itself(self):
+        lin, _ = ft.lineage_from_entrez_record(entrez_record(2763, "Rhodophyta", "phylum", ROOT))
+        self.assertEqual(ft.kingdom_group(lin.kingdom, lin.clades), ("Rhodophyta", "ncbi_lineage"))
+
+    def test_nothing_known_gives_blank(self):
+        self.assertEqual(ft.kingdom_group("", ()), ("", ""))
+
+    def test_clade_cleaning_drops_blanks_duplicates_and_separators(self):
+        out = ft.clean_clades([("cellular organisms", "cellular root"), ("Eukaryota incertae sedis", "clade"), ("A|B", "no rank"), ("A|B", "clade"), ("C", "Sub Class")])
+        self.assertEqual(out, (("A_B", "no_rank"), ("C", "sub_class")))
+
+    def test_mapping_has_kingdom_columns_and_keeps_the_seven_rank_string(self):
+        lineage = ft.Lineage(1, ft.clean_ranks({"phylum": "P", "class": "C", "order": "O", "family": "F", "genus": "G", "species": "G x"}),
+                             None, "", (("Sar", "clade"), ("Alveolata", "clade")))
+        out = ft.build_mapping(pl.DataFrame({"genome_acc": ["a"], "tax_id": [1]}), {1: lineage})
+        self.assertEqual(out["kingdom"][0], "Sar")
+        self.assertEqual(out["kingdom_source"][0], "ncbi_clade")
+        self.assertEqual(out["ncbi_lineage"][0], "Sar:clade|Alveolata:clade")
+        self.assertEqual(out["tax_status"][0], "complete")                       # kingdom never changes tax_status
+        self.assertEqual(out["parsed_taxon_string"][0].count(";"), 6)            # exactly seven ranks, no k__
+
+    def test_datasets_lineage_ids_are_resolved_to_names(self):
+        rec = {"taxonomy": {"tax_id": 2833, "parents": [1, 131567, 2759, 2698737, 33634], "classification": {"class": {"name": "Xanthophyceae"}}}}
+        lin, _ = ft.lineage_from_datasets_record(rec)
+        self.assertEqual(lin.ancestor_ids, (1, 131567, 2759, 2698737, 33634)); self.assertEqual(lin.clades, ())
+
+        def efetch(db, id, retmode):
+            return id
+        names = {"2698737": ("Sar", "clade"), "33634": ("Stramenopiles", "clade"), "2833": ("Xanthophyceae", "class")}
+        reads = lambda ids: [{"TaxId": i, "ScientificName": names[i][0], "Rank": names[i][1]} for i in ids.split(",") if i in names]
+        with mock.patch("Bio.Entrez.efetch", side_effect=lambda **kw: type("H", (), {"close": lambda s: None, "ids": kw["id"]})()), \
+                mock.patch("Bio.Entrez.read", side_effect=lambda h: reads(h.ids)):
+            out = ft.fill_clades({2833: lin}, "x@y")
+        self.assertEqual([n for n, _ in out[2833].clades], ["Sar", "Stramenopiles"])
+        self.assertEqual(ft.kingdom_group(out[2833].kingdom, out[2833].clades)[0], "Sar")
+
+    def test_fill_clades_failure_keeps_lineages(self):
+        lin = ft.Lineage(1, {"domain": "Eukarya"}, None, "", (), (2759, 5))
+        with mock.patch("Bio.Entrez.efetch", side_effect=OSError("offline")):
+            out = ft.fill_clades({1: lin}, "x@y")
+        self.assertEqual(out[1].clades, ())

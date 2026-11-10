@@ -83,6 +83,12 @@ def main() -> None:
     # no BUSCO QC manifest. Lets the notebooks judge transcriptome (tsa) tips separately.
     groups = read_source_groups(list(getattr(snakemake.input, "busco_manifests", []) or []))
 
+    kingdom = None
+    if getattr(snakemake.input, "kingdom", None):
+        # kingdom-level group (annotation only, written by assign_taxonomy): Fungi / Metazoa / Viridiplantae / Sar / ...; blank when ambiguous
+        kingdom = (pl.read_csv(str(snakemake.input.kingdom), separator="\t", infer_schema_length=0)
+                   .select("genome_id", pl.col("kingdom").fill_null(""), pl.col("source").fill_null("").alias("kingdom_source")))
+
     metadata = (
         pl.concat([reference, target], how="vertical_relaxed")
         .unique(subset=["genome_id"], keep="last")
@@ -90,7 +96,9 @@ def main() -> None:
         .with_columns(pl.col("genome_id").map_elements(lambda g: group_of(g, groups), return_dtype=pl.String).alias("source_group"))
         .sort("genome_id")
     )
-    
+    if kingdom is not None:
+        metadata = metadata.join(kingdom, on="genome_id", how="left").with_columns(pl.col("kingdom").fill_null(""), pl.col("kingdom_source").fill_null(""))
+
     output_path = Path(str(snakemake.output.metadata))
     output_path.parent.mkdir(parents=True, exist_ok=True)
     metadata.write_csv(output_path, separator=",")

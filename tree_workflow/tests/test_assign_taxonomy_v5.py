@@ -33,7 +33,7 @@ def run_rows(newick, known, cutoffs=CUTOFFS):
 class TestNovelty(unittest.TestCase):
     """assign_taxonomy writes how new each leaf is, so the metadata no longer re-parses placeholder names."""
 
-    NWK = "(((c:1,e:1)n3|RED=0.4:0.1,a:1)n2|RED=0.3:0.1,d:1)n1|RED=0.2:0.1;"
+    NWK = "(((c:1,e:1)n3|RED=0.94:0.1,a:1)n2|RED=0.93:0.1,d:1)n1|RED=0.92:0.1;"      # all inside one genus (RED > genus cutoff 0.9)
 
     def test_known_species_and_new_species_in_a_known_genus(self):
         known = {"a": full("P", "C", "O", "F", "G", "G a"), "c": full("P", "C", "O", "F", "G", "G x"),
@@ -254,7 +254,7 @@ class TestPlaceholders(unittest.TestCase):
         known = {"a": full("P1", "C1", "O1", "F1", "G1", "G1 a"),
                  "b": full("P1", "C1", "O1", "F1", "G1", "G1 b"),
                  "c": full("P1", "C1", "O1", "F1", "G1", "G1 sp_1")}
-        nwk = "((a|RED=1:0.1,b|RED=1:0.1,t|RED=1:0.1)|RED=0.5:0.1,c|RED=1:0.1)|RED=0.3;"
+        nwk = "((a|RED=1:0.1,b|RED=1:0.1,t|RED=1:0.1)|RED=0.92:0.1,c|RED=1:0.1)|RED=0.91;"
         parsed, _, _ = run(nwk, known)
         self.assertEqual(parsed["t"]["genus"], "G1")
         self.assertEqual(parsed["t"]["species"], "G1 sp_2")
@@ -262,7 +262,7 @@ class TestPlaceholders(unittest.TestCase):
     def test_unique_species_per_target(self):
         known = {"a": full("P1", "C1", "O1", "F1", "G1", "G1 a"),
                  "b": full("P1", "C1", "O1", "F1", "G1", "G1 b")}
-        nwk = "(((a|RED=1:0.1,b|RED=1:0.1)|RED=0.5:0.1,t1|RED=1:0.1)|RED=0.4:0.1,t2|RED=1:0.1)|RED=0.3;"
+        nwk = "(((a|RED=1:0.1,b|RED=1:0.1)|RED=0.94:0.1,t1|RED=1:0.1)|RED=0.93:0.1,t2|RED=1:0.1)|RED=0.92;"
         parsed, targets, _ = run(nwk, known)
         self.assertEqual({parsed["t1"]["species"], parsed["t2"]["species"]}, {"G1 sp_1", "G1 sp_2"})
 
@@ -345,3 +345,210 @@ class TestMonotoneInputUnchanged(unittest.TestCase):
     def test_guard_fires_on_a_non_monotone_tree_and_changes_output_only_there(self):
         bad = self.NWK.replace("RED=0.9:0.1,t", "RED=0.3:0.1,t")     # child 0.3 below its parent 0.6
         self.assertEqual(run(bad, self.KNOWN)[2]["red_raised_to_parent"], 1)
+
+
+class TestDeepNodesKeepOnlyThePhylum(unittest.TestCase):
+    """A node older than the phylum cutoff used to keep EVERY inherited label (down to the species)."""
+    KNOWN = {"a": full("P", "C", "O", "F", "G", "G a"), "t": ""}
+
+    def test_target_beside_a_single_reference_at_a_deep_node_is_not_the_same_species(self):
+        # RED 0.3 < phylum cutoff 0.5: a and t split before the phylum level
+        rows = run_rows("(a|RED=1:0.1,t|RED=1:0.1)|RED=0.3:0.1;", self.KNOWN)
+        parsed = at.parse_tax(rows["t"]["taxonomy"])
+        self.assertEqual(parsed["phylum"], "P")                         # the phylum label is still kept (conservative)
+        for rank in ("class", "order", "family", "genus", "species"):
+            self.assertNotEqual(parsed[rank], at.parse_tax(rows["a"]["taxonomy"])[rank], rank)
+        self.assertEqual(rows["t"]["novelty"], "class")
+
+    def test_same_tree_at_a_shallow_node_still_inherits_the_species(self):
+        rows = run_rows("(a|RED=1:0.1,t|RED=1:0.1)|RED=0.995:0.1;", self.KNOWN)
+        self.assertEqual(rows["t"]["novelty"], "known")
+
+    def test_node_between_phylum_and_class_cutoff_keeps_the_phylum_only(self):
+        rows = run_rows("(a|RED=1:0.1,t|RED=1:0.1)|RED=0.55:0.1;", self.KNOWN)
+        self.assertEqual(rows["t"]["novelty"], "class")
+        self.assertEqual(at.parse_tax(rows["t"]["taxonomy"])["phylum"], "P")
+
+    def test_reference_labels_are_never_changed_by_truncation(self):
+        rows = run_rows("(a|RED=1:0.1,t|RED=1:0.1)|RED=0.3:0.1;", self.KNOWN)
+        self.assertEqual(at.parse_tax(rows["a"]["taxonomy"])["species"], "G a")
+
+
+def _clade(prefix, phylum, n=5):
+    """n references of one phylum in a pure clade with crown RED set by the caller."""
+    return [(f"{prefix}{i}", full(phylum, f"C{phylum}", f"O{phylum}", f"F{phylum}", f"G{phylum}", f"G{phylum} {prefix}{i}")) for i in range(n)]
+
+
+class TestPhylumFloor(unittest.TestCase):
+    """phylum_floor_quantile: a new phylum only below the crown RED of the deepest established phylum."""
+
+    def build(self, target_red):
+        # six clean phyla P1..P6, crown RED 0.30 (the deepest = the floor), 0.35, 0.40, 0.45, 0.60, 0.70; the target t is a sister of the
+        # mixed pair (P3, P4) and the node holding all three has RED `target_red`
+        crown_red = {"P1": 0.30, "P2": 0.35, "P3": 0.40, "P4": 0.45, "P5": 0.60, "P6": 0.70}
+        known, parts = {"t": ""}, {}
+        for phylum, red in crown_red.items():
+            members = _clade(phylum.lower(), phylum)
+            known.update(dict(members))
+            parts[phylum] = "(" + ",".join(f"{n}|RED=1:0.1" for n, _ in members) + f")|RED={red}:0.1"
+        pair = f"({parts['P3']},{parts['P4']})|RED={target_red}:0.1"
+        nwk = f"(({pair},t|RED=1:0.1)|RED={target_red}:0.1,{parts['P1']},{parts['P2']},{parts['P5']},{parts['P6']})|RED=0.1;"
+        return nwk, known
+
+    def test_floor_is_the_deepest_clean_phylum_crown(self):
+        nwk, known = self.build(0.25)
+        tree = at.read_red_tree(nwk)
+        leaves = at.annotate_leaves(tree, known)
+        at.harmonise_higher_ranks(leaves); at.annotate_internal_nodes(tree); at.enforce_monotone_red(tree)
+        crowns = at.phylum_red_crowns(tree, leaves)
+        self.assertEqual(set(crowns), {"P1", "P2", "P3", "P4", "P5", "P6"})
+        self.assertAlmostEqual(at.phylum_red_floor(crowns, 0.0), 0.30)
+
+    def test_deeper_than_every_phylum_is_a_new_phylum(self):
+        nwk, known = self.build(0.25)                              # t joins the (P3, P4) pair at RED 0.25 < floor 0.30
+        rows = {r["genome_id"]: r for r in sum(at.assign_taxonomy(at.read_red_tree(nwk), known, CUTOFFS, phylum_floor_quantile=0.0)[:2], [])}
+        self.assertEqual(rows["t"]["novelty"], "phylum")
+
+    def test_between_floor_and_cutoff_is_not_a_new_phylum(self):
+        nwk, known = self.build(0.38)                              # older than the median cutoff 0.5, but inside the range of established phyla
+        ref, tgt, stats = at.assign_taxonomy(at.read_red_tree(nwk), known, CUTOFFS, phylum_floor_quantile=0.0)
+        rows = {r["genome_id"]: r for r in ref + tgt}
+        self.assertNotEqual(rows["t"]["novelty"], "phylum")
+        self.assertIn(at.parse_tax(rows["t"]["taxonomy"])["phylum"], {"P3", "P4"})     # named by the majority of the mixed node
+        self.assertAlmostEqual(stats["phylum_floor"], 0.30)
+
+    def test_without_a_floor_behaviour_is_the_median_cutoff_rule(self):
+        nwk, known = self.build(0.25)
+        ref, tgt, stats = at.assign_taxonomy(at.read_red_tree(nwk), known, CUTOFFS)
+        self.assertIsNone(stats["phylum_floor"])
+
+
+def run_full(newick, known, cutoffs=CUTOFFS, **kwargs):
+    tree = at.read_red_tree(newick)
+    ref, tgt, stats = at.assign_taxonomy(tree, known, cutoffs, **kwargs)
+    return {r["genome_id"]: r for r in ref + tgt}, stats
+
+
+def leaf(name):
+    return f"{name}|RED=1:0.1"
+
+
+class TestDatabaseGaps(unittest.TestCase):
+    """References with a blank rank but named lower ranks get a database-level name; targets near them are not 'new' there."""
+    KNOWN = {"a1": full("", "Bigyra", "O1", "F1", "G1", "G1 a"), "a2": full("", "Bigyra", "O1", "F1", "G1", "G1 b"),
+             "b": full("P", "C", "O2", "F2", "G2", "G2 b"), "t": ""}
+
+    def test_single_subclade_names_the_gap_after_it_and_targets_inherit_it(self):
+        nwk = f"((({leaf('a1')},{leaf('a2')})|RED=0.97:0.1,{leaf('t')})|RED=0.96:0.1,{leaf('b')})|RED=0.0;"
+        rows, stats = run_full(nwk, self.KNOWN)
+        for g in ("a1", "a2", "t"):
+            self.assertEqual(at.parse_tax(rows[g]["taxonomy"])["phylum"], "Bigyra_p", g)
+        self.assertNotEqual(rows["t"]["novelty"], "phylum")
+        self.assertEqual([(r["rank"], r["name"], r["source"]) for r in stats["gaps"]], [("phylum", "Bigyra_p", "subclade")])
+
+    def test_a_target_beside_a_gap_lineage_is_new_at_class_not_at_phylum(self):
+        # joins the lineage at RED 0.55 (older than a class): new class, but the phylum is the lineage's own
+        nwk = f"((({leaf('a1')},{leaf('a2')})|RED=0.97:0.1,{leaf('t')})|RED=0.55:0.1,{leaf('b')})|RED=0.0;"
+        rows, _ = run_full(nwk, self.KNOWN)
+        self.assertEqual(rows["t"]["novelty"], "class")
+
+    def test_two_subclades_in_a_young_clade_get_one_generic_placeholder(self):
+        known = {"x1": full("", "C1", "O1", "F1", "G1", "G1 a"), "x2": full("", "C1", "O1", "F1", "G1", "G1 b"),
+                 "y1": full("", "C2", "O2", "F2", "G2", "G2 a"), "y2": full("", "C2", "O2", "F2", "G2", "G2 b"), "b": full("P", "C", "O3", "F3", "G3", "G3 b")}
+        nwk = f"((({leaf('x1')},{leaf('x2')})|RED=0.9:0.1,({leaf('y1')},{leaf('y2')})|RED=0.9:0.1)|RED=0.55:0.1,{leaf('b')})|RED=0.0;"
+        rows, stats = run_full(nwk, known)
+        self.assertEqual({at.parse_tax(rows[g]["taxonomy"])["phylum"] for g in ("x1", "x2", "y1", "y2")}, {"Eukarya_p1"})
+        self.assertEqual([(r["name"], r["source"]) for r in stats["gaps"]], [("Eukarya_p1", "generic")])
+
+    def test_two_subclades_in_an_old_clade_are_separate_units(self):
+        known = {"x1": full("", "C1", "O1", "F1", "G1", "G1 a"), "x2": full("", "C1", "O1", "F1", "G1", "G1 b"),
+                 "y1": full("", "C2", "O2", "F2", "G2", "G2 a"), "y2": full("", "C2", "O2", "F2", "G2", "G2 b"), "b": full("P", "C", "O3", "F3", "G3", "G3 b")}
+        nwk = f"((({leaf('x1')},{leaf('x2')})|RED=0.9:0.1,({leaf('y1')},{leaf('y2')})|RED=0.9:0.1)|RED=0.4:0.1,{leaf('b')})|RED=0.0;"   # 0.4 < phylum cutoff
+        rows, _ = run_full(nwk, known)
+        self.assertEqual(at.parse_tax(rows["x1"]["taxonomy"])["phylum"], "C1_p")
+        self.assertEqual(at.parse_tax(rows["y1"]["taxonomy"])["phylum"], "C2_p")
+
+    LIN = {"x1": [("Sar", "clade"), ("Stram", "clade"), ("C1", "class")], "x2": [("Sar", "clade"), ("Stram", "clade"), ("C1", "class")],
+           "y1": [("Sar", "clade"), ("Stram", "clade"), ("C2", "class")], "y2": [("Sar", "clade"), ("Stram", "clade"), ("C2", "class")],
+           "b": [("Sar", "clade"), ("Alv", "clade"), ("P", "phylum")]}
+    KNOWN2 = {"x1": full("", "C1", "O1", "F1", "G1", "G1 a"), "x2": full("", "C1", "O1", "F1", "G1", "G1 b"),
+              "y1": full("", "C2", "O2", "F2", "G2", "G2 a"), "y2": full("", "C2", "O2", "F2", "G2", "G2 b"), "b": full("P", "C", "O3", "F3", "G3", "G3 b")}
+    NWK2 = f"((({leaf('x1')},{leaf('x2')})|RED=0.9:0.1,({leaf('y1')},{leaf('y2')})|RED=0.9:0.1)|RED=0.55:0.1,{leaf('b')})|RED=0.0;"
+
+    def test_an_existing_clade_that_unites_the_members_is_preferred(self):
+        rows, stats = run_full(self.NWK2, self.KNOWN2, lineages=self.LIN)
+        # 'Sar' also contains b, which has a phylum, so it would swallow an established taxon; 'Stram' is the highest clean clade
+        self.assertEqual({at.parse_tax(rows[g]["taxonomy"])["phylum"] for g in ("x1", "x2", "y1", "y2")}, {"Stram"})
+        self.assertEqual(stats["gaps"][0]["source"], "ncbi_clade")
+
+    def test_bucket_names_are_not_used_and_generic_names_carry_the_kingdom(self):
+        lin = {g: [("Sar", "clade"), ("unclassified Stram", "clade"), (c, "class")] for g, c in (("x1", "C1"), ("x2", "C1"), ("y1", "C2"), ("y2", "C2"))}
+        lin["b"] = [("Sar", "clade"), ("Alv", "clade"), ("P", "phylum")]
+        kingdoms = {g: ("Sar", "ncbi_clade") for g in ("x1", "x2", "y1", "y2", "b")}
+        rows, stats = run_full(self.NWK2, self.KNOWN2, lineages=lin, kingdom_info=kingdoms)
+        self.assertEqual(stats["gaps"][0]["source"], "generic")
+        self.assertEqual(stats["gaps"][0]["name"], "Sar_p1")
+
+    def test_a_clade_containing_a_named_phylum_is_not_used(self):
+        lin = dict(self.LIN, b=[("Sar", "clade"), ("Stram", "clade"), ("P", "phylum")])      # now Stram contains b as well
+        rows, stats = run_full(self.NWK2, self.KNOWN2, lineages=lin)
+        self.assertEqual(stats["gaps"][0]["source"], "generic")
+
+    def test_names_do_not_depend_on_the_order_of_the_leaves(self):
+        flipped = f"({leaf('b')},(({leaf('y2')},{leaf('y1')})|RED=0.9:0.1,({leaf('x2')},{leaf('x1')})|RED=0.9:0.1)|RED=0.55:0.1)|RED=0.0;"
+        a, _ = run_full(self.NWK2, self.KNOWN2)
+        b, _ = run_full(flipped, self.KNOWN2)
+        for g in ("x1", "x2", "y1", "y2"):
+            self.assertEqual(a[g]["taxonomy"], b[g]["taxonomy"], g)
+
+    def test_database_names_are_never_changed_and_gap_names_do_not_collide(self):
+        known = dict(self.KNOWN, c=full("Bigyra_p", "Z", "O9", "F9", "G9", "G9 c"))        # a real phylum already called Bigyra_p
+        nwk = f"(((({leaf('a1')},{leaf('a2')})|RED=0.97:0.1,{leaf('t')})|RED=0.96:0.1,{leaf('c')})|RED=0.3:0.1,{leaf('b')})|RED=0.0;"
+        rows, _ = run_full(nwk, known)
+        self.assertEqual(at.parse_tax(rows["c"]["taxonomy"])["phylum"], "Bigyra_p")
+        self.assertNotEqual(at.parse_tax(rows["a1"]["taxonomy"])["phylum"], "Bigyra_p")
+        self.assertEqual(at.parse_tax(rows["a1"]["taxonomy"])["class"], "Bigyra")
+
+
+class TestKingdom(unittest.TestCase):
+    KNOWN = {f"f{i}": full("P", "C", "O", "F", "G", f"G f{i}") for i in range(4)} | {"s1": full("Q", "D", "N", "E", "H", "H s"), "t": "", "u": ""}
+    INFO = {"f0": ("Fungi", "ncbi_kingdom"), "f1": ("Fungi", "ncbi_kingdom"), "f2": ("Fungi", "ncbi_kingdom"), "f3": ("Fungi", "ncbi_kingdom"), "s1": ("Sar", "ncbi_clade")}
+
+    def test_target_takes_the_kingdom_of_its_references(self):
+        nwk = f"(((({leaf('f0')},{leaf('f1')})|RED=0.9:0.1,{leaf('f2')},{leaf('f3')})|RED=0.8:0.1,{leaf('t')})|RED=0.7:0.1,{leaf('s1')},{leaf('u')})|RED=0.0;"
+        _, stats = run_full(nwk, self.KNOWN, kingdom_info=self.INFO)
+        k = {r["genome_id"]: r for r in stats["kingdom_rows"]}
+        self.assertEqual((k["f0"]["kingdom"], k["f0"]["source"]), ("Fungi", "database:ncbi_kingdom"))
+        self.assertEqual((k["t"]["kingdom"], k["t"]["source"]), ("Fungi", "inferred"))
+
+    def test_an_ambiguous_neighbourhood_stays_blank(self):
+        nwk = f"(({leaf('f0')},{leaf('s1')})|RED=0.5:0.1,{leaf('u')})|RED=0.0;"
+        _, stats = run_full(nwk, self.KNOWN, kingdom_info=self.INFO)
+        k = {r["genome_id"]: r for r in stats["kingdom_rows"]}
+        self.assertEqual((k["u"]["kingdom"], k["u"]["source"]), ("", "ambiguous"))
+
+    def test_kingdom_never_changes_novelty_or_the_taxonomy_string(self):
+        nwk = f"((({leaf('f0')},{leaf('f1')})|RED=0.9:0.1,{leaf('t')})|RED=0.8:0.1,{leaf('s1')})|RED=0.0;"
+        with_k, _ = run_full(nwk, self.KNOWN, kingdom_info=self.INFO)
+        without, _ = run_full(nwk, self.KNOWN)
+        self.assertEqual({g: r["taxonomy"] for g, r in with_k.items()}, {g: r["taxonomy"] for g, r in without.items()})
+        self.assertTrue(all(r["taxonomy"].count(";") == 6 for r in with_k.values()))
+
+
+class TestTolerantMixed(unittest.TestCase):
+    def build(self, n=30):
+        known = {f"a{i}": full("P1", "C1", "O1", "F1", "G1", f"G1 {i}") for i in range(n)}
+        known["odd"] = full("P2", "C2", "O2", "F2", "G2", "G2 x"); known["t"] = ""
+        leaves = ",".join(leaf(f"a{i}") for i in range(n))
+        return f"(({leaves},{leaf('odd')})|RED=0.4:0.1,{leaf('t')})|RED=0.3;", known           # clade RED below the phylum cutoff: no majority naming
+
+    def test_one_mislabelled_reference_makes_the_clade_ambiguous_by_default(self):
+        nwk, known = self.build()
+        rows, _ = run_full(nwk, known)
+        self.assertNotIn(at.parse_tax(rows["t"]["taxonomy"])["phylum"], {"P1"})
+
+    def test_with_a_purity_threshold_the_majority_label_is_used(self):
+        nwk, known = self.build()
+        rows, _ = run_full(nwk, known, mixed_purity=0.95)
+        self.assertEqual(at.parse_tax(rows["t"]["taxonomy"])["phylum"], "P1")
+        self.assertEqual(at.parse_tax(rows["odd"]["taxonomy"])["phylum"], "P2")           # the minority reference keeps its own label

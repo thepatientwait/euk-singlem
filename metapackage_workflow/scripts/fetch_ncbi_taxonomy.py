@@ -19,6 +19,14 @@ Output (snakemake.output.taxonomy): TSV with columns
     ``unresolved``  nothing below domain
   Genomes with no NCBI record are absent from the mapping (i.e. "missing").
 
+Extra columns (added Nov 2026; the seven-rank ``parsed_taxon_string`` that the SingleM metapackage uses is unchanged):
+    kingdom         kingdom-level group: the NCBI ``kingdom`` (Fungi, Metazoa, Viridiplantae) when the lineage has one,
+                    otherwise the highest named group under Eukaryota (``Sar``, ``Amoebozoa``, ``Rhodophyta`` ...); blank if none
+    kingdom_source  ``ncbi_kingdom`` | ``ncbi_clade`` | ``ncbi_lineage`` (blank when kingdom is blank)
+    ncbi_lineage    every named ancestor below Eukaryota, clades and informal ranks included, as ``name:rank|name:rank|...``
+                    (the tree workflow uses it to name unannotated ranks by an existing clade that unites their members)
+  Neither affects ``tax_status`` (most protists have no formal kingdom).
+
 Cleaning (applied once, here):
 * parenthetical text is removed; ``sp. X`` -> ``X``; a bare ``sp.`` -> ``species``;
   ``:`` and ``;`` -> ``_``
@@ -38,7 +46,7 @@ import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, List, NamedTuple, Optional
+from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 import polars as pl
 
@@ -59,10 +67,17 @@ DATASETS_BATCH_SIZE = 200
 ENTREZ_BATCH_SIZE = 200
 
 
+EUKARYOTA_ID = 2759
+FORMAL_KINGDOM_RANK = "kingdom"
+
+
 class Lineage(NamedTuple):
     taxon_id: int                        # primary tax ID of the queried taxon
     ranks: Dict[str, str]                # rank -> cleaned name (blank ranks omitted)
     species_id: Optional[int] = None     # tax ID of the species-level taxon, if any
+    kingdom: str = ""                    # formal NCBI kingdom (cleaned), if the lineage has one
+    clades: Tuple[Tuple[str, str], ...] = ()      # (name, rank) of every ancestor below Eukaryota, then the taxon itself
+    ancestor_ids: Tuple[int, ...] = ()   # tax IDs of the ancestors (Datasets gives IDs only; names are filled in by fill_clades)
 
     @property
     def species_key(self) -> int:
@@ -111,6 +126,34 @@ def format_lineage(ranks: Dict[str, str]) -> str:
     return ";".join(f"{PREFIXES[rank]}{ranks.get(rank, '')}" for rank in RANKS)
 
 
+def clean_clades(items: Iterable[Tuple[str, str]]) -> Tuple[Tuple[str, str], ...]:
+    """Cleaned (name, rank) pairs, top to bottom, without blanks, duplicates of a name or the root labels."""
+    out, seen = [], set()
+    for name, rank in items:
+        cleaned = clean_name(name).replace("|", "_")
+        if not cleaned or cleaned in seen or cleaned == "cellular organisms":
+            continue
+        seen.add(cleaned)
+        out.append((cleaned, str(rank or "no rank").lower().replace(" ", "_").replace("|", "_").replace(":", "_")))
+    return tuple(out)
+
+
+def kingdom_group(kingdom: str, clades: Tuple[Tuple[str, str], ...]) -> Tuple[str, str]:
+    """(name, source) of the kingdom-level group: formal kingdom, else the highest named group under Eukaryota."""
+    if kingdom:
+        return kingdom, "ncbi_kingdom"
+    for name, rank in clades:
+        if rank == "clade":
+            return name, "ncbi_clade"
+    if clades:
+        return clades[0][0], "ncbi_lineage"
+    return "", ""
+
+
+def format_clades(clades: Tuple[Tuple[str, str], ...]) -> str:
+    return "|".join(f"{name}:{rank}" for name, rank in clades)
+
+
 def index_duplicate_species(lineages: Dict[int, Lineage]) -> Dict[int, Lineage]:
     """Give taxa that share a species name a numeric suffix (ordered by tax ID).
 
@@ -149,14 +192,18 @@ def lineage_from_datasets_record(record: dict) -> Optional[tuple]:
         return None
     raw = {}
     species_id = None
+    kingdom = ""
     for rank, item in (taxonomy.get("classification", {}) or {}).items():
         mapped = RANK_ALIASES.get(rank.lower())
         if mapped and isinstance(item, dict):
             raw[mapped] = item.get("name", "")
             if mapped == "species" and item.get("id"):
                 species_id = int(item["id"])
+        elif rank.lower() == FORMAL_KINGDOM_RANK and isinstance(item, dict):
+            kingdom = clean_name(item.get("name", ""))
     secondary = [int(x) for x in taxonomy.get("secondary_tax_ids", []) or []]
-    return Lineage(tax_id, clean_ranks(raw), species_id), secondary
+    ancestors = tuple(int(x) for x in (taxonomy.get("parents") or taxonomy.get("lineage") or []) if str(x).isdigit())    # Datasets calls them "parents"
+    return Lineage(tax_id, clean_ranks(raw), species_id, kingdom, (), ancestors), secondary
 
 
 def lineage_from_entrez_record(record: dict) -> Optional[tuple]:
@@ -166,20 +213,34 @@ def lineage_from_entrez_record(record: dict) -> Optional[tuple]:
         return None
     raw = {}
     species_id = None
+    kingdom = ""
+    below_eukaryota, seen_eukaryota = [], False
     for item in record.get("LineageEx", []) or []:
-        mapped = RANK_ALIASES.get(str(item.get("Rank", "")).lower())
+        rank = str(item.get("Rank", "")).lower()
+        mapped = RANK_ALIASES.get(rank)
         if mapped:
             raw[mapped] = item.get("ScientificName", "")
             if mapped == "species" and item.get("TaxId"):
                 species_id = int(item["TaxId"])
+        if rank == FORMAL_KINGDOM_RANK:
+            kingdom = clean_name(item.get("ScientificName", ""))
+        if seen_eukaryota:
+            below_eukaryota.append((item.get("ScientificName", ""), item.get("Rank", "")))
+        if str(item.get("TaxId", "")) == str(EUKARYOTA_ID):
+            seen_eukaryota = True
     # LineageEx excludes the record itself; species-level records carry the species name
-    own_rank = RANK_ALIASES.get(str(record.get("Rank", "")).lower())
+    own_rank_name = str(record.get("Rank", "")).lower()
+    own_rank = RANK_ALIASES.get(own_rank_name)
     if own_rank:
         raw[own_rank] = record.get("ScientificName", "")
         if own_rank == "species":
             species_id = tax_id
+    if own_rank_name == FORMAL_KINGDOM_RANK:
+        kingdom = clean_name(record.get("ScientificName", ""))
+    if seen_eukaryota and tax_id != EUKARYOTA_ID:
+        below_eukaryota.append((record.get("ScientificName", ""), record.get("Rank", "")))
     secondary = [int(x) for x in record.get("AkaTaxIds", []) or []]
-    return Lineage(tax_id, clean_ranks(raw), species_id), secondary
+    return Lineage(tax_id, clean_ranks(raw), species_id, kingdom, clean_clades(below_eukaryota)), secondary
 
 
 # --------------------------------------------------------------------------
@@ -233,6 +294,44 @@ def query_entrez(tax_ids: List[int], email: str) -> Dict[int, Lineage]:
     return found
 
 
+def fill_clades(lineages: Dict[int, Lineage], email: str) -> Dict[int, Lineage]:
+    """Lineages that only know their ancestors' tax IDs (Datasets) get the names and ranks of those ancestors from Entrez.
+
+    One request per 200 distinct ancestor IDs (a few thousand in total, not one per genome). On failure the lineages are returned
+    unchanged: the kingdom then falls back to the formal NCBI kingdom, and no clade names are available.
+    """
+    need = sorted({a for lin in lineages.values() if not lin.clades for a in lin.ancestor_ids})
+    if not need:
+        return lineages
+    from Bio import Entrez
+
+    Entrez.email = email
+    info: Dict[int, Tuple[str, str]] = {}
+    try:
+        for number, batch in enumerate(_batches(need, ENTREZ_BATCH_SIZE), start=1):
+            logger.info("NCBI Entrez ancestor batch %d (%d IDs)", number, len(batch))
+            handle = Entrez.efetch(db="Taxonomy", id=",".join(map(str, batch)), retmode="xml")
+            try:
+                records = Entrez.read(handle)
+            finally:
+                handle.close()
+            for record in records:
+                info[int(record["TaxId"])] = (record.get("ScientificName", ""), record.get("Rank", ""))
+    except Exception as exc:
+        logger.error("Could not fetch ancestor names (%s); clade names and clade-based kingdoms are unavailable", exc)
+        return lineages
+    result = {}
+    for tax_id, lin in lineages.items():
+        if not lin.clades and lin.ancestor_ids:
+            ids = list(lin.ancestor_ids)
+            below = ids[ids.index(EUKARYOTA_ID) + 1:] if EUKARYOTA_ID in ids else []
+            pairs = [info[i] for i in below if i in info]
+            kingdom = lin.kingdom or next((clean_name(n) for i in ids for n, r in [info.get(i, ("", ""))] if r.lower() == FORMAL_KINGDOM_RANK), "")
+            lin = lin._replace(clades=clean_clades(pairs), kingdom=kingdom)
+        result[tax_id] = lin
+    return result
+
+
 def resolve_lineages(tax_ids: List[int], email: str) -> Dict[int, Lineage]:
     """Datasets first; anything it did not return (or all, if the CLI fails) via Entrez."""
     found: Dict[int, Lineage] = {}
@@ -251,13 +350,14 @@ def resolve_lineages(tax_ids: List[int], email: str) -> Dict[int, Lineage]:
             logger.error("NCBI Entrez query failed: %s", exc)
 
     wanted = set(tax_ids)
-    return {tax_id: lineage for tax_id, lineage in found.items() if tax_id in wanted}
+    found = {tax_id: lineage for tax_id, lineage in found.items() if tax_id in wanted}
+    return fill_clades(found, email)
 
 
 # --------------------------------------------------------------------------
 # Mapping
 # --------------------------------------------------------------------------
-MAPPING_COLUMNS = ["acc", "ncbi_id", *RANKS, "tax_status", "parsed_taxon_string"]
+MAPPING_COLUMNS = ["acc", "ncbi_id", *RANKS, "tax_status", "parsed_taxon_string", "kingdom", "kingdom_source", "ncbi_lineage"]
 
 
 def build_mapping(manifest: pl.DataFrame, lineages: Dict[int, Lineage]) -> pl.DataFrame:
@@ -273,11 +373,14 @@ def build_mapping(manifest: pl.DataFrame, lineages: Dict[int, Lineage]) -> pl.Da
         row.update({rank: ranks.get(rank, "") for rank in RANKS})
         row["tax_status"] = tax_status(ranks)
         row["parsed_taxon_string"] = format_lineage(ranks)
+        row["kingdom"], row["kingdom_source"] = kingdom_group(lineage.kingdom, lineage.clades)
+        row["ncbi_lineage"] = format_clades(lineage.clades)
         rows.append(row)
     if missing:
         logger.warning("No taxonomy found for %d genomes (e.g. %s)", len(missing), missing[:5])
     schema = {"acc": pl.Utf8, "ncbi_id": pl.Int64, **{r: pl.Utf8 for r in RANKS},
-              "tax_status": pl.Utf8, "parsed_taxon_string": pl.Utf8}
+              "tax_status": pl.Utf8, "parsed_taxon_string": pl.Utf8,
+              "kingdom": pl.Utf8, "kingdom_source": pl.Utf8, "ncbi_lineage": pl.Utf8}
     return pl.DataFrame(rows, schema=schema)
 
 

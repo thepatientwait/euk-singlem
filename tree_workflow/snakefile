@@ -873,7 +873,8 @@ rule prepare_taxonomy:
     output:
         taxonomy = TAXONOMY_PATHS["prepared"],
         conservative_taxonomy = TAXONOMY_PATHS["conservative"],
-        trusted_taxa = TAXONOMY_PATHS["trusted_taxa"]
+        trusted_taxa = TAXONOMY_PATHS["trusted_taxa"],
+        lineage_info = TAXONOMY_PATHS["lineage_info"]
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
@@ -897,7 +898,7 @@ rule prepare_taxonomy:
             complete = select_status(["complete"])            # all seven ranks: reference + trusted taxa
             usable = select_status(["complete", "partial"])   # anything with a rank below domain
 
-            for path in (output.taxonomy, output.conservative_taxonomy, output.trusted_taxa):
+            for path in (output.taxonomy, output.conservative_taxonomy, output.trusted_taxa, output.lineage_info):
                 Path(path).parent.mkdir(parents=True, exist_ok=True)
             complete.write_csv(output.taxonomy, separator="\t", include_header=False)
             usable.write_csv(output.conservative_taxonomy, separator="\t", include_header=False)
@@ -906,6 +907,15 @@ rule prepare_taxonomy:
                 taxon.strip() for lineage in complete["taxonomy"] for taxon in lineage.split(";")
             ))
             Path(output.trusted_taxa).write_text("\n".join(trusted) + ("\n" if trusted else ""), encoding="utf-8")
+
+            # kingdom-level group and NCBI clade names: used by assign_taxonomy only (annotation and naming of blank ranks), never by
+            # PhyloRank or the metapackage, which keep the seven-rank string. Mappings from before these columns existed give blanks.
+            extra = ["kingdom", "kingdom_source", "ncbi_lineage"]
+            if not set(extra) <= set(mapping.columns):
+                print(f"NOTE: {input.taxonomy_mapping} has no {extra} columns (rerun the taxonomy query rule to get them); lineage_info is blank.")
+                mapping = mapping.with_columns([pl.lit("").alias(c) for c in extra if c not in mapping.columns])
+            mapping.filter(pl.col("tax_status").is_in(["complete", "partial"])).select(pl.col("acc").alias("genome_id"), *[pl.col(c).fill_null("") for c in extra]) \
+                .write_csv(output.lineage_info, separator="\t")
 
 
 rule phylorank_decorate:
@@ -968,14 +978,20 @@ rule assign_taxonomy:
     input:
         red_tree = TAXONOMY_PATHS["red_tree"],
         red_cutoffs = TAXONOMY_PATHS["red_cutoffs"],
-        taxonomy = TAXONOMY_PATHS["conservative"]
+        taxonomy = TAXONOMY_PATHS["conservative"],
+        lineage_info = TAXONOMY_PATHS["lineage_info"]
     output:
         reference_taxonomy = TAXONOMY_PATHS["reference"],
         target_taxonomy = TAXONOMY_PATHS["target"],
         mixed_nodes = TAXONOMY_PATHS["mixed_nodes"],
+        database_gaps = TAXONOMY_PATHS["database_gaps"],
+        kingdom = TAXONOMY_PATHS["kingdom"],
         # split_map = TAXONOMY_PATHS["split_map"],
         # combine_map = TAXONOMY_PATHS["combine_map"],
         # partial_map = TAXONOMY_PATHS["partial_map"]
+    params:
+        phylum_floor_quantile = TAXONOMY_CONFIG.get("phylum_floor_quantile"),
+        mixed_purity = TAXONOMY_CONFIG.get("mixed_purity")
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
@@ -1012,6 +1028,7 @@ rule generate_metadata:
     input:
         reference_taxonomy = TAXONOMY_PATHS["reference"],
         target_taxonomy = TAXONOMY_PATHS["target"],
+        kingdom = TAXONOMY_PATHS["kingdom"],
         # download source (group) of every genome, for the source_group column
         busco_manifests = [str(METAPACKAGE_BUSCO_QC)] + ([EXTERNAL_PATHS["metadata"]["busco_qc"]] if USE_EXTERNAL else [])
     output:
