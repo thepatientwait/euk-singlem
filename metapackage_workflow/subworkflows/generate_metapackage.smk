@@ -367,7 +367,8 @@ checkpoint dereplicate_genomes:
     input:
         quality_report = config["generate"]["quality_report"]["checkm2_style"],
         busco_manifest = BUSCO["quality_control_results"],
-        marker_cds = MARKER_CDS_FROM_MANIFEST
+        marker_cds = MARKER_CDS_FROM_MANIFEST,
+        taxonomy = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
     output:
         clusters = config["generate"]["derep"]["cluster_definitions"],
         representatives = config["generate"]["derep"]["representatives"],
@@ -378,6 +379,7 @@ checkpoint dereplicate_genomes:
         min_aligned_fraction = config["singlem"]["derep"]["min_aligned_fraction"],
         precluster_method = config["singlem"]["derep"]["precluster_method"],
         cluster_method = config["singlem"]["derep"]["cluster_method"],
+        preserve_all_species = config["singlem"]["derep"].get("preserve_all_species", True),
         cds_template = lambda wildcards: MARKER_CDS
     threads: config["resources"]["coverm_cluster_threads"]
     retries: TOTAL_ATTEMPTS

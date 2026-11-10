@@ -86,6 +86,12 @@ singlem:
     min_aligned_fraction: 15   # percent of the marker CDS that must align; marker CDS are only ~100-400 kb
     precluster_method: skani
     cluster_method: skani
+    # true: after clustering, split every cluster that holds more than one species (taxonomy_mapping species) so each species
+    #   keeps its own representative (best BUSCO quality). Use when every known species must be in the tree (novelty estimation).
+    # false: plain ANI clustering; species that match another species at the ANI threshold are collapsed into its representative.
+    # Changing it changes the content of the same output files: rerun with --forcerun dereplicate_genomes (a params change is
+    # not seen by --rerun-triggers mtime), and the tree's `derep` variants must be rebuilt.
+    preserve_all_species: false
     # Points taken off a transcriptome's BUSCO completeness in the quality report, so a genome is the
     # representative whenever one shares its cluster
     tsa_quality_penalty: 50
