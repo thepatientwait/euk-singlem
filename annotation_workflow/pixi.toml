@@ -35,6 +35,19 @@ hmmer = "*"
 [feature.rnaseq.dependencies]
 hisat2 = "*"
 
+# BUSCO predictor head-to-head (rules/busco_compare.smk): one pinned BUSCO and the tool versions of metapackage_workflow's busco env
+[feature.busco.dependencies]
+python = "3.12.*"
+busco = "==6.1.0"
+miniprot = "==0.18"
+metaeuk = "==7.bba0d80"
+augustus = "==3.5.0"
+hmmer = "==3.4"
+sepp = "==4.5.5"
+bbmap = "==40.05"
+blast = "==2.17.0"
+prodigal = "==2.6.3"
+
 # executing the QC / benchmark notebooks
 [feature.notebook.dependencies]
 nbconvert = "*"
@@ -47,4 +60,5 @@ default = { solve-group = "all" }
 diamond = { features = ["diamond"], no-default-feature = true }
 annotate = { features = ["annotate"], no-default-feature = true }
 rnaseq = { features = ["rnaseq"], no-default-feature = true }
+busco = { features = ["busco"], no-default-feature = true }
 notebook = { features = ["notebook"], no-default-feature = false }

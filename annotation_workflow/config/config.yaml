@@ -195,6 +195,86 @@ rnaseq_truth:
   min_runs: 1                  # ... in this many runs
   canonical_only: false        # true: keep only GT-AG / GC-AG / AT-AC junctions (less noise, but drops real non-canonical introns)
 
+# --- BUSCO gene-predictor head-to-head (rules/busco_compare.smk; TODO P1, plan: PLAN_busco_predictor.md) -----------------------------------
+# Which predictor should BUSCO use for the ~29k genomes of phase 2: miniprot (BUSCO's default), MetaEuk or Augustus? One random genome per family
+# (the reference stratum) plus the Bin Chicken genomes, each run with all three; scored by complete single-copy markers, pass rates, per-marker occupancy,
+# agreement between predictors, cost, and (for genomes with a published proteome) a BUSCO-on-proteome ceiling. Run with `--config run_busco_compare=true`.
+busco_compare:
+  out_dir: "outputs/annotation/busco_compare"     # panel, runs, tables; a test subset writes its panel and tables to <out_dir>/test_subset, but the runs are shared
+  seed: 1
+  busco_version: "6.1.0"                           # recorded in every cost.json; the env is pinned to it in pixi.toml
+  lineage: eukaryota_odb12
+  busco_downloads: "../metapackage_workflow/busco_downloads"     # offline lineage (the metapackage's BUSCO_DOWNLOAD_PATH)
+  # reference stratum: one eligible genome per family, uniformly at random (seeded hash), among the genomes of the taxonomy table with tax_status complete and a family
+  min_genome_mb: 5
+  max_genome_mb: 0                                 # 0 = no upper size cap in the selection (arms below can have one)
+  min_contig_n50: 20000                            # 0 / empty N50 = unknown (JGI metadata): kept
+  external_genomes: "../tree_workflow/output/external/metadata/external_genomes.tsv"   # Bin Chicken genomes (cluster representatives)
+  external_n: 0                                    # 0 = all; else a seeded random subset of this size
+  include_unresolved: false                        # also the 263 unresolved P10K genomes (they reach the tree through the external route)
+  # test subset: 12 families spread over the major groups and sizes (nearest to a size quantile of the clade; up to test_max_genome_mb) + 6 Bin Chicken genomes spread over size
+  test_families: 12
+  test_external: 6
+  test_max_genome_mb: 900
+  reuse_existing_miniprot: false                   # false: rerun miniprot for the panel (same BUSCO version, no confounding by the mixed 6.0.0 / 6.1.0 results on disk)
+  # arms. `flag` is BUSCO's own predictor switch. The time and memory models are PILOT GUESSES (minutes = base + per_mb x genome size, mem likewise; both x attempt on a retry, time capped
+  # at max_hours): the pilot's cost.json / cluster logs replace them (RUNBOOK 3h). `max_genome_mb` 0 = every genome; set it for Augustus once the pilot has costed it.
+  # An arm is named freely; `predictor` (default: the name) is BUSCO's switch (miniprot | metaeuk | augustus). Augustus: `species` is a model name of the busco env
+  # (config/species), or `by_clade` = look up `augustus_species` below (phylum, else major group, else `default`). BUSCO's own default for eukaryota_odb12 is `fly`.
+  arms:
+    miniprot: {threads: 4, max_genome_mb: 0, base_minutes: 60,  minutes_per_mb: 0.3, base_mem_mb: 4000, mem_mb_per_mb: 15}
+    metaeuk:  {threads: 4, max_genome_mb: 0, base_minutes: 60,  minutes_per_mb: 0.5, base_mem_mb: 8000, mem_mb_per_mb: 30}
+    augustus: {threads: 4, max_genome_mb: 0, base_minutes: 120, minutes_per_mb: 3.0, base_mem_mb: 4000, mem_mb_per_mb: 5, species: by_clade}
+    # to test BUSCO's out-of-the-box Augustus on the same genomes add:  augustus_fly: {predictor: augustus, species: fly, threads: 4, max_genome_mb: 0, ...}
+  # closest model of the busco env's Augustus config (stage 0 trial on a 9 Mb Theileria: BUSCO's default `fly` found 11 of 129 Complete, Cryptosporidium_hominis 28, MetaEuk 58)
+  augustus_species:
+    default: Naegleria_gruberi                      # unknown clade (all Bin Chicken genomes, whose phylum is not known)
+    Other eukaryotes: Naegleria_gruberi
+    Fungi: Conidiobolus_coronatus
+    Viridiplantae: chlamydomonas
+    Metazoa: fly
+    Chordata: human
+    Arthropoda: fly
+    Mollusca: Argopecten_irradians
+    Cnidaria: Nematostella_vectensis
+    Nematoda: caenorhabditis
+    Platyhelminthes: schistosoma
+    Echinodermata: strongylocentrotus_purpuratus
+    Porifera: amphimedon
+    Streptophyta: arabidopsis
+    Chlorophyta: chlamydomonas
+    Ascomycota: aspergillus_nidulans
+    Basidiomycota: coprinus_cinereus
+    Apicomplexa: Cryptosporidium_hominis
+    Ciliophora: tetrahymena
+    Bacillariophyta: Phaeodactylum_tricornutum
+    Euglenozoa: Trypanosoma_cruzi
+    Rhodophyta: galdieria
+    Oomycota: Phaeodactylum_tricornutum
+    Amoebozoa: Naegleria_gruberi
+    Evosea: Naegleria_gruberi
+  max_hours: 48                                    # the queue cap per job
+  # thresholds (decision rule 2.4 of the plan; PROPOSED, the user confirms before the full run)
+  pass_thresholds: [20, 40]                        # tree (min_complete_markers) and metapackage QC
+  decision:
+    group_by: major_group                          # major_group (Metazoa / Fungi / Viridiplantae / Other eukaryotes) or clade (phylum, small phyla pooled)
+    min_group_genomes: 20                          # groups with fewer panel genomes do not enter the rule
+    keep_max_median_gain: 3                        # keep miniprot when the best other predictor gains at most this many complete markers (median) in every group ...
+    keep_max_pass_gain_pp: 1.0                     # ... and at most this many percentage points of pass rate at >= pass_thresholds[0]
+    max_duplicated_pp: 2.0                         # a predictor that raises the Duplicated share by more than this without raising Complete is not chosen
+    budget_cpu_hours: 3000                         # phase-2 compute that is acceptable (CPU-hours); the user sets it after the pilot
+    phase2_genomes: 29426                          # genomes still to run in phase 2 (dry run of 2026-11-06)
+  bootstrap: 2000
+  # ceiling: BUSCO -m proteins on the published proteome of panel genomes that have one (P10K GFF/protein URLs, RefSeq assembly summaries). Needs network (user-run)
+  ceiling:
+    refseq_groups: [fungi, protozoa, plant, invertebrate, vertebrate_other, vertebrate_mammalian]
+    refseq_summary_url: "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/{group}/assembly_summary.txt"
+    p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
+    threads: 2
+    base_minutes: 60                               # BUSCO -m proteins is hmmsearch only; a guess until the first proteomes are measured
+    mem_mb: 4000
+    min_similarity: 0.5                            # k-mer similarity above which two proteins count as the same gene
+
 # --- markers ------------------------------------------------------------------------------------------------------------
 # Which reference proteins are searched in a genome depends on its clade (a refset = a list of clades of clades.tsv whose
 # candidate OGs are used). Cheaper than searching everything everywhere; "other" (unknown or unlisted phyla) searches
