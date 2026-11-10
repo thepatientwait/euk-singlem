@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-11-06. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
+Last updated: 2026-11-10. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
 
 ## Runs only the user can start (batch queue)
 
@@ -16,7 +16,13 @@ The ordered list of commands to run is in `RUNBOOK.md`.
 
 ## BUSCO predictor (decided to change, Nov 9)
 
-P1. **[PLANNED 2026-11-10: `annotation_workflow/PLAN_busco_predictor.md`; hand-off prompt `PROMPT_busco_predictor.md`]** **Choose the gene predictor BUSCO uses** (the default miniprot is not good enough; see MEMORY). Input (revised 2026-11-10): a direct BUSCO miniprot / MetaEuk / Augustus head-to-head, one genome per family + the Bin Chicken genomes (NOT the annotator benchmark, which stays a separate track for the metapackage and the collaboration). Decide BEFORE phase 2 (item 1 above): everything is rerun with the new predictor, so phase 2 waits for this; the 9,830 existing results are miniprot.
+P1. **[BUILT 2026-11-10, waiting for the user's pilot: RUNBOOK 3h; plan `annotation_workflow/PLAN_busco_predictor.md`, stage 0 results in its section 8]** **Choose the gene predictor BUSCO uses** (the default miniprot is not good enough; see MEMORY). A direct BUSCO miniprot / MetaEuk / Augustus head-to-head, one genome per family + the Bin Chicken genomes (NOT the annotator benchmark, which stays a separate track for the metapackage and the collaboration). Decide BEFORE phase 2 (item 1 above): everything is rerun with the new predictor, so phase 2 waits for this; the 9,830 existing results are miniprot.
+  - [x] P1a. Stage 0 (code, 58 tests, DAG dry run, trial on a 9 Mb genome). Done.
+  - [ ] P1b. **User**: `pixi install --all`, then the pilot (RUNBOOK 3h: 18 genomes x 3 arms); paste back the report, the cost table and the `resource_history` summary.
+  - [ ] P1c. Agent (stage 1b): project the phase-2 cost from the pilot, set `arms.*.max_genome_mb` (Augustus), ask the user in ONE batched question: decision rule thresholds, compute budget (`decision.budget_cpu_hours`), Augustus coverage, Bin Chicken stratum size (`external_n`), the 263 unresolved P10K genomes (`include_unresolved`), the 337 families with only fragmented assemblies (`min_contig_n50: 0` gives 3,072 families instead of 2,728).
+  - [ ] P1d. **User**: full panel (RUNBOOK 3h stage 2), then the ceiling proteomes (network). Agent (stage 3): execute the notebook, write the verdict into MEMORY/HISTORY, update `PROJECTS.md`.
+  - Note for P2: BUSCO's Augustus output (and `-m proteins`) has per-hit protein headers without the BUSCO id and no `models.gff`; `busco_run.BuscoRun` / `condense_run` read the id from the header, so they need the same id-tagging as `busco_compare_run.tag_headers` before Augustus can be used in the pipeline.
+  - Parked (outside P1, noticed while building it): BUSCO's miniprot "Complete" calls include sequences with internal stop codons (16 of 72 on the 9 Mb trial genome; `*` is stripped in `aggregate_busco_sequences`): check how many such calls the tree uses.
 P2. Implement the choice in `run_busco.py` (BUSCO `--metaeuk` / `--augustus` is a flag change; another annotator needs an adapter to the `run_*/` layout) and check `busco_table.py`, `condense_run`, `extract_marker_cds.py` and `intron_utils` on the new output.
 P3. Rerun BUSCO for all genomes with the chosen predictor (user: everything is rerun), then phase 2 as usual; remove the obsolete miniprot results.
 
