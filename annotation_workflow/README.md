@@ -103,6 +103,16 @@ switch `benchmark.rnaseq_truth` / `--config benchmark_rnaseq_truth=true`): **mar
 annotation): intron precision over all predicted introns, junction recall over all truth junctions, recall inside predicted genes (the fair sensitivity), and that recall by junction
 depth. `rt_report` rates the truth itself: size, depth, splice motifs, **reproducibility** (evidence junctions confirmed by the judge runs) and agreement with the published annotation.
 
+## BUSCO predictor head-to-head (`--config run_busco_compare=true`, rules/busco_compare.smk)
+
+Which gene predictor should BUSCO use for the ~29k genomes still to run: miniprot (BUSCO 6's default), MetaEuk or Augustus? Not the annotator benchmark: this is a direct BUSCO test, decided before phase 2 so
+that nothing has to be rerun. **Panel**: one random genome per family (seeded hash; `busco_panel.py`) plus the Bin Chicken genomes; **arms**: BUSCO 6.1.0 `--miniprot` / `--metaeuk` / `--augustus` (Augustus with the
+closest species model per clade, `busco_compare.augustus_species`), same lineage and options; **metrics**: complete single-copy markers, pass rates at 20 and 40, Duplicated share, per-marker occupancy, agreement between
+predictors (same locus, similar protein), cost (wall, CPU, peak memory, projected for phase 2), and a ceiling (BUSCO on the published proteome of genomes that have one); **decision rule**: `busco_compare.decide()`,
+thresholds in the config block `decision:`, proposed in the plan and confirmed by the user before the full run. Commands and expectations: `../RUNBOOK.md` step 3h; the executed notebook with its tables and figures is
+`notebooks/rendered/busco_predictor/`. Pilot: `serpent outputs/annotation/busco_compare/test_subset/summary.tsv --config test_subset=true run_busco_compare=true busco_retries=1`.
+Results of stage 0 (what was verified, what differed from the plan): section 8 of `PLAN_busco_predictor.md`.
+
 ## Test subset
 
 `--config test_subset=true` (or `test_subset: true` in the config) runs the same rules on a small input: the small tables and

@@ -73,7 +73,15 @@ See `annotation_workflow/README.md`. `snakefile` (OrthoDB download/subset/index 
 Scripts: `fetch_file.py`, `orthodb_tables.py` (subset, join-fasta, truncated-gzip-safe reader), `og_candidates.py`, `orthodb_place.py`,
 `build_genome_list.py`, `annotation_qc.py`, `select_markers.py`, `build_marker_hmms.py`, `check_run.py`, `download_summary.py`;
 benchmark: `scan_truth_sources.py` (truth-source scan for benchmark v2: ENA RNA-seq, RefSeq pairing), `benchmark_genomes.py`, `gff_models.py`, `reference_truth.py`, `compare_models.py`, `collect_benchmark.py`.
-Notebooks: `notebooks/annotation_qc.ipynb`, `notebooks/annotator_benchmark.ipynb` (templates built by `notebooks/build_*.py`; executed copies
+BUSCO predictor head-to-head (`rules/busco_compare.smk`, config block `busco_compare:`, `--config run_busco_compare=true`; plan `annotation_workflow/PLAN_busco_predictor.md`, RUNBOOK 3h):
+`checkpoint bc_panel` (`scripts/busco_panel.py`: one random genome per family + the Bin Chicken genomes; `--test` = spread-out subset of the same panel), `bc_run` (genome x predictor;
+`scripts/busco_compare_run.py`: BUSCO in scratch, private Augustus config, condensed result via `metapackage_workflow/scripts/busco_run.py`, `cost.json` with wall / CPU / peak memory),
+`bc_collect` / `bc_compare` (`scripts/busco_compare.py`: `summary.tsv`, `markers_long.tsv`, `cost.tsv`, `occupancy.tsv`, `agreement.tsv`, `ceiling.tsv`; metrics, cost projection, `decide()` = the decision rule;
+`report` = run check), ceiling rules (`bc_refseq_summary`, `bc_ceiling_list`, `bc_proteome`, `bc_ceiling_run`, with `busco_ceiling=true`), `bc_phase2_sizes`, `busco_predictor_notebook`
+(`notebooks/build_busco_predictor.py` -> `notebooks/busco_predictor.ipynb`; executed copy, tables (CSV) and figures (PNG + SVG) in `notebooks/rendered/busco_predictor/`). Outputs under `outputs/annotation/busco_compare/`
+(`runs/<arm>/<acc>/` shared by the pilot and the full panel; pixi env `busco` = BUSCO 6.1.0 + its tools). Tests: `tests/test_busco_{panel,compare_run,compare,notebook}.py` (+ `synthetic_busco_compare.py`;
+run with `.pixi/envs/notebook/bin/python -m unittest discover -s tests -p "test_busco_*.py"`).
+Notebooks: `notebooks/annotation_qc.ipynb`, `notebooks/annotator_benchmark.ipynb`, `notebooks/busco_predictor.ipynb` (templates built by `notebooks/build_*.py`; executed copies
 in `notebooks/rendered/`). `config/clades.tsv` = clades for candidate markers; `config/config.yaml` = refsets, markers, benchmark, genomes.
 `tests/` has `synthetic_run.py` / `synthetic_benchmark.py` fixtures. Not yet run on real data at scale.
 
