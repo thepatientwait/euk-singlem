@@ -16,7 +16,7 @@ The ordered list of commands to run is in `RUNBOOK.md`.
 
 ## BUSCO predictor (decided to change, Nov 9)
 
-P1. **Choose the gene predictor BUSCO uses** (the default miniprot is not good enough; see MEMORY). Input: the annotator benchmark (B1-B9, V4-V7). Decide BEFORE phase 2 (item 1 above): everything is rerun with the new predictor, so phase 2 waits for this; the 9,830 existing results are miniprot.
+P1. **[PLANNED 2026-11-10: `annotation_workflow/PLAN_busco_predictor.md`; hand-off prompt `PROMPT_busco_predictor.md`]** **Choose the gene predictor BUSCO uses** (the default miniprot is not good enough; see MEMORY). Input (revised 2026-11-10): a direct BUSCO miniprot / MetaEuk / Augustus head-to-head, one genome per family + the Bin Chicken genomes (NOT the annotator benchmark, which stays a separate track for the metapackage and the collaboration). Decide BEFORE phase 2 (item 1 above): everything is rerun with the new predictor, so phase 2 waits for this; the 9,830 existing results are miniprot.
 P2. Implement the choice in `run_busco.py` (BUSCO `--metaeuk` / `--augustus` is a flag change; another annotator needs an adapter to the `run_*/` layout) and check `busco_table.py`, `condense_run`, `extract_marker_cds.py` and `intron_utils` on the new output.
 P3. Rerun BUSCO for all genomes with the chosen predictor (user: everything is rerun), then phase 2 as usual; remove the obsolete miniprot results.
 
