@@ -15,6 +15,7 @@ BC_LINEAGE = BC["lineage"]
 BC_RUN = f"run_{BC_LINEAGE}"
 BC_ARMS = {name: dict(arm, predictor=arm.get("predictor", name)) for name, arm in BC["arms"].items()}
 BC_CEIL = BC["ceiling"]
+BC_RETRIES = int(config.get("busco_retries", BC.get("retries", ATTEMPTS - 1)))      # `--config busco_retries=1` for the pilot: a job that dies at the walltime must not be repeated at full length
 BC_DOWNLOADS = str((ROOT / BC["busco_downloads"]).resolve())
 BC_MANIFEST_ROOT = str((ROOT / GENOME_CFG["metapackage_root"]).resolve())
 
@@ -111,11 +112,11 @@ rule bc_run:
         downloads = BC_DOWNLOADS,
         version = BC["busco_version"]
     threads: lambda w: int(BC_ARMS[w.arm]["threads"])
-    retries: ATTEMPTS - 1
+    retries: BC_RETRIES
     resources:
         mem_mb = lambda w, attempt: bc_mem_mb(w.arm, w.acc, attempt),
         runtime = lambda w, attempt: bc_minutes(w.arm, w.acc, attempt),
-        last_attempt = lambda w, attempt: int(attempt >= ATTEMPTS)          # 1 on the final attempt: a failure is then recorded instead of raised
+        last_attempt = lambda w, attempt: int(attempt > BC_RETRIES)          # 1 on the final attempt: a failure is then recorded instead of raised
     log:
         log_path("bc_run", "arm", "acc")
     conda:

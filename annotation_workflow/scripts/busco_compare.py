@@ -5,6 +5,7 @@ Command line (the rules call these):
 
     busco_compare.py collect  --panel panel.tsv --runs RUNS_DIR --predictors miniprot metaeuk augustus --out-dir DIR
     busco_compare.py compare  --panel panel.tsv --runs RUNS_DIR --predictors ... --markers DIR/markers_long.tsv --out-dir DIR [--ceiling-dir CEIL --min-similarity 0.5]
+    busco_compare.py report   --panel panel.tsv --runs RUNS_DIR --predictors ... [--limit augustus=500 ...]
     busco_compare.py phase2   --manifest genomes_to_process.paths --root metapackage_workflow --stats genome_assembly_stats.tsv --out phase2_genomes.tsv
 
 ``collect`` writes ``summary.tsv`` (one row per genome x predictor: BUSCO status counts, usable markers, failure flag, cost), ``markers_long.tsv`` (one row per genome,
@@ -540,6 +541,52 @@ def compare_ceiling(panel, markers, runs_dir, ceiling_dir, predictors, lineage="
     return rows
 
 
+def build_report(panel, summary_rows, costs, predictors, limits=None):
+    """Text of a short check of a finished (or partly finished) run and the number of problems found: per predictor genomes planned / done / failed, and the measured cost
+    (median and maximum wall hours, CPU hours, peak memory GB) with the genome it was for. ``limits``: ``{predictor: max genome Mb}`` (0 / absent = every genome)."""
+    limits = limits or {}
+    lines, problems = [], 0
+    done = {(r["genome_acc"], r["predictor"]): r for r in summary_rows}
+    cost_by = {(c["acc"], c["predictor"]): c for c in costs}
+    lines.append(f"panel: {sum(g['stratum'] == 'reference' for g in panel)} reference + {sum(g['stratum'] == 'bin_chicken' for g in panel)} Bin Chicken genomes")
+    for p in predictors:
+        limit = float(limits.get(p, 0) or 0)
+        planned = [g for g in panel if limit <= 0 or g["genome_mb"] <= limit]
+        have = [done[(g["genome_acc"], p)] for g in planned if (g["genome_acc"], p) in done]
+        failed = [r for r in have if int(r["failed"])]
+        todo = [g["genome_acc"] for g in planned if (g["genome_acc"], p) not in done]
+        rows = [cost_by[(r["genome_acc"], p)] for r in have if not int(r["failed"]) and (r["genome_acc"], p) in cost_by and number(cost_by[(r["genome_acc"], p)].get("wall_s")) is not None]
+        lines.append(f"\n{p}: planned {len(planned)}" + (f" (genomes <= {limit:g} Mb)" if limit > 0 else "") + f", done {len(have)}, failed {len(failed)}, not run {len(todo)}")
+        if failed:
+            problems += len(failed)
+            lines.append("  FAILED: " + ", ".join(r["genome_acc"] for r in failed[:10]) + (" ..." if len(failed) > 10 else ""))
+        if todo:
+            problems += len(todo)
+            lines.append("  NOT RUN: " + ", ".join(todo[:10]) + (" ..." if len(todo) > 10 else ""))
+        if rows:
+            wall = sorted(number(c["wall_s"]) / 3600 for c in rows)
+            cpu = sorted(number(c["cpu_s"]) / 3600 for c in rows)
+            mem = sorted(number(c["peak_tree_rss_mb"]) / 1000 for c in rows)
+            biggest = max(rows, key=lambda c: number(c["input_mb"], 0) or 0)
+            lines.append(f"  wall h: median {wall[len(wall) // 2]:.2f}, max {wall[-1]:.2f} | CPU h: median {cpu[len(cpu) // 2]:.2f}, max {cpu[-1]:.2f}, total {sum(cpu):.1f} | "
+                         f"peak memory GB: median {mem[len(mem) // 2]:.1f}, max {mem[-1]:.1f} | largest genome {number(biggest['input_mb']):.0f} Mb: {number(biggest['wall_s']) / 3600:.2f} h wall, "
+                         f"{number(biggest['cpu_s']) / 3600:.2f} CPU-h")
+    versions = sorted({r.get("busco_version", "") for r in summary_rows if r.get("busco_version")})
+    lines.append(f"\nBUSCO versions in the results: {', '.join(versions) or 'unknown'}" + ("  <-- MORE THAN ONE" if len(versions) > 1 else ""))
+    problems += len(versions) > 1
+    lines.append("PROBLEMS: %d" % problems if problems else "no problems")
+    return "\n".join(lines) + "\n", problems
+
+
+def cmd_report(args):
+    panel = read_panel(args.panel)
+    limits = {k: float(v) for k, v in (item.split("=") for item in args.limit)}
+    summary, _, costs, _ = collect(panel, args.runs, args.predictors, args.lineage)
+    text, problems = build_report(panel, summary, costs, args.predictors, limits)
+    print(text, end="")
+    sys.exit(1 if problems else 0)
+
+
 def cmd_phase2(args):
     """Sizes of the genomes phase 2 still has to run: the manifest's genomes (not TSA) without a BUSCO result, sized by the assembly statistics."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -568,11 +615,14 @@ def main(argv=None):
     m.add_argument("--panel", required=True); m.add_argument("--runs", required=True); m.add_argument("--out-dir", required=True)
     m.add_argument("--markers", required=True); m.add_argument("--predictors", nargs="+", required=True); m.add_argument("--lineage", default="eukaryota_odb12")
     m.add_argument("--ceiling-dir", default=""); m.add_argument("--min-similarity", type=float, default=0.5)
+    r = sub.add_parser("report")
+    r.add_argument("--panel", required=True); r.add_argument("--runs", required=True); r.add_argument("--predictors", nargs="+", required=True)
+    r.add_argument("--lineage", default="eukaryota_odb12"); r.add_argument("--limit", nargs="*", default=[], help="predictor=max genome Mb")
     f = sub.add_parser("phase2")
     f.add_argument("--manifest", required=True); f.add_argument("--root", required=True); f.add_argument("--stats", required=True); f.add_argument("--out", required=True)
     f.add_argument("--lineage", default="eukaryota_odb12")
     args = parser.parse_args(argv)
-    {"collect": cmd_collect, "compare": cmd_compare, "phase2": cmd_phase2}[args.command](args)
+    {"collect": cmd_collect, "compare": cmd_compare, "report": cmd_report, "phase2": cmd_phase2}[args.command](args)
 
 
 if __name__ == "__main__":

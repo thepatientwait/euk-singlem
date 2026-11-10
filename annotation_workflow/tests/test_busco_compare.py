@@ -270,6 +270,36 @@ class TestDecision(unittest.TestCase):
         self.assertEqual(before, CFG)
 
 
+class TestReport(unittest.TestCase):
+    def test_report_counts_and_problems(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = syn.build(tmp, per_group=3, n_bin_chicken=2)
+            panel = bc.read_panel(paths["panel"])
+            summary, _, costs, _ = bc.collect(panel, paths["runs"], syn.PREDICTORS)
+            text, problems = bc.build_report(panel, summary, costs, syn.PREDICTORS)
+            self.assertEqual(problems, 0, text)
+            self.assertIn("no problems", text)
+            self.assertIn("panel: 12 reference + 2 Bin Chicken genomes", text)
+            self.assertIn("augustus: planned 14, done 14, failed 0, not run 0", text)
+            # an arm limited to small genomes plans fewer genomes; a missing result and a failed one are problems
+            small = sum(g["genome_mb"] <= 100 for g in panel)
+            text, problems = bc.build_report(panel, summary[1:], costs, syn.PREDICTORS, {"augustus": 100})
+            self.assertIn(f"augustus: planned {small} (genomes <= 100 Mb)", text)
+            self.assertIn("NOT RUN", text)
+            self.assertGreater(problems, 0)
+            broken = [dict(r, failed=1) if i == 0 else r for i, r in enumerate(summary)]
+            text, problems = bc.build_report(panel, broken, costs, syn.PREDICTORS)
+            self.assertIn("FAILED", text)
+            self.assertGreater(problems, 0)
+
+    def test_two_busco_versions_are_a_problem(self):
+        panel = [{"genome_acc": "A", "stratum": "reference", "genome_mb": 5.0}]
+        summary = [{"genome_acc": "A", "predictor": "p", "failed": 0, "busco_version": "6.0.0"}, {"genome_acc": "A", "predictor": "q", "failed": 0, "busco_version": "6.1.0"}]
+        text, problems = bc.build_report(panel, summary, [], ["p", "q"])
+        self.assertIn("MORE THAN ONE", text)
+        self.assertEqual(problems, 1)
+
+
 class TestPhase2(unittest.TestCase):
     def test_sizes_of_the_genomes_still_to_run(self):
         with tempfile.TemporaryDirectory() as tmp:
