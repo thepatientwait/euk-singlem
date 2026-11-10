@@ -23,7 +23,13 @@ tree:
   publish_dir: "~/trees"
   fasttree_args: "-lg -gamma"   # protein model; "-nt" (nucleotide) is wrong for this amino-acid alignment
   fasttree_threads: 8
-  fasttree_runtime: "16h"   # attempts: 16 h, 32 h, 48 h (the 3.7k-taxon test took 44 min on 4 threads; time grows steeply with taxa)
+  # build_tree runtime: first attempt, +that much per retry, capped at fasttree_max_hours (queue limit 48 h; FastTree cannot checkpoint).
+  # family5 (2.3k tips) took 33 min; time grows ~N^1.5 or worse, so ~30k tips is roughly 25-40 h.
+  fasttree_runtime: "48h"
+  fasttree_max_hours: 48
+  # build_tree memory = alignment FASTA size (MB) x this (MB per MB), doubled on each retry. Measured ~200 (family5: 25 MB -> 5.0 GB,
+  # 50 MB -> 9.0 GB); 250 leaves headroom. ~30k tips x ~22k columns = ~650 MB -> ~160 GB.
+  fasttree_mem_per_aln_mb: 250
   diagnostics_pairs: 2000           # genome pairs sampled per rank in the diagnostics notebook
   diagnostics_multicopy_cases: 400  # Duplicated BUSCO genes evaluated
 

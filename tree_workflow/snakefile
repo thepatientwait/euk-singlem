@@ -805,6 +805,23 @@ rule publish_trees:
         str(TREE_SCRIPTS / "publish_trees.py")
 
 
+def fasttree_mem_mb(wildcards, attempt, input):
+    """FastTree keeps a profile per node: memory grows with alignment size (taxa x columns).
+    Measured on family5: ~0.2 GB per MB of FASTA (25 MB -> 5.0 GB, 50 MB -> 9.0 GB)."""
+    per_mb = float(TREE_CONFIG.get("fasttree_mem_per_aln_mb", 250))
+    try:
+        size_mb = input.size_mb
+    except Exception:
+        size_mb = 0
+    return int(max(BASE_MEM_MB, size_mb * per_mb) * 2 ** (attempt - 1))
+
+
+def fasttree_runtime(wildcards, attempt):
+    """First attempt `fasttree_runtime`, +that much per retry, capped at the queue limit (48 h)."""
+    hours = int(str(TREE_CONFIG.get("fasttree_runtime", "8h")).rstrip("h"))
+    return f"{min(hours * attempt, int(TREE_CONFIG.get('fasttree_max_hours', 48)))}h"
+
+
 rule build_tree:
     input:
         TREE_PATHS["alignment"]
@@ -816,7 +833,9 @@ rule build_tree:
         args = TREE_CONFIG.get("fasttree_args", "-lg -gamma")
     threads: int(TREE_CONFIG.get("fasttree_threads", 8))
     retries: TOTAL_ATTEMPTS
-    resources: **RESOURCE_PROFILE(runtime=str(TREE_CONFIG.get("fasttree_runtime", "8h")))
+    resources:
+        mem_mb = fasttree_mem_mb,
+        runtime = fasttree_runtime
     log:
         log_path("build_tree", "derep", "copies")
     conda:
