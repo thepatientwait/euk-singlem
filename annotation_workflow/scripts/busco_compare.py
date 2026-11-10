@@ -391,7 +391,8 @@ def decide(summary, cfg, baseline="miniprot", projections=None, group_col=None, 
     for r in ranking:
         proj = projections.get(r["predictor"], {})
         r["phase2_cpu_hours"] = proj.get("cpu_hours")
-        r["fits_budget"] = (proj["cpu_hours"] <= d["budget_cpu_hours"] and proj.get("jobs_over_cap", 0) == 0) if proj else None
+        budget = d.get("budget_cpu_hours")                  # null / 0 = not set yet: costs are shown, only the queue cap is judged
+        r["fits_budget"] = ((proj["cpu_hours"] <= budget if budget else True) and proj.get("jobs_over_cap", 0) == 0) if proj else None
     result["ranking"] = sorted(ranking, key=lambda r: -r["median_single"])
     if not eligible:
         result["reasons"].append("no predictor is eligible")
@@ -402,7 +403,7 @@ def decide(summary, cfg, baseline="miniprot", projections=None, group_col=None, 
         result["verdict"] = "over_budget"
         result["chosen"] = None
         result["reasons"].append(f"the best predictor, {best['predictor']} (median {best['median_single']:.0f} complete single-copy markers), is projected at "
-                                 f"{best['phase2_cpu_hours']:,.0f} CPU-h for phase 2 (budget {d['budget_cpu_hours']:,}) or has jobs above the queue cap; "
+                                 f"{best['phase2_cpu_hours']:,.0f} CPU-h for phase 2 (budget {d.get('budget_cpu_hours') or 'not set'}) or has jobs above the queue cap; "
                                  + (f"the best that fits is {feasible[0]['predictor']} (median {feasible[0]['median_single']:.0f}); " if feasible else "none fits; ")
                                  + "the choice between cost and markers is the user's")
         return result

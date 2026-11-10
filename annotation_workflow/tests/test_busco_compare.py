@@ -14,7 +14,7 @@ import synthetic_busco_compare as syn  # noqa: E402
 
 CFG = {"pass_thresholds": [20, 40], "bootstrap": 100, "max_hours": 48,
        "decision": {"group_by": "major_group", "min_group_genomes": 20, "keep_max_median_gain": 3, "keep_max_pass_gain_pp": 1.0, "max_duplicated_pp": 2.0,
-                    "budget_cpu_hours": 3000, "phase2_genomes": 1000}}
+                    "budget_cpu_hours": 3000}}
 
 
 class TestParsing(unittest.TestCase):
@@ -246,6 +246,16 @@ class TestDecision(unittest.TestCase):
         self.assertIsNone(verdict["chosen"])
         self.assertIn("augustus", verdict["reasons"][-1])
         self.assertIn("metaeuk", verdict["reasons"][-1])                           # names the best that fits
+
+    def test_budget_not_set_judges_only_the_queue_cap(self):
+        s = make_summary({"augustus": {"Metazoa": 15, "Fungi": 15}})
+        cfg = copy.deepcopy(CFG)
+        cfg["decision"]["budget_cpu_hours"] = None
+        proj = {"miniprot": {"cpu_hours": 10, "jobs_over_cap": 0}, "augustus": {"cpu_hours": 1e6, "jobs_over_cap": 0}}
+        verdict = bc.decide(s, cfg, projections=proj)
+        self.assertEqual((verdict["verdict"], verdict["chosen"]), ("switch", "augustus"))
+        proj["augustus"]["jobs_over_cap"] = 2
+        self.assertEqual(bc.decide(s, cfg, projections=proj)["verdict"], "over_budget")
 
     def test_queue_cap_counts_as_not_fitting(self):
         s = make_summary({"augustus": {"Metazoa": 15, "Fungi": 15}})

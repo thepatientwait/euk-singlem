@@ -219,6 +219,7 @@ busco_compare:
   reuse_existing_miniprot: false                   # false: rerun miniprot for the panel (same BUSCO version, no confounding by the mixed 6.0.0 / 6.1.0 results on disk)
   # arms. `flag` is BUSCO's own predictor switch. The time and memory models are PILOT GUESSES (minutes = base + per_mb x genome size, mem likewise; both x attempt on a retry, time capped
   # at max_hours): the pilot's cost.json / cluster logs replace them (RUNBOOK 3h). `max_genome_mb` 0 = every genome; set it for Augustus once the pilot has costed it.
+  # Measured for miniprot (3,765 successful metapackage run_busco jobs, 2 CPUs): wall median 7 min (< 20 Mb), 12 (20-50), 14 (50-100), 19 (100-600), 46 (> 600 Mb, max 80); peak memory median 0.6-6 GB, max 23 GB.
   # An arm is named freely; `predictor` (default: the name) is BUSCO's switch (miniprot | metaeuk | augustus). Augustus: `species` is a model name of the busco env
   # (config/species), or `by_clade` = look up `augustus_species` below (phylum, else major group, else `default`). BUSCO's own default for eukaryota_odb12 is `fly`.
   arms:
@@ -262,8 +263,8 @@ busco_compare:
     keep_max_median_gain: 3                        # keep miniprot when the best other predictor gains at most this many complete markers (median) in every group ...
     keep_max_pass_gain_pp: 1.0                     # ... and at most this many percentage points of pass rate at >= pass_thresholds[0]
     max_duplicated_pp: 2.0                         # a predictor that raises the Duplicated share by more than this without raising Complete is not chosen
-    budget_cpu_hours: 3000                         # phase-2 compute that is acceptable (CPU-hours); the user sets it after the pilot
-    phase2_genomes: 29426                          # genomes still to run in phase 2 (dry run of 2026-11-06)
+    budget_cpu_hours: null                         # phase-2 compute that is acceptable (CPU-hours); the user sets it after the pilot (null = costs are shown, only the queue cap is judged).
+                                                   # For scale: the 3,765 existing miniprot BUSCO jobs took ~1.5k CPU-h (median 7-46 min wall by genome size, see RUNBOOK 3h)
   bootstrap: 2000
   # ceiling: BUSCO -m proteins on the published proteome of panel genomes that have one (P10K GFF/protein URLs, RefSeq assembly summaries). Needs network (user-run)
   ceiling:
