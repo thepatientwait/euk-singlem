@@ -96,5 +96,41 @@ class TestProjection(unittest.TestCase):
         self.assertIn("GB", why)
 
 
+
+
+class TestRecommend(unittest.TestCase):
+    @staticmethod
+    def row(group, tool, busco, precision, cpu, genomes=10):
+        return {"group": group, "tool": tool, "genomes": genomes, "busco_complete": busco, "intron_precision": precision, "cpu_per_mb": cpu}
+
+    def test_cheapest_within_tolerance(self):
+        rows = [self.row("fungi", "augustus", 90.0, 0.8, 90.0), self.row("fungi", "miniprot", 88.5, 0.85, 4.0), self.row("fungi", "metaeuk", 70.0, 0.7, 30.0)]
+        out = bc.recommend(rows)
+        self.assertEqual(out["groups"]["fungi"]["tool"], "miniprot")                         # within 3 points of the best and 20x cheaper
+        self.assertEqual(out["groups"]["fungi"]["acceptable"], ["augustus", "miniprot"])
+        self.assertEqual(out["tier_a"], "miniprot")
+
+    def test_low_intron_precision_vetoes_a_cheap_tool(self):
+        rows = [self.row("fungi", "augustus", 90.0, 0.8, 90.0), self.row("fungi", "metaeuk", 89.0, 0.3, 30.0)]
+        out = bc.recommend(rows)
+        self.assertEqual(out["groups"]["fungi"]["tool"], "augustus")
+        self.assertIn("metaeuk", out["groups"]["fungi"]["why"])
+
+    def test_tier_a_needs_a_tool_acceptable_everywhere(self):
+        rows = [self.row("fungi", "miniprot", 90.0, 0.8, 4.0), self.row("fungi", "augustus", 80.0, 0.8, 90.0),
+                self.row("protists", "miniprot", 60.0, 0.8, 4.0), self.row("protists", "augustus", 85.0, 0.8, 90.0)]
+        out = bc.recommend(rows)
+        self.assertEqual((out["groups"]["fungi"]["tool"], out["groups"]["protists"]["tool"]), ("miniprot", "augustus"))
+        self.assertIsNone(out["tier_a"])
+        self.assertIn("per-group", out["why"])
+
+    def test_groups_with_few_genomes_are_not_judged(self):
+        rows = [self.row("fungi", "miniprot", 90.0, 0.8, 4.0), self.row("algae", "miniprot", 50.0, 0.8, 4.0, genomes=2), self.row("algae", "augustus", 95.0, 0.8, 90.0, genomes=2)]
+        out = bc.recommend(rows)
+        self.assertIsNone(out["groups"]["algae"]["tool"])
+        self.assertEqual(out["tier_a"], "miniprot")                                         # decided by the groups that have enough genomes
+        self.assertEqual(bc.recommend([self.row("algae", "miniprot", 50.0, 0.8, 4.0, genomes=1)])["tier_a"], None)
+
+
 if __name__ == "__main__":
     unittest.main()

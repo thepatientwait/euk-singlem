@@ -10,6 +10,8 @@ RT_ENV = env("rnaseq")
 RT_SCRIPT = str(SCRIPTS_DIR / "rnaseq_truth.py")
 
 _RT_PANEL = {}
+# no tool uses RNA-seq, so the evidence set need not be aligned (the report then has no reproducibility columns); always so for the panel A run (benchmark_panel_a)
+RT_JUDGE_ONLY = PANEL_A or str(RT.get("judge_only", False)).strip().lower() not in ("false", "0", "no", "n", "")
 RT_GENOMES = RT.get("genomes", "benchmark")        # which genomes get an RNA-seq truth: "benchmark" = the genomes of the annotator benchmark (genomes.tsv), "panel" = panels A and B
 
 
@@ -47,8 +49,11 @@ def rt_runs(acc, chosen_set):
 
 
 def rt_has_truth(acc):
-    """Does the plan of this genome have both an evidence and a judge set? A species with no (or only one) usable run cannot get an independent truth."""
-    return bool(rt_runs(acc, "evidence")) and bool(rt_runs(acc, "judge"))
+    """Does the plan of this genome have both an evidence and a judge set (only a judge set with `rnaseq_truth.judge_only`)? A species with no (or only one) usable
+    run cannot get an independent truth. Genomes in `benchmark.rna_exclude` (trans-splicing, introns below the aligner's minimum) never get one: nothing is planned or aligned."""
+    if acc in BM_RNA_EXCLUDE:
+        return False
+    return bool(rt_runs(acc, "judge")) and (RT_JUDGE_ONLY or bool(rt_runs(acc, "evidence")))
 
 
 checkpoint rt_plan:
@@ -179,22 +184,23 @@ rule rt_truth:
 rule rt_report:
     """How good is the truth of a genome? Size, depth, motifs, reproducibility between the evidence and judge runs, agreement with the published annotation."""
     input:
-        evidence = f"{RT_DIR}/{{acc}}/evidence_junctions.tsv",
+        evidence = lambda w: [] if RT_JUDGE_ONLY else [f"{RT_DIR}/{w.acc}/evidence_junctions.tsv"],
         judge = f"{RT_DIR}/{{acc}}/judge_junctions.tsv",
         truth = f"{RT_DIR}/{{acc}}/judge_truth.tsv",
-        reference = lambda w: [f"{BM_DIR}/reference/{w.acc}.gff.gz"] if RT_GENOMES == "benchmark" else []
+        reference = lambda w: [f"{BM_DIR}/reference/{w.acc}.gff.gz"] if RT_GENOMES == "benchmark" and bm_annotated(w.acc) else []
     output:
         f"{RT_DIR}/{{acc}}/truth_report.tsv"
     wildcard_constraints:
         acc = "[^/]+"
     params:
         reference = lambda w, input: f"--reference {input.reference[0]}" if input.reference else "",
+        evidence = lambda w, input: f"--evidence {input.evidence[0]}" if input.evidence else "",
         min_reads = RT["min_reads"]
     localrule: True
     log:
         log_path("rt_report", "acc")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {RT_SCRIPT} report --evidence {input.evidence} --judge {input.judge} --truth {input.truth} {params.reference} "
+        "exec > {log} 2>&1; {PYTHON} {RT_SCRIPT} report {params.evidence} --judge {input.judge} --truth {input.truth} {params.reference} "
         "--min-reads {params.min_reads} --genome {wildcards.acc} --out {output}"
 
 

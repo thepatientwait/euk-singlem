@@ -142,3 +142,40 @@ def max_genome_mb(projected, budget_cpu_h, wall_limit_h=38.4, memory_limit_gb=64
 def read_tsv(path, delimiter="\t"):
     with open(path, newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle, delimiter=delimiter))
+
+
+def recommend(rows, min_genomes=8, tolerance_pp=3.0, precision_ratio=0.8):
+    """The tool to use for each clade group, and for tier A as a whole. ``rows``: dicts ``group, tool, genomes, busco_complete (%), intron_precision (0-1), cpu_per_mb``.
+
+    Per group (fungi / protists / algae ...), among the tools with at least ``min_genomes`` genomes:
+    1. the best BUSCO completeness of the predicted proteome sets the bar; every tool within ``tolerance_pp`` percentage points of it is equivalent;
+    2. a tool whose genome-wide RNA-seq intron precision is below ``precision_ratio`` x the best equivalent tool's is dropped (phantom introns make the intron-aware
+       windows avoid real sequence);
+    3. of the rest the cheapest (CPU seconds per Mb) is recommended.
+    Tier A overall: the cheapest tool that is acceptable (survives 1 and 2) in every group with enough data; ``None`` when no single tool is, then the groups need
+    different tools (their costs add up). Returns ``{"groups": {group: {"tool", "why", "acceptable": [tools]}}, "tier_a": tool or None, "why": text}``.
+    """
+    groups = {}
+    for g in sorted({r["group"] for r in rows}):
+        mine = [r for r in rows if r["group"] == g and (r.get("genomes") or 0) >= min_genomes and r.get("busco_complete") is not None]
+        if not mine:
+            groups[g] = {"tool": None, "why": f"fewer than {min_genomes} genomes per tool", "acceptable": []}
+            continue
+        best = max(r["busco_complete"] for r in mine)
+        equivalent = [r for r in mine if r["busco_complete"] >= best - tolerance_pp]
+        top_precision = max((r["intron_precision"] for r in equivalent if r.get("intron_precision") is not None), default=None)
+        acceptable = [r for r in equivalent if top_precision is None or r.get("intron_precision") is None or r["intron_precision"] >= precision_ratio * top_precision]
+        choice = min(acceptable, key=lambda r: (r["cpu_per_mb"], r["tool"]))
+        dropped = sorted(set(r["tool"] for r in equivalent) - set(r["tool"] for r in acceptable))
+        why = (f"BUSCO complete {choice['busco_complete']:.1f} % (best {best:.1f} %), {choice['cpu_per_mb']:.2f} CPU-s per Mb" +
+               (f"; dropped for low intron precision: {', '.join(dropped)}" if dropped else ""))
+        groups[g] = {"tool": choice["tool"], "why": why, "acceptable": sorted(r["tool"] for r in acceptable)}
+    judged = {g: v for g, v in groups.items() if v["tool"]}
+    if not judged:
+        return {"groups": groups, "tier_a": None, "why": "no clade group has enough genomes yet"}
+    common = set.intersection(*(set(v["acceptable"]) for v in judged.values()))
+    cost = {r["tool"]: r["cpu_per_mb"] for r in rows}
+    if common:
+        tool = min(common, key=lambda t: (cost.get(t, float("inf")), t))
+        return {"groups": groups, "tier_a": tool, "why": f"`{tool}` is acceptable in all {len(judged)} clade groups with enough genomes and the cheapest of {len(common)} such tool(s)"}
+    return {"groups": groups, "tier_a": None, "why": "no single tool is acceptable in every clade group: use the per-group choices"}

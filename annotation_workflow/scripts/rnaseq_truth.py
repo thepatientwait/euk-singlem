@@ -438,7 +438,8 @@ def genome_wide_junction_metrics(models, index, prefix="gw"):
     return out
 
 
-def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, min_reads=3, min_published_introns=500, min_supported=0.2, min_intron_length=20):
+def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, min_reads=3, min_published_introns=500, min_supported=0.2, min_intron_length=20,
+                 min_truth_junctions=500, min_canonical=0.7):
     """Quality of one genome's RNA-seq truth: size, depth, splice motifs, reproducibility between the evidence and judge runs, and agreement with the published annotation.
 
     * ``reproducibility``: the junctions of the evidence runs (>= ``min_reads`` reads) against the judge runs: ``evidence_confirmed`` = share of evidence junctions that are
@@ -450,7 +451,9 @@ def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, m
       (an intron-poor genome, or trans-splicing: in trypanosomes the spliced-leader joins read as thousands of long "junctions" that are not introns), when its
       median intron is shorter than ``min_intron_length`` (the aligner cannot see it: ciliate introns of 15 bp), when the truth junctions are on contigs the annotation
       does not have (``contig_overlap`` < 0.5: RefSeq and GenBank sequence names differ), or when the RNA-seq confirms fewer than ``min_supported`` of the published
-      introns (wrong species or strain, or a coordinate mismatch). Without published models the flag is empty.
+      introns (wrong species or strain, or a coordinate mismatch). Without published models (panel genomes with no annotation) the checks that need none are used:
+      fewer than ``min_truth_junctions`` truth junctions (intron-poor, shallow, or the wrong species) or a canonical (GT-AG, GC-AG, AT-AC) share below ``min_canonical``
+      (spurious junctions: trans-splicing, a bad alignment); a report without evidence runs (``judge_only``) has empty reproducibility columns.
     """
     keyset = lambda rows, k=min_reads: {(r["contig"], int(r["start"]), int(r["end"])) for r in rows if int(float(r["reads"])) >= k}
     evidence, judge = keyset(evidence_rows), keyset(judge_rows)
@@ -490,6 +493,13 @@ def truth_report(evidence_rows, judge_rows, truth_rows, reference_models=None, m
         elif share(supported, len(published)) is not None and share(supported, len(published)) < min_supported:
             issues.append(f"RNA-seq confirms only {100 * supported / len(published):.0f} % of the published introns (species or strain mismatch?)")
         out.update({"truth_ok": "no" if issues else "yes", "truth_issue": "; ".join(issues)})
+    else:
+        issues = []
+        if len(truth_rows) < min_truth_junctions:
+            issues.append(f"only {len(truth_rows)} truth junctions (intron-poor, shallow RNA-seq, or the wrong species)")
+        if out["canonical_share"] is not None and out["canonical_share"] < min_canonical:
+            issues.append(f"only {100 * out['canonical_share']:.0f} % canonical splice motifs (spurious junctions: trans-splicing, tiny introns, a bad alignment)")
+        out.update({"truth_ok": "no" if issues else "yes", "truth_issue": "; ".join(issues)})
     return out
 
 
@@ -520,7 +530,8 @@ def main(argv=None):
     m = sub.add_parser("merge")
     m.add_argument("tables", nargs="+"); m.add_argument("--out", required=True)
     rp = sub.add_parser("report")
-    rp.add_argument("--evidence", required=True); rp.add_argument("--judge", required=True); rp.add_argument("--truth", required=True)
+    rp.add_argument("--evidence", default=None, help="evidence-set junctions (omitted with rnaseq_truth.judge_only: no reproducibility columns)")
+    rp.add_argument("--judge", required=True); rp.add_argument("--truth", required=True)
     rp.add_argument("--reference", default=None); rp.add_argument("--min-reads", type=int, default=3); rp.add_argument("--out", required=True)
     rp.add_argument("--genome", default="")
     t = sub.add_parser("truth")
@@ -559,7 +570,7 @@ def main(argv=None):
         if args.reference:
             from gff_models import read_models
             reference = read_models(args.reference)
-        row = truth_report(read_tsv(args.evidence), read_tsv(args.judge), read_tsv(args.truth), reference, args.min_reads)
+        row = truth_report(read_tsv(args.evidence) if args.evidence else [], read_tsv(args.judge), read_tsv(args.truth), reference, args.min_reads)
         row = {"genome_acc": args.genome, **row}
         write_tsv([row], args.out, list(row))
         print(f"truth {row['truth_junctions']} junctions; evidence confirmed {row['evidence_confirmed']}, judge found {row['judge_found']} (>=10 reads: {row['judge_found_10plus']})"

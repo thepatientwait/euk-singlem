@@ -71,8 +71,13 @@ class TestExecution(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             root = synthetic_benchmark.build(tmp / "bm")
+            (tmp / "stats.tsv").write_text("genome_acc\tgroup\tsize_bp\n" + "".join(f"F{i}\tfungi\t{(20 + i) * 1000000}\n" for i in range(50)) +
+                                          "".join(f"N{i}\tncbi\t{(50 + 40 * i) * 1000000}\n" for i in range(100)))
+            (tmp / "taxonomy.tsv").write_text("acc\tphylum\n" + "".join(f"F{i}\tAscomycota\n" for i in range(50)) + "".join(f"N{i}\t{'Chordata' if i % 2 else 'Ascomycota'}\n" for i in range(100)))
             params = {"label": "synthetic", "benchmark_dir": str(root), "out_dir": str(tmp / "tables"), "narrative_dir": str(NARRATIVE),
-                      "pipeline_tool": "miniprot", "total_genome_mb": 100000}
+                      "pipeline_tool": "miniprot", "total_genome_mb": 100000, "scripts_dir": str(HERE.parent / "scripts"),
+                      "rna_excluded": {"G5": "tested exclusion"}, "scaling_dir": str(tmp / "no_scaling"), "db_stats": str(tmp / "stats.tsv"), "db_taxonomy": str(tmp / "taxonomy.tsv"),
+                      "skip_phyla": ["Chordata"], "decision": {"budget_cpu_hours": 50, "caps_mb": [100, 250, 500], "min_genomes": 2, "wall_limit_hours": 38.4, "memory_limit_gb": 64}}
             (tmp / "p.json").write_text(json.dumps(params))
             env = dict(os.environ, NB_PARAMS=str(tmp / "p.json"), MPLBACKEND="Agg", JUPYTER_RUNTIME_DIR=str(tmp / "rt"), IPYTHONDIR=str(tmp / "ip"))
             result = subprocess.run([sys.executable, "-m", "nbconvert", "--to", "notebook", "--execute",
@@ -83,8 +88,15 @@ class TestExecution(unittest.TestCase):
             errors = [o for c in nb["cells"] if c["cell_type"] == "code" for o in c.get("outputs", []) if o["output_type"] == "error"]
             self.assertEqual(errors, [])
             self.assertGreaterEqual(len((tmp / "tables" / "findings.tsv").read_text().splitlines()), 3)
-            for name in ("recall_heatmap.png", "structure.png", "by_refset.png", "complementarity.png", "cost.png"):
+            for name in ("recall_heatmap.png", "structure.png", "by_refset.png", "complementarity.png", "cost.png", "busco_proteins.png"):
                 self.assertTrue((tmp / "tables" / name).exists(), name)
+            for name in ("genomes_used.tsv", "cost_by_tool.tsv", "busco_by_tool.tsv", "decision_table.tsv", "decision_memo.md", "projection.tsv"):
+                self.assertTrue((tmp / "tables" / name).exists(), name)
+            memo = (tmp / "tables" / "decision_memo.md").read_text()
+            self.assertIn("Tier A", memo)
+            self.assertIn("max_genome_mb", memo)
+            used = (tmp / "tables" / "genomes_used.tsv").read_text()
+            self.assertIn("tested exclusion", used)
 
 
 if __name__ == "__main__":
