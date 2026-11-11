@@ -82,6 +82,7 @@ checkpoint bc_panel:
         root = BC_MANIFEST_ROOT,
         args = (f"--seed {BC['seed']} --min-mb {BC['min_genome_mb']} --max-mb {BC['max_genome_mb']} --min-n50 {BC['min_contig_n50']} --external-n {BC['external_n']}"
                 + (" --include-unresolved" if str(BC["include_unresolved"]).lower() not in ("false", "0", "no", "") else "")
+                + (" --skip-phyla " + " ".join(config["skip_phyla"]) if str(BC.get("skip_animals_and_land_plants", False)).lower() not in ("false", "0", "no", "") else "")
                 + (f" --test --test-families {BC['test_families']} --test-external {BC['test_external']} --test-max-mb {BC['test_max_genome_mb']}" if TEST else ""))
     localrule: True
     log:
@@ -287,7 +288,8 @@ rule bc_phase2_sizes:
     """Sizes of the genomes phase 2 still has to run (manifest without TSA, minus the genomes that already have a BUSCO result): the cost projection is made for them."""
     input:
         manifest = ancient(str((ROOT / GENOME_CFG["metapackage_manifest"]).resolve())),
-        stats = ancient(str((ROOT / config["benchmark_panel"]["assembly_stats"]).resolve()))
+        stats = ancient(str((ROOT / config["benchmark_panel"]["assembly_stats"]).resolve())),
+        taxonomy = ancient(str((ROOT / GENOME_CFG["taxonomy_mapping"]).resolve()))
     output:
         f"{BC_ROOT}/phase2_genomes.tsv"
     params:
@@ -298,7 +300,7 @@ rule bc_phase2_sizes:
     log:
         log_path("bc_phase2_sizes")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} phase2 --manifest {input.manifest} --root {params.root} --stats {input.stats} --out {output} --lineage {params.lineage}"
+        "exec > {log} 2>&1; {PYTHON} {params.script} phase2 --manifest {input.manifest} --root {params.root} --stats {input.stats} --taxonomy {input.taxonomy} --out {output} --lineage {params.lineage}"
 
 
 rule busco_predictor_notebook:
@@ -325,6 +327,7 @@ rule busco_predictor_notebook:
             "scripts_dir": str(SCRIPTS_DIR),
             "has_ceiling": bool(BC_CEILING),
             "baseline": "miniprot",
+            "skip_phyla": list(config["skip_phyla"]) if str(BC.get("skip_animals_and_land_plants", False)).lower() not in ("false", "0", "no", "") else [],
             "config": {k: BC[k] for k in ("pass_thresholds", "decision", "bootstrap", "max_hours", "seed", "busco_version", "lineage")} | {"arms": BC_ARMS},
         }
     threads: 1

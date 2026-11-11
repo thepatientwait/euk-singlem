@@ -47,7 +47,7 @@ class TestExecution(unittest.TestCase):
                    "--predictors", *predictors] + (["--ceiling-dir", str(paths["ceiling"])] if ceiling else []))
         (bc_dir / "panel.tsv").write_text(Path(paths["panel"]).read_text())
         params = {"label": "synthetic", "bc_dir": str(bc_dir), "phase2": str(paths["phase2"]), "out_dir": str(tmp / "tables"), "narrative_dir": str(NARRATIVE),
-                  "scripts_dir": str(HERE.parent / "scripts"), "has_ceiling": ceiling, "baseline": "miniprot",
+                  "scripts_dir": str(HERE.parent / "scripts"), "has_ceiling": ceiling, "baseline": "miniprot", "skip_phyla": ["Chordata"],
                   "config": {k: cfg[k] for k in ("pass_thresholds", "decision", "bootstrap", "max_hours", "seed", "busco_version", "lineage")} | {"arms": {p: {} for p in predictors}}}
         params["config"]["bootstrap"] = 100
         (tmp / "p.json").write_text(json.dumps(params))
@@ -74,7 +74,7 @@ class TestExecution(unittest.TestCase):
                 self.assertTrue((tables / f"{name}.png").exists(), name)
                 self.assertTrue((tables / f"{name}.svg").exists(), name)
             for name in ("headline_by_major_group", "gain_over_baseline_by_major_group", "pass_rate_by_major_group", "agreement_pairs", "ceiling_by_predictor", "phase2_projection",
-                         "bin_chicken_headline", "decision_ranking"):
+                         "phase2_projection_all_genomes", "bin_chicken_headline", "decision_ranking"):
                 self.assertTrue((tables / f"{name}.csv").exists(), name)
             ranking = (tables / "decision_ranking.csv").read_text()
             self.assertIn("augustus", ranking)

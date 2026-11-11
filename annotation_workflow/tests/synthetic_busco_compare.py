@@ -105,8 +105,8 @@ def build(root, per_group=8, n_bin_chicken=4, seed=1, ceiling_every=2):
     phase2 = root / "phase2_genomes.tsv"
     with open(phase2, "w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t")
-        writer.writerow(["genome_acc", "group", "genome_mb", "done"])
+        writer.writerow(["genome_acc", "group", "phylum", "genome_mb", "done"])
         for i in range(60):
-            writer.writerow([f"P{i}", "ncbi", round(30 + 20 * i, 1), 0])
-        writer.writerow(["DONE1", "ncbi", 100.0, 1])
+            writer.writerow([f"P{i}", "ncbi", "Chordata" if i % 3 == 0 else "Ascomycota", round(30 + 20 * i, 1), 0])
+        writer.writerow(["DONE1", "ncbi", "Ascomycota", 100.0, 1])
     return {"panel": root / "panel" / "panel.tsv", "runs": runs, "ceiling": ceiling, "phase2": phase2, "acc": accs}

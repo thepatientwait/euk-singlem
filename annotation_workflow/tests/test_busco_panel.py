@@ -38,6 +38,10 @@ class TestPool(unittest.TestCase):
         self.assertEqual(sorted(r["genome_acc"] for r in pool), ["A1", "B1"])
         b1 = next(r for r in pool if r["genome_acc"] == "B1")
         self.assertEqual(b1["contig_n50"], 0)                                          # unknown N50 kept
+        no_filter = bpn.reference_pool(taxonomy, stats, self.manifest, min_mb=5, max_mb=0, min_n50=0)
+        self.assertEqual(sorted(r["genome_acc"] for r in no_filter), ["A1", "B1", "E1"])         # the fragmented-only family E1 is back
+        skipped = bpn.reference_pool(taxonomy, stats, self.manifest, min_mb=5, max_mb=0, min_n50=0, skip_phyla={"Chordata"})
+        self.assertEqual([r["genome_acc"] for r in skipped], ["B1"])                              # animals and land plants left out
         capped = bpn.reference_pool(taxonomy, stats, self.manifest, min_mb=5, max_mb=50, min_n50=20000)
         self.assertEqual([r["genome_acc"] for r in capped], ["B1"])
 
@@ -122,8 +126,9 @@ class TestBinChicken(unittest.TestCase):
             some = bpn.bin_chicken(external, n=4, seed=1)
             self.assertEqual(len(some), 4)
             self.assertEqual([r["genome_acc"] for r in some], [r["genome_acc"] for r in bpn.bin_chicken(external, n=4, seed=1)])
-            extra = bpn.bin_chicken(external, unresolved=[{"group": "p10k", "genome_acc": "u1", "genome_path": str(Path(tmp) / "m0.fasta"), "phylum": "X"}])
+            extra = bpn.bin_chicken(external, unresolved=[{"group": "p10k", "genome_acc": "u1", "genome_path": str(Path(tmp) / "m0.fasta"), "phylum": "X", "genome_mb": "123.4"}])
             self.assertEqual(sorted(r["source"] for r in extra).count("unresolved_p10k"), 1)
+            self.assertEqual(next(r for r in extra if r["genome_acc"] == "u1")["genome_mb"], 123.4)         # the assembly size, not the file size
 
 
 def synthetic_panel():
@@ -215,6 +220,8 @@ class TestSelectCommand(unittest.TestCase):
             self.assertEqual(sum(r["stratum"] == "reference" for r in rows), 6)
             self.assertEqual(sum(r["stratum"] == "bin_chicken" for r in rows), 1)
             self.assertIn("6 reference genomes", (tmp / "summary.txt").read_text())
+            bpn.main(args + ["--skip-phyla", "Chordata"])
+            self.assertEqual(sorted(r["phylum"] for r in bpn.read_panel(tmp / "panel.tsv") if r["stratum"] == "reference"), ["Ascomycota"] * 3)
             bpn.main(args + ["--include-unresolved"])
             rows = bpn.read_panel(tmp / "panel.tsv")
             self.assertEqual(sorted(r["source"] for r in rows if r["stratum"] == "bin_chicken"), ["external", "unresolved_p10k"])

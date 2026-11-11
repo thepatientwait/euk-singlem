@@ -320,10 +320,11 @@ class TestPhase2(unittest.TestCase):
             (tmp / "outputs" / "busco" / "ncbi" / "A" / "run_eukaryota_odb12" / "full_table.tsv").write_text("# x\n")
             (tmp / "manifest.paths").write_text("outputs/genomes/ncbi/A.fasta.gz\noutputs/genomes/ncbi/B.fasta.gz\noutputs/genomes/tsa/T.fasta.gz\n")
             (tmp / "stats.tsv").write_text("genome_acc\tsize_bp\nA\t100000000\nB\t250000000\n")
-            bc.main(["phase2", "--manifest", str(tmp / "manifest.paths"), "--root", str(tmp), "--stats", str(tmp / "stats.tsv"), "--out", str(tmp / "p2.tsv")])
+            (tmp / "tax.tsv").write_text("acc\tphylum\nA\tChordata\nB\tCiliophora\n")
+            bc.main(["phase2", "--manifest", str(tmp / "manifest.paths"), "--root", str(tmp), "--stats", str(tmp / "stats.tsv"), "--taxonomy", str(tmp / "tax.tsv"), "--out", str(tmp / "p2.tsv")])
             rows = {r["genome_acc"]: r for r in bc.read_tsv(tmp / "p2.tsv")}
             self.assertEqual(sorted(rows), ["A", "B"])                             # TSA is not here
-            self.assertEqual((rows["A"]["done"], rows["B"]["done"], rows["B"]["genome_mb"]), ("1", "0", "250.0"))
+            self.assertEqual((rows["A"]["done"], rows["B"]["done"], rows["B"]["genome_mb"], rows["B"]["phylum"]), ("1", "0", "250.0", "Ciliophora"))
 
 
 if __name__ == "__main__":

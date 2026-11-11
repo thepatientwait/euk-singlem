@@ -356,7 +356,7 @@ md("""
 
 Each run records wall time, CPU time (all processes), and peak memory (summed resident set of the process tree: an upper bound). A line `cost = a + b x genome size` is fitted per predictor
 and applied to the genomes phase 2 still has to run (`phase2_genomes.tsv`: the manifest without TSA, minus the genomes that already have a result). **Read the projection with its
-`extrapolated` column**: phase 2 contains genomes far larger than the panel's measured ones for some predictors.
+`extrapolated` column**: phase 2 contains genomes far larger than the panel's measured ones for some predictors. The projection that feeds the decision rule is for the genomes in the scope of the test (no animals and land plants, when the panel excludes them); the table for all genomes follows it.
 """)
 code("""
 cost_rows = [r for r in cost.iter_rows(named=True) if r["predictor"] in PREDICTORS and r["ok"] == 1]
@@ -373,14 +373,25 @@ if cost_rows:
     finish(fig, "cost_vs_size")
 projections = {}
 if phase2 is not None and phase2.height:
-    todo_sizes = phase2.filter(pl.col("done") == 0).filter(pl.col("genome_mb") > 0)["genome_mb"].to_list()
+    todo = phase2.filter(pl.col("done") == 0).filter(pl.col("genome_mb") > 0)
+    SKIP = set(PARAMS.get("skip_phyla", []))
+    in_scope = todo.filter(~pl.col("phylum").is_in(list(SKIP))) if SKIP and "phylum" in todo.columns else todo
+    print(f"phase 2: {todo.height:,} genomes to run ({todo['genome_mb'].sum() / 1e6:.1f} Tb); in the scope of this test (no animals and land plants): {in_scope.height:,} genomes ({in_scope['genome_mb'].sum() / 1e6:.2f} Tb)")
+    everything = {}
     for p in PREDICTORS:
-        proj = bcmp.project_phase2(cost_rows, todo_sizes, p, max_hours=float(CFG["max_hours"]))
+        proj = bcmp.project_phase2(cost_rows, in_scope["genome_mb"].to_list(), p, max_hours=float(CFG["max_hours"]))
         if proj:
             projections[p] = proj
+        proj_all = bcmp.project_phase2(cost_rows, todo["genome_mb"].to_list(), p, max_hours=float(CFG["max_hours"]))
+        if proj_all:
+            everything[p] = proj_all
     if projections:
         proj_table = save_table(pl.DataFrame(list(projections.values())), "phase2_projection")
         show_all(proj_table.select("predictor", "measured_genomes", "max_measured_mb", "genomes", "cpu_hours", "longest_job_hours", "jobs_over_cap", "max_mem_gb", "extrapolated"))
+        if SKIP:
+            print("for comparison, ALL phase-2 genomes including animals and land plants (the panel does not measure them, so this is an extrapolation):")
+            all_table = save_table(pl.DataFrame(list(everything.values())), "phase2_projection_all_genomes")
+            show_all(all_table.select("predictor", "genomes", "cpu_hours", "longest_job_hours", "jobs_over_cap", "max_mem_gb", "extrapolated"))
         for p, proj in projections.items():
             FINDINGS.say(EXTRAPOLATED.status(proj["extrapolated"]),
                          f"Phase 2 with `{p}` is projected at {proj['cpu_hours']:,.0f} CPU-hours for {proj['genomes']:,} genomes (longest job {proj['longest_job_hours']:.1f} h, {proj['jobs_over_cap']} above the {CFG['max_hours']} h queue cap); "

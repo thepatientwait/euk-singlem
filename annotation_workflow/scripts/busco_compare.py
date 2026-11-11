@@ -6,7 +6,7 @@ Command line (the rules call these):
     busco_compare.py collect  --panel panel.tsv --runs RUNS_DIR --predictors miniprot metaeuk augustus --out-dir DIR
     busco_compare.py compare  --panel panel.tsv --runs RUNS_DIR --predictors ... --markers DIR/markers_long.tsv --out-dir DIR [--ceiling-dir CEIL --min-similarity 0.5]
     busco_compare.py report   --panel panel.tsv --runs RUNS_DIR --predictors ... [--limit augustus=500 ...]
-    busco_compare.py phase2   --manifest genomes_to_process.paths --root metapackage_workflow --stats genome_assembly_stats.tsv --out phase2_genomes.tsv
+    busco_compare.py phase2   --manifest genomes_to_process.paths --root metapackage_workflow --stats genome_assembly_stats.tsv [--taxonomy taxonomy_mapping.tsv] --out phase2_genomes.tsv
 
 ``collect`` writes ``summary.tsv`` (one row per genome x predictor: BUSCO status counts, usable markers, failure flag, cost), ``markers_long.tsv`` (one row per genome,
 predictor and BUSCO gene: status and locus) and ``cost.tsv`` (the ``cost.json`` of every run). ``compare`` adds ``agreement.tsv`` and ``occupancy.tsv`` (and ``ceiling.tsv``).
@@ -596,14 +596,15 @@ def cmd_phase2(args):
     import busco_panel as bpn
     root = Path(args.root)
     stats = {r["genome_acc"]: r for r in read_tsv(args.stats)}
+    phylum = {r["acc"]: r.get("phylum", "") for r in read_tsv(args.taxonomy)} if args.taxonomy else {}
     rows = []
     for acc, (group, path) in sorted(bpn.manifest_genomes(Path(args.manifest).read_text().splitlines(), root).items()):
         if group == "tsa":
             continue
         done = root / "outputs" / "busco" / group / acc / RUN_NAME.format(lineage=args.lineage) / "full_table.tsv"
         mb = (number(stats.get(acc, {}).get("size_bp"), 0.0) or 0.0) / 1e6
-        rows.append({"genome_acc": acc, "group": group, "genome_mb": round(mb, 2), "done": int(done.is_file() and done.stat().st_size > 0)})
-    write_tsv(args.out, rows, ["genome_acc", "group", "genome_mb", "done"])
+        rows.append({"genome_acc": acc, "group": group, "phylum": phylum.get(acc, ""), "genome_mb": round(mb, 2), "done": int(done.is_file() and done.stat().st_size > 0)})
+    write_tsv(args.out, rows, ["genome_acc", "group", "phylum", "genome_mb", "done"])
     todo = [r for r in rows if not r["done"]]
     print(f"{len(rows)} genomes in the manifest (without TSA), {len(todo)} without a BUSCO result, {sum(r['genome_mb'] == 0 for r in todo)} of them without a size")
 
@@ -623,6 +624,7 @@ def main(argv=None):
     r.add_argument("--lineage", default="eukaryota_odb12"); r.add_argument("--limit", nargs="*", default=[], help="predictor=max genome Mb")
     f = sub.add_parser("phase2")
     f.add_argument("--manifest", required=True); f.add_argument("--root", required=True); f.add_argument("--stats", required=True); f.add_argument("--out", required=True)
+    f.add_argument("--taxonomy", default="", help="taxonomy_mapping.tsv: adds the phylum, so the projection can be made without animals and land plants")
     f.add_argument("--lineage", default="eukaryota_odb12")
     args = parser.parse_args(argv)
     {"collect": cmd_collect, "compare": cmd_compare, "report": cmd_report, "phase2": cmd_phase2}[args.command](args)

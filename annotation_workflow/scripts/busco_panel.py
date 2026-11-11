@@ -3,7 +3,7 @@
 
     busco_panel.py select --taxonomy taxonomy_mapping.tsv --stats genome_assembly_stats.tsv --manifest genomes_to_process.paths --root metapackage_workflow
                           --external external_genomes.tsv --out panel.tsv --summary panel_summary.txt
-                          [--seed 1] [--min-mb 5] [--max-mb 0] [--min-n50 20000] [--external-n 0] [--include-unresolved]
+                          [--seed 1] [--min-mb 5] [--max-mb 0] [--min-n50 20000] [--external-n 0] [--include-unresolved] [--skip-phyla Chordata Arthropoda ...]
                           [--test --test-families 12 --test-external 6 --test-max-mb 900]
     busco_panel.py ceiling --panel panel.tsv --p10k p10k_meta.csv --refseq assembly_summary_*.txt --out ceiling.tsv
 
@@ -14,6 +14,7 @@ Two strata, one table (``panel.tsv``):
   the download manifest (TSA transcriptomes excluded) and have assembly statistics. Eligible = size >= ``--min-mb`` (and <= ``--max-mb`` when
   given; 0 = no cap) and contig N50 >= ``--min-n50`` (N50 0 / empty = unknown, as for JGI genomes: kept). Already processed genomes and the
   best-quality genome are deliberately NOT preferred (it would bias the test). The first candidate in hash order whose file exists is taken.
+  ``--skip-phyla`` leaves phyla out (the user's scope for this test, 2026-11-11: micro-eukaryotes, protists and fungi; the config's ``skip_phyla`` = animals and land plants).
 * ``bin_chicken``: the cluster representatives of the external (tree-only) genomes, optionally the unresolved P10K genomes; all of them, or
   ``--external-n`` of them (seeded). Their size is the size of the FASTA file (plain files; no statistics exist).
 
@@ -101,13 +102,14 @@ def manifest_genomes(lines, root):
     return out
 
 
-def reference_pool(taxonomy, stats, manifest, min_mb=5.0, max_mb=0.0, min_n50=20000):
-    """Eligible reference genomes: ``[record, ...]`` (see the module docstring). ``taxonomy``/``stats`` are lists of dict rows, ``manifest`` the output of ``manifest_genomes``."""
+def reference_pool(taxonomy, stats, manifest, min_mb=5.0, max_mb=0.0, min_n50=20000, skip_phyla=()):
+    """Eligible reference genomes: ``[record, ...]`` (see the module docstring). ``taxonomy``/``stats`` are lists of dict rows, ``manifest`` the output of ``manifest_genomes``;
+    ``skip_phyla`` leaves out those phyla (the config's animals and land plants)."""
     stat_by = {r["genome_acc"]: r for r in stats}
     out = []
     for row in taxonomy:
         acc = row["acc"]
-        if row.get("tax_status") != "complete" or not row.get("family") or acc not in manifest or acc not in stat_by:
+        if row.get("tax_status") != "complete" or not row.get("family") or acc not in manifest or acc not in stat_by or row.get("phylum", "") in skip_phyla:
             continue
         group, path = manifest[acc]
         if group == "tsa":
@@ -164,9 +166,10 @@ def bin_chicken(external, unresolved=(), n=0, seed=1, size_of=file_mb):
     rows = []
     for source, table in (("external", external), ("unresolved_p10k", unresolved)):
         for r in table:
-            mb = size_of(r["genome_path"])
-            if mb <= 0:                                     # missing or empty file
+            on_disk = size_of(r["genome_path"])
+            if on_disk <= 0:                                # missing or empty file
                 continue
+            mb = float(r["genome_mb"]) if r.get("genome_mb") else on_disk       # a known assembly size (unresolved P10K genomes are .fasta.gz) wins over the file size
             rows.append({"stratum": "bin_chicken", "genome_acc": r["genome_acc"], "group": r.get("group", "external"), "genome_path": r["genome_path"],
                          "phylum": r.get("phylum", ""), "class": r.get("class", ""), "order": r.get("order", ""), "family": r.get("family", ""),
                          "genus": r.get("genus", ""), "species": r.get("species", ""), "tax_status": r.get("tax_status", ""),
@@ -288,6 +291,7 @@ def main(argv=None):
     s.add_argument("--min-n50", type=int, default=20000)
     s.add_argument("--external-n", type=int, default=0)
     s.add_argument("--include-unresolved", action="store_true")
+    s.add_argument("--skip-phyla", nargs="*", default=[], help="phyla left out of the reference stratum (animals and land plants: the config's skip_phyla)")
     s.add_argument("--test", action="store_true")
     s.add_argument("--test-families", type=int, default=12)
     s.add_argument("--test-external", type=int, default=6)
@@ -302,13 +306,14 @@ def main(argv=None):
     if args.command == "select":
         taxonomy = read_tsv(args.taxonomy)
         manifest = manifest_genomes(Path(args.manifest).read_text().splitlines(), args.root)
-        pool = reference_pool(taxonomy, read_tsv(args.stats), manifest, args.min_mb, args.max_mb, args.min_n50)
+        pool = reference_pool(taxonomy, read_tsv(args.stats), manifest, args.min_mb, args.max_mb, args.min_n50, set(args.skip_phyla))
         reference = pick_one_per_family(pool, args.seed)
         external = read_tsv(args.external) if Path(args.external).is_file() else []
         unresolved = []
         if args.include_unresolved:
             tax = {r["acc"]: r for r in taxonomy}
-            unresolved = [dict(group=g, genome_acc=a, genome_path=p, **{k: tax[a].get(k, "") for k in ("phylum", "class", "order", "family", "genus", "species", "tax_status")})
+            sized = {r["genome_acc"]: round(bp.number(r.get("size_bp")) / 1e6, 2) for r in read_tsv(args.stats)}
+            unresolved = [dict(group=g, genome_acc=a, genome_path=p, genome_mb=sized.get(a, ""), **{k: tax[a].get(k, "") for k in ("phylum", "class", "order", "family", "genus", "species", "tax_status")})
                           for a, (g, p) in sorted(manifest.items()) if a in tax and tax[a].get("tax_status") == "unresolved"]
         rows = add_labels(reference + bin_chicken(external, unresolved, args.external_n, args.seed))
         if args.test:

@@ -205,27 +205,31 @@ busco_compare:
   busco_version: "6.1.0"                           # recorded in every cost.json; the env is pinned to it in pixi.toml
   lineage: eukaryota_odb12
   busco_downloads: "../metapackage_workflow/busco_downloads"     # offline lineage (the metapackage's BUSCO_DOWNLOAD_PATH)
-  # reference stratum: one eligible genome per family, uniformly at random (seeded hash), among the genomes of the taxonomy table with tax_status complete and a family
+  # reference stratum: one eligible genome per family, uniformly at random (seeded hash), among the genomes of the taxonomy table with tax_status complete and a family.
+  # Scope decided by the user on 2026-11-11: micro-eukaryotes, protists and fungi, NOT animals and land plants (the top-level `skip_phyla` list; green algae stay).
+  # That is 719 families / 51 Gb instead of 3,072 / 3.1 Tb.
+  skip_animals_and_land_plants: true
   min_genome_mb: 5
   max_genome_mb: 0                                 # 0 = no upper size cap in the selection (arms below can have one)
-  min_contig_n50: 20000                            # 0 / empty N50 = unknown (JGI metadata): kept
+  min_contig_n50: 0                                # 0 = no filter (user, 2026-11-11: include the families with only fragmented assemblies); the plan had 20000. Unknown N50 (JGI metadata) is always kept
   external_genomes: "../tree_workflow/output/external/metadata/external_genomes.tsv"   # Bin Chicken genomes (cluster representatives)
   external_n: 0                                    # 0 = all; else a seeded random subset of this size
-  include_unresolved: false                        # also the 263 unresolved P10K genomes (they reach the tree through the external route)
+  include_unresolved: true                         # also the 263 unresolved P10K genomes (they reach the tree through the external route; user, 2026-11-11)
   # test subset: 12 families spread over the major groups and sizes (nearest to a size quantile of the clade; up to test_max_genome_mb) + 6 Bin Chicken genomes spread over size
   test_families: 12
   test_external: 6
   test_max_genome_mb: 900
   reuse_existing_miniprot: false                   # false: rerun miniprot for the panel (same BUSCO version, no confounding by the mixed 6.0.0 / 6.1.0 results on disk)
-  # arms. `flag` is BUSCO's own predictor switch. The time and memory models are PILOT GUESSES (minutes = base + per_mb x genome size, mem likewise; both x attempt on a retry, time capped
-  # at max_hours): the pilot's cost.json / cluster logs replace them (RUNBOOK 3h). `max_genome_mb` 0 = every genome; set it for Augustus once the pilot has costed it.
-  # Measured for miniprot (3,765 successful metapackage run_busco jobs, 2 CPUs): wall median 7 min (< 20 Mb), 12 (20-50), 14 (50-100), 19 (100-600), 46 (> 600 Mb, max 80); peak memory median 0.6-6 GB, max 23 GB.
+  # arms. Time and memory requests: minutes = base + per_mb x genome size, mem likewise; both x attempt on a retry, time capped at max_hours. SET FROM THE PILOT (2026-11-11, 18 genomes, 1.5-657 Mb,
+  # 4 threads, PBS accounting): wall minutes = 6.2 + 0.022/Mb (miniprot, max 20), 5.2 + 0.155/Mb (MetaEuk, max 136 on a 422 Mb MAG), 2.7 + 0.012/Mb (Augustus, max 14); peak memory MB = 515 + 4.7/Mb,
+  # 1305 + 6.1/Mb, 780 + 0.17/Mb (maxima 4.0, 7.9, 1.4 GB). The requests below are about 3x the fits. `max_genome_mb` 0 = every genome.
+  # Earlier miniprot BUSCO jobs (3,765 successful metapackage run_busco jobs, 2 CPUs): wall median 7 min (< 20 Mb), 12 (20-50), 14 (50-100), 19 (100-600), 46 (> 600 Mb, max 80); peak memory median 0.6-6 GB, max 23 GB.
   # An arm is named freely; `predictor` (default: the name) is BUSCO's switch (miniprot | metaeuk | augustus). Augustus: `species` is a model name of the busco env
   # (config/species), or `by_clade` = look up `augustus_species` below (phylum, else major group, else `default`). BUSCO's own default for eukaryota_odb12 is `fly`.
   arms:
-    miniprot: {threads: 4, max_genome_mb: 0, base_minutes: 60,  minutes_per_mb: 0.3, base_mem_mb: 4000, mem_mb_per_mb: 15}
-    metaeuk:  {threads: 4, max_genome_mb: 0, base_minutes: 60,  minutes_per_mb: 0.5, base_mem_mb: 8000, mem_mb_per_mb: 30}
-    augustus: {threads: 4, max_genome_mb: 0, base_minutes: 120, minutes_per_mb: 3.0, base_mem_mb: 4000, mem_mb_per_mb: 5, species: by_clade}
+    miniprot: {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.1, base_mem_mb: 2000, mem_mb_per_mb: 12}
+    metaeuk:  {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.4, base_mem_mb: 3000, mem_mb_per_mb: 20}
+    augustus: {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.05, base_mem_mb: 2000, mem_mb_per_mb: 3, species: by_clade}
     # to test BUSCO's out-of-the-box Augustus on the same genomes add:  augustus_fly: {predictor: augustus, species: fly, threads: 4, max_genome_mb: 0, ...}
   # closest model of the busco env's Augustus config (stage 0 trial on a 9 Mb Theileria: BUSCO's default `fly` found 11 of 129 Complete, Cryptosporidium_hominis 28, MetaEuk 58)
   augustus_species:
