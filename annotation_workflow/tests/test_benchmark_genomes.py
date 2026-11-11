@@ -1,3 +1,5 @@
+import csv
+import gzip
 import sys
 import tempfile
 import unittest
@@ -112,6 +114,108 @@ class TestContigCheck(unittest.TestCase):
             bg.main(["contigs", str(tmp / "a.gff"), str(tmp / "g.fa"), str(tmp / "o.tsv")])
             row = next(__import__("csv").DictReader(open(tmp / "o.tsv"), delimiter="\t"))
             self.assertEqual((row["gff_contigs"], row["shared"], row["share"]), ("2", "1", "0.5"))
+
+
+def panel_row(acc, phylum, mb, panel="A"):
+    return {"panel": panel, "genome_acc": acc, "group": "ncbi", "refset": "ascomycota", "genome_path": f"/x/{acc}.fa", "phylum": phylum, "genus": "G", "species": f"G {acc}",
+            "taxid": "1", "genome_mb": str(mb)}
+
+
+class TestPanelSelection(unittest.TestCase):
+    ROWS = [panel_row("a1", "Ascomycota", 30), panel_row("a2", "Ascomycota", 12), panel_row("a3", "Ascomycota", 80), panel_row("b1", "Basidiomycota", 20),
+            panel_row("c1", "Ciliophora", 15), panel_row("e1", "Euglenozoa", 40), panel_row("m1", "Mucoromycota", 90), panel_row("x1", "Ascomycota", 500),
+            panel_row("p1", "Ascomycota", 5, panel="B")]
+    CANDIDATES = {"a1": {"genome_acc": "a1", "group": "ncbi", "refset": "ascomycota", "genome_path": "/x/a1.fa", "name": "G a1", "taxid": "1", "genus": "G",
+                         "genome_mb": 30, "gff_url": "u", "protein_url": "v", "source": "refseq"}}
+
+    def test_one_per_phylum_first_small_genomes(self):
+        rows = bg.panel_genomes(self.CANDIDATES, self.ROWS, n=3, max_mb=100, exclude_phyla=["Ciliophora", "Euglenozoa"])
+        self.assertEqual(sorted(r["genome_acc"] for r in rows), ["a2", "b1", "m1"])         # one per phylum, the smallest; not B, too large or excluded ones
+
+    def test_annotated_genomes_count_smaller_and_unannotated_are_kept_without_urls(self):
+        rows = bg.panel_genomes(self.CANDIDATES, self.ROWS, n=10, max_mb=100, exclude_phyla=["Ciliophora", "Euglenozoa"])
+        self.assertEqual(len(rows), 5)                                                       # every eligible panel A genome
+        by = {r["genome_acc"]: r for r in rows}
+        self.assertEqual(by["a1"]["source"], "refseq")
+        self.assertEqual((by["a2"]["source"], by["a2"]["gff_url"], by["a2"]["name"]), ("panel_rna", "", "G a2"))
+        self.assertEqual(by["a2"]["phylum"], "Ascomycota")
+        self.assertEqual({r["genome_acc"] for r in bg.panel_genomes(self.CANDIDATES, self.ROWS, n=4, max_mb=100, exclude_phyla=["Ciliophora", "Euglenozoa"])},
+                         {"a1", "a2", "b1", "m1"})
+        rows = [panel_row("s1", "Ascomycota", 30), panel_row("s2", "Ascomycota", 40)]
+        annotated = {"s2": {"genome_acc": "s2", "source": "refseq", "genome_mb": 40}}
+        self.assertEqual(bg.panel_genomes(annotated, rows, n=1)[0]["genome_acc"], "s2")           # 40 / 1.5 < 30: the annotated genome wins
+
+    def test_cli_writes_the_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "config.yaml").write_text("benchmark: {genomes_per_refset: 1}\n")
+            cols = ["group", "genome_acc", "genome_path", "phylum", "tax_status", "refset", "taxid"]
+            (tmp / "genomes.tsv").write_text("\t".join(cols) + "\n" + "\t".join(["ncbi", "a1", "/x/a1.fa", "Ascomycota", "complete", "ascomycota", "1"]) + "\n")
+            (tmp / "p10k.csv").write_text("Accession,Scientific name,Genome size (Mbp),GFF,Protein\n")
+            panel_cols = list(self.ROWS[0])
+            (tmp / "panel.tsv").write_text("\t".join(panel_cols) + "\n" + "".join("\t".join(r[c] for c in panel_cols) + "\n" for r in self.ROWS))
+            bg.main(["select", str(tmp / "config.yaml"), str(tmp / "genomes.tsv"), str(tmp / "p10k.csv"), str(tmp / "out.tsv"), "--panel", str(tmp / "panel.tsv"),
+                     "--panel-n", "2", "--exclude-phyla", "Ciliophora"])
+            out = list(csv.DictReader(open(tmp / "out.tsv"), delimiter="\t"))
+            self.assertEqual(len(out), 2)
+            self.assertIn("phylum", out[0])
+            self.assertTrue(all(r["source"] == "panel_rna" for r in out))
+
+
+REPORT = """# Assembly name:  V1.0
+# Sequence-Name\tSequence-Role\tAssigned-Molecule\tAssigned-Molecule-Location/Type\tGenBank-Accn\tRelationship\tRefSeq-Accn\tAssembly-Unit\tSequence-Length\tUCSC-style-name
+scaffold_1\tunplaced-scaffold\tna\tna\tGG738845.1\t<>\tNW_003163326.1\tPrimary Assembly\t5000\tna
+scaffold_2\tunplaced-scaffold\tna\tna\tGG738846.1\t=\tNW_003163327.1\tPrimary Assembly\t3000\tna
+scaffold_3\tunplaced-scaffold\tna\tna\tGG738847.1\t=\tNW_003163328.1\tPrimary Assembly\t3000\tna
+"""
+
+
+class TestFixContigs(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "g.fa").write_text(">GG738845.1 Naegleria\nACGT\n>GG738846.1\nAC\n")
+        with gzip.open(self.dir / "a.gff.gz", "wt") as h:
+            h.write("##gff-version 3\n##sequence-region NW_003163326.1 1 5000\nNW_003163326.1\tx\tgene\t1\t10\t.\t+\t.\tID=g\n"
+                    "NW_003163327.1\tx\tgene\t1\t10\t.\t+\t.\tID=h\nNW_003163328.1\tx\tgene\t1\t10\t.\t+\t.\tID=k\n")
+        (self.dir / "report.txt").write_text(REPORT)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_report_url(self):
+        self.assertEqual(bg.report_url("https://ftp/x/GCF_1.1_V1.0/GCF_1.1_V1.0_genomic.gff.gz"), "https://ftp/x/GCF_1.1_V1.0/GCF_1.1_V1.0_assembly_report.txt")
+        self.assertEqual(bg.report_url("https://x/annotation.gff3.gz"), "")
+
+    def test_alias_map_points_to_the_genome_names(self):
+        aliases = bg.report_aliases(REPORT.splitlines(True))
+        self.assertEqual(aliases[0], ["scaffold_1", "GG738845.1", "NW_003163326.1"])             # "na" is skipped
+        mapping = bg.alias_map(aliases, ["GG738845.1", "GG738846.1"])
+        self.assertEqual(mapping, {"scaffold_1": "GG738845.1", "NW_003163326.1": "GG738845.1", "scaffold_2": "GG738846.1", "NW_003163327.1": "GG738846.1"})
+        self.assertEqual(bg.alias_map(aliases, ["NW_003163326.1"])["GG738845.1"], "NW_003163326.1")    # works the other way round (RefSeq genome, GenBank GFF)
+
+    def test_gff_renamed_with_the_assembly_report(self):
+        bg.main(["fix-contigs", str(self.dir / "a.gff.gz"), str(self.dir / "g.fa"), str(self.dir / "o.tsv"), "--report-url", (self.dir / "report.txt").as_uri()])
+        row = next(csv.DictReader(open(self.dir / "o.tsv"), delimiter="\t"))
+        self.assertEqual((row["share_before"], row["renamed"], row["report_error"]), ("0.0", "2", ""))
+        self.assertEqual(row["gff_contigs"], "3")
+        self.assertEqual(row["shared"], "2")                                                        # NW_003163328.1 is not in the genome file
+        self.assertEqual(bg.gff_seqids(self.dir / "a.gff.gz"), {"GG738845.1", "GG738846.1", "NW_003163328.1"})
+        text = gzip.open(self.dir / "a.gff.gz", "rt").read()
+        self.assertIn("##sequence-region GG738845.1 1 5000", text)
+
+    def test_matching_names_are_left_alone(self):
+        (self.dir / "ok.gff").write_text("GG738845.1\tx\tgene\t1\t10\t.\t+\t.\tID=g\n")
+        row = bg.fix_contigs(self.dir / "ok.gff", self.dir / "g.fa", report_source=None)
+        self.assertEqual((row["share"], row["renamed"], row["report_error"]), (1.0, 0, ""))
+
+    def test_missing_report_is_reported_not_fatal(self):
+        def broken(url, path):
+            raise RuntimeError("could not download")
+        row = bg.fix_contigs(self.dir / "a.gff.gz", self.dir / "g.fa", "https://nowhere/report.txt", download=broken)
+        self.assertEqual(row["share"], 0.0)
+        self.assertIn("could not download", row["report_error"])
+        self.assertEqual(bg.fix_contigs(self.dir / "a.gff.gz", self.dir / "g.fa", None)["report_error"], "no assembly report URL")
 
 
 if __name__ == "__main__":

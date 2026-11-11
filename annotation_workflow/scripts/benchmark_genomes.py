@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Benchmark inputs: choose genomes that have a published annotation, and take the genome's own relatives out of the references.
 
-    benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3]
+    benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3] [--refseq SUMMARY...]
+                                [--panel panel.tsv --panel-n 28 --panel-max-mb 100 --exclude-phyla Euglenozoa Ciliophora]
     benchmark_genomes.py contigs GFF GENOME OUT.tsv
+    benchmark_genomes.py fix-contigs GFF GENOME OUT.tsv [--report-url URL]
     benchmark_genomes.py filter-refs REFS.faa SPECIES.tab.gz OUT.faa --taxid 5874 --name "Theileria orientalis" [--exclude genus]
 
 ``select``: from the annotation genome list (``genomes.tsv``) keep the genomes that have a published annotation, within the size limits
@@ -20,6 +22,18 @@ Output columns: ``genome_acc, group, refset, genome_path, name, taxid, genus, ge
 submitter annotation such as "DOE Joint Genome Institute"), ``bioproject``, ``pubmed_id``. JGI MycoCosm gene catalogues need a JGI login and
 are not used.
 
+``select --panel`` (benchmark v2, `--config benchmark_panel_a=true`): instead of ``--per-refset`` genomes the benchmark takes ``--panel-n`` genomes of panel A of
+``outputs/benchmark_panel/panel.tsv`` (families with RNA-seq that can be split into independent runs), small genomes first (the RNA-seq alignment budget is the cost),
+spread over the phyla (one per phylum in turn, the smallest first; a genome with a published annotation counts as 1.5x smaller). A panel genome without a published
+annotation in the two sources above stays in the table with empty ``gff_url`` / ``protein_url`` (``source`` = ``panel_rna``): it is scored against the RNA-seq truth
+(genome-wide metrics) and BUSCO only, not against marker truth. ``--exclude-phyla`` drops clades whose introns the RNA-seq truth cannot judge (Euglenozoa:
+trans-splicing; Ciliophora: introns of 15-25 bp).
+
+``fix-contigs``: ``contigs`` and, when the sequence names of the GFF are not the genome's (a RefSeq GFF, ``NW_003163326.1``, with the GenBank genome,
+``GG738845.1``: P10K genomes such as *Naegleria gruberi*), the GFF is renamed in place with the NCBI assembly report (``--report-url``, a
+``<assembly>_assembly_report.txt``; every alias of a sequence, name / GenBank / RefSeq / UCSC, is mapped to the one the genome file uses). The table then has
+``share_before``, ``renamed`` (sequence names changed) and ``report_error`` (why no fix was possible, e.g. the report is not downloadable).
+
 ``filter-refs``: the reference proteins are named ``<gene>|<og>`` with gene ids ``<taxid>_<n>:<hash>``, i.e. the organism is
 ``<taxid>_<n>``. A benchmark genome's own species may be in OrthoDB (published genomes often are); a search that includes its own
 proteins would find the markers trivially. ``--exclude species`` drops the organisms of the same tax id, ``genus`` (default) also
@@ -29,7 +43,9 @@ import argparse
 import csv
 import gzip
 import hashlib
+import shutil
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -129,6 +145,35 @@ def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0, refseq_ro
     return chosen
 
 
+def panel_genomes(candidates, panel_rows, n=28, max_mb=100.0, exclude_phyla=(), annotated_bonus=1.5):
+    """``[row]`` for ``n`` genomes of panel A (see the module doc); rows have the columns of ``select`` plus ``phylum``.
+
+    ``candidates``: ``{genome_acc: row}`` of the genomes with a published annotation (P10K and RefSeq). Rounds over the phyla (phyla with the fewest eligible genomes
+    first); within a phylum the smallest genome (annotated ones count ``annotated_bonus`` times smaller) is taken first.
+    """
+    eligible = [r for r in panel_rows if r.get("panel") == "A" and r.get("phylum") not in set(exclude_phyla) and 0 < float(r.get("genome_mb") or 0) <= max_mb]
+    by_phylum = defaultdict(list)
+    for r in eligible:
+        size = float(r["genome_mb"]) / (annotated_bonus if r["genome_acc"] in candidates else 1.0)
+        by_phylum[r["phylum"]].append((size, r["genome_acc"], r))
+    for rows in by_phylum.values():
+        rows.sort(key=lambda t: (t[0], t[1]))
+    chosen, order = [], sorted(by_phylum, key=lambda k: (len(by_phylum[k]), k))
+    while len(chosen) < n and any(by_phylum.values()):
+        for phylum in order:
+            if by_phylum[phylum] and len(chosen) < n:
+                chosen.append(by_phylum[phylum].pop(0)[2])
+    out = []
+    for r in sorted(chosen, key=lambda r: (r["phylum"], float(r["genome_mb"]))):
+        base = dict(candidates.get(r["genome_acc"]) or {
+            "genome_acc": r["genome_acc"], "group": r["group"], "refset": r["refset"], "genome_path": r["genome_path"], "name": r["species"], "taxid": r["taxid"],
+            "genus": r["genus"], "genome_mb": r["genome_mb"], "gff_url": "", "protein_url": "", "source": "panel_rna", "annotation_provider": "",
+            "annotation_name": "", "bioproject": "", "pubmed_id": ""})
+        base["phylum"] = r["phylum"]
+        out.append(base)
+    return out
+
+
 def fasta_names(path):
     opener = gzip.open if str(path).endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8") as handle:
@@ -150,6 +195,94 @@ def contig_check(gff_ids, genome_names):
     """Do the sequence names of a published GFF belong to the genome file? A GenBank genome (``GG738845.1``) with the GFF of its RefSeq twin (``NW_003163326.1``) has none in common."""
     ids, names = set(gff_ids), set(genome_names)
     return {"gff_contigs": len(ids), "genome_contigs": len(names), "shared": len(ids & names), "share": round(len(ids & names) / len(ids), 4) if ids else 0.0}
+
+
+def report_url(gff_url):
+    """URL of the NCBI assembly report next to a ``..._genomic.gff.gz`` (same folder, same stem); ``""`` for any other name."""
+    suffix = "_genomic.gff.gz"
+    return gff_url[: -len(suffix)] + "_assembly_report.txt" if gff_url.endswith(suffix) else ""
+
+
+def report_aliases(lines):
+    """Alias sets of the sequences of an NCBI assembly report: sequence name, GenBank, RefSeq and UCSC-style name of each row (``na`` skipped)."""
+    out = []
+    for line in lines:
+        if line.startswith("#") or not line.strip():
+            continue
+        f = line.rstrip("\n").split("\t")
+        names = [f[i] for i in (0, 4, 6, 9) if len(f) > i and f[i] not in ("", "na")]
+        if names:
+            out.append(names)
+    return out
+
+
+def alias_map(alias_sets, genome_names):
+    """``{alias: name used by the genome file}`` for the sequences whose genome name is one of their aliases (other aliases are renamed to it)."""
+    genome = set(genome_names)
+    mapping = {}
+    for names in alias_sets:
+        target = next((n for n in names if n in genome), None)
+        if target is None:
+            continue
+        for n in names:
+            if n != target and n not in genome:
+                mapping[n] = target
+    return mapping
+
+
+def rename_gff(src, dst, mapping):
+    """Copy a GFF renaming the sequence names (column 1 and ``##sequence-region``); returns the number of distinct names that were changed."""
+    changed = set()
+    opener_in = gzip.open if str(src).endswith(".gz") else open
+    opener_out = gzip.open if str(dst).endswith(".gz") else open
+    with opener_in(src, "rt", encoding="utf-8") as fin, opener_out(dst, "wt", encoding="utf-8") as fout:
+        for line in fin:
+            if line.startswith("##sequence-region"):
+                parts = line.split(" ", 2)
+                if len(parts) == 3 and parts[1] in mapping:
+                    changed.add(parts[1])
+                    line = f"{parts[0]} {mapping[parts[1]]} {parts[2]}"
+            elif not line.startswith("#"):
+                name, sep, rest = line.partition("\t")
+                if name in mapping:
+                    changed.add(name)
+                    line = mapping[name] + sep + rest
+            fout.write(line)
+    return len(changed)
+
+
+def fix_contigs(gff, genome, report_source=None, threshold=0.5, download=None):
+    """Contig check of a published GFF; renames its sequences with the assembly report when most of them are not in the genome. Returns the table row.
+
+    ``report_source``: URL (or ``file://`` path) of the assembly report; ``download(url, path)`` fetches it (default: ``fetch_file.download``).
+    """
+    genome_names = fasta_names(genome)
+    before = contig_check(gff_seqids(gff), genome_names)
+    row = {**before, "share_before": before["share"], "renamed": 0, "report_error": ""}
+    if before["share"] >= threshold:
+        return row
+    if not report_source:
+        row["report_error"] = "no assembly report URL"
+        return row
+    try:
+        if download is None:
+            from fetch_file import download as fetch
+            download = lambda url, path: fetch(url, path, min_bytes=100)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "report.txt"
+            download(report_source, report)
+            mapping = alias_map(report_aliases(report.read_text(encoding="utf-8", errors="replace").splitlines(True)), genome_names)
+            if not mapping:
+                row["report_error"] = "the assembly report has no sequence that is in the genome file"
+                return row
+            fixed = Path(tmp) / ("fixed.gff.gz" if str(gff).endswith(".gz") else "fixed.gff")
+            row["renamed"] = rename_gff(gff, fixed, mapping)
+            shutil.move(str(fixed), str(gff))
+    except Exception as err:  # noqa: BLE001 - a missing report must not stop the benchmark; the contig share says what is wrong
+        row["report_error"] = str(err)[:200]
+        return row
+    row.update(contig_check(gff_seqids(gff), genome_names))
+    return row
 
 
 def organisms_to_drop(species_rows, taxid, name, exclude="genus"):
@@ -210,8 +343,14 @@ def main(argv=None):
     a.add_argument("config"); a.add_argument("genomes"); a.add_argument("p10k"); a.add_argument("out")
     a.add_argument("--per-refset", type=int, default=None)
     a.add_argument("--refseq", nargs="*", default=[], help="NCBI RefSeq assembly_summary.txt files (fungi, protozoa, plant)")
+    a.add_argument("--panel", default=None, help="outputs/benchmark_panel/panel.tsv: take the genomes from panel A instead of --per-refset per refset")
+    a.add_argument("--panel-n", type=int, default=28); a.add_argument("--panel-max-mb", type=float, default=100.0)
+    a.add_argument("--exclude-phyla", nargs="*", default=[])
     c = sub.add_parser("contigs")
     c.add_argument("gff"); c.add_argument("genome"); c.add_argument("out")
+    x = sub.add_parser("fix-contigs")
+    x.add_argument("gff"); x.add_argument("genome"); x.add_argument("out")
+    x.add_argument("--report-url", default="", help="NCBI assembly report of the annotation's assembly (default: next to the GFF's URL, given by the rule)")
     b = sub.add_parser("filter-refs")
     b.add_argument("refs"); b.add_argument("species"); b.add_argument("out")
     b.add_argument("--taxid", required=True); b.add_argument("--name", required=True)
@@ -223,13 +362,24 @@ def main(argv=None):
             genomes = list(csv.DictReader(h, delimiter="\t"))
         with open(args.p10k, newline="", encoding="utf-8") as h:
             p10k = list(csv.DictReader(h))
-        rows = select(genomes, p10k, args.per_refset or int(cfg.get("genomes_per_refset", 3)),
-                      float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)), read_refseq(args.refseq))
+        refseq = read_refseq(args.refseq)
+        if args.panel:
+            with open(args.panel, newline="", encoding="utf-8") as h:
+                panel = list(csv.DictReader(h, delimiter="\t"))
+            candidates = p10k_candidates(genomes, p10k, 0.0, 1e9)
+            candidates.update(refseq_candidates(genomes, refseq, 0.0, 1e9))
+            rows = panel_genomes(candidates, panel, args.panel_n, args.panel_max_mb, args.exclude_phyla)
+        else:
+            rows = select(genomes, p10k, args.per_refset or int(cfg.get("genomes_per_refset", 3)),
+                          float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)), refseq)
         columns = ["genome_acc", "group", "refset", "genome_path", "name", "taxid", "genus", "genome_mb", "gff_url", "protein_url", *PROVENANCE]
+        if args.panel:
+            columns.append("phylum")
         with open(args.out, "w", newline="", encoding="utf-8") as h:
             w = csv.DictWriter(h, fieldnames=columns, delimiter="\t")
             w.writeheader(); w.writerows(rows)
-        print(f"{len(rows)} benchmark genomes ({sum(r['source'] == 'refseq' for r in rows)} RefSeq, {sum(r['source'] == 'p10k' for r in rows)} P10K): "
+        print(f"{len(rows)} benchmark genomes ({sum(r['source'] == 'refseq' for r in rows)} RefSeq, {sum(r['source'] == 'p10k' for r in rows)} P10K, "
+              f"{sum(r['source'] == 'panel_rna' for r in rows)} without a published annotation): "
               + ", ".join(f"{k}={sum(1 for r in rows if r['refset'] == k)}" for k in sorted({r['refset'] for r in rows})))
     elif args.command == "contigs":
         row = contig_check(gff_seqids(args.gff), fasta_names(args.genome))
@@ -237,6 +387,14 @@ def main(argv=None):
             w = csv.DictWriter(h, fieldnames=list(row), delimiter="\t")
             w.writeheader(); w.writerow(row)
         print(f"contigs: {row['shared']} of the {row['gff_contigs']} sequence names of the GFF are in the genome ({row['genome_contigs']} sequences)"
+              + ("  <-- MISMATCH: published-annotation numbers of this genome are meaningless" if row["share"] < 0.5 else ""))
+    elif args.command == "fix-contigs":
+        row = fix_contigs(args.gff, args.genome, args.report_url)
+        with open(args.out, "w", newline="", encoding="utf-8") as h:
+            w = csv.DictWriter(h, fieldnames=list(row), delimiter="\t")
+            w.writeheader(); w.writerow(row)
+        print(f"contigs: {row['shared']} of the {row['gff_contigs']} sequence names of the GFF are in the genome ({row['genome_contigs']} sequences); "
+              f"share before the fix {row['share_before']}, renamed {row['renamed']}" + (f"; NOT FIXED: {row['report_error']}" if row["report_error"] else "")
               + ("  <-- MISMATCH: published-annotation numbers of this genome are meaningless" if row["share"] < 0.5 else ""))
     else:
         drop = organisms_to_drop(read_species(args.species), args.taxid, args.name, args.exclude)
