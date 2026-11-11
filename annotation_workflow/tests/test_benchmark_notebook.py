@@ -32,6 +32,26 @@ class TestCollect(unittest.TestCase):
             self.assertIn("seconds", runtime[0])
             self.assertEqual(len(cb.read_rows(root / "per_og.tsv")), (40 + 40 + 5) * 4)       # the last genome has 5 markers
 
+    def test_cost_columns_and_busco(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = synthetic_benchmark.build(Path(tmp), n_genomes=3)
+            runtime = cb.read_rows(root / "runtime.tsv")
+            by = {(r["genome_acc"], r["tool"]): r for r in runtime}
+            self.assertEqual(by[("G0", "miniprot")]["n_refs"], "200")             # ascomycota refset of the fixture
+            self.assertEqual(by[("G1", "metaeuk")]["n_refs"], "100")
+            self.assertEqual(by[("G0", "augustus")]["n_refs"], "")                # no references for an ab initio tool
+            self.assertGreater(float(by[("G2", "miniprot")]["cpu_seconds"]), float(by[("G0", "miniprot")]["cpu_seconds"]))
+            busco = cb.read_rows(root / "busco_proteins.tsv")
+            self.assertEqual(len(busco), 3 * 5)                                   # 4 tools + the published proteome
+            row = next(r for r in busco if r["genome_acc"] == "G0" and r["tool"] == "miniprot")
+            self.assertEqual(row["markers"], "129")
+            self.assertEqual(row["complete_pct"], str(round(100 * 100 / 129, 2)))
+            self.assertEqual(row["internal_stop"], "3")
+            self.assertEqual({r["tool"] for r in busco}, set(synthetic_benchmark.TOOLS) | {"published"})
+
+    def test_busco_counts_of_missing_file(self):
+        self.assertEqual(cb.busco_counts("/nonexistent/full_table.tsv"), {})
+
 
 class TestBuilder(unittest.TestCase):
     def test_valid_notebook_and_template_in_sync(self):

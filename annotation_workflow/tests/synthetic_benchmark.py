@@ -13,6 +13,16 @@ TOOLS = {"miniprot": 0.55, "miniprot_sensitive": 0.7, "metaeuk": 0.5, "augustus"
 REFSETS = ["ascomycota", "alveolata", "chlorophyta"]
 
 
+def write_busco(folder, tool, complete, total, stats):
+    """A BUSCO protein-mode result (``<tool>.busco/run_*/full_table.tsv`` + cost.json) and the proteome statistics of a tool."""
+    run = folder / f"{tool}.busco" / "run_eukaryota_odb12"
+    run.mkdir(parents=True)
+    rows = [f"# Busco id\tStatus\n"] + [f"{k}at2759\t{'Complete' if k < complete - 4 else 'Duplicated' if k < complete else 'Fragmented' if k < complete + 5 else 'Missing'}\n" for k in range(total)]
+    (run / "full_table.tsv").write_text("# BUSCO version is: 6.1.0\n" + "".join(rows))
+    (folder / f"{tool}.busco" / "cost.json").write_text('{"cpu_s": 60.0, "ok": true}')
+    (folder / f"{tool}.proteome.json").write_text(__import__("json").dumps(stats))
+
+
 def build(root: Path, n_genomes=6, n_markers=40, seed=0):
     rng = np.random.default_rng(seed)
     results = Path(root) / "results"
@@ -23,6 +33,8 @@ def build(root: Path, n_genomes=6, n_markers=40, seed=0):
                         "genus": "Species", "genome_mb": 10 + 5 * i, "gff_url": "u", "protein_url": "u"})
         folder = results / acc
         folder.mkdir(parents=True)
+        (Path(root) / "refs").mkdir(exist_ok=True)
+        (Path(root) / "refs" / f"{acc}.faa").write_text("".join(f">r{k}|{k}at2759\nMKV\n" for k in range(200 if refset == "ascomycota" else 100)))
         n = n_markers if i != n_genomes - 1 else 5            # the last genome is too small to judge
         with open(folder / "truth.tsv", "w") as h:
             h.write("og\tprotein\tgene\tstatus\tscore\n" + "".join(f"OG{j}\tP{j}\tg{j}\tsingle\t100\n" for j in range(n)))
@@ -54,12 +66,17 @@ def build(root: Path, n_genomes=6, n_markers=40, seed=0):
                             "reference_contig_share": 1.0, "ref_gw_intron_precision": 0.9, "ref_gw_junction_recall_in_loci": 0.85, "ref_gw_junction_recall_in_loci_3_9": 0.6,
                             "ref_gw_junction_recall_in_loci_10_99": 0.85, "ref_gw_junction_recall_in_loci_100plus": 0.97})
             cm.write_tsv([summary], folder / f"{tool}.summary.tsv", list(summary))
+            seconds = (10 + 5 * i) * (1 if tool == "metaeuk" else 3 if tool == "augustus" else 0.5)
             (folder / f"{tool}.time.tsv").write_text("s\th:m:s\tmax_rss\tmax_vms\tmax_uss\tmax_pss\tio_in\tio_out\tmean_load\tcpu_time\n"
-                                                      f"{(10 + 5 * i) * (1 if tool == 'metaeuk' else 3 if tool == 'augustus' else 0.5):.1f}\t0:00:10\t{2000 + 300 * i}\t0\t0\t0\t0\t0\t0\t5\n")
+                                                      f"{seconds:.1f}\t0:00:10\t{2000 + 300 * i}\t0\t0\t0\t0\t0\t0\t{seconds * (1 if tool == 'augustus' else 4):.1f}\n")
+            complete = {"miniprot": 100, "miniprot_sensitive": 105, "metaeuk": 90, "augustus": 80}[tool] - (i % 3) * 5
+            write_busco(folder, tool, complete, 129, {"written": 400 if tool != "augustus" else 12000, "internal_stop": 3})
+        write_busco(folder, "published", 120 - (i % 3) * 3, 129, {"written": 9000})
     genomes_path = Path(root) / "genomes.tsv"
     with open(genomes_path, "w", newline="") as h:
         w = csv.DictWriter(h, fieldnames=list(genomes[0]), delimiter="\t")
         w.writeheader(); w.writerows(genomes)
     summary, per_og, runtime = cb.collect(cb.read_rows(genomes_path), results)
     cb.write(summary, Path(root) / "summary.tsv", []); cb.write(per_og, Path(root) / "per_og.tsv", []); cb.write(runtime, Path(root) / "runtime.tsv", [])
+    cb.write(cb.collect_busco(cb.read_rows(genomes_path), results, sorted(TOOLS)), Path(root) / "busco_proteins.tsv", [])
     return Path(root)
