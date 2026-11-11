@@ -81,6 +81,12 @@ BUSCO predictor head-to-head (`rules/busco_compare.smk`, config block `busco_com
 (`notebooks/build_busco_predictor.py` -> `notebooks/busco_predictor.ipynb`; executed copy, tables (CSV) and figures (PNG + SVG) in `notebooks/rendered/busco_predictor/`). Outputs under `outputs/annotation/busco_compare/`
 (`runs/<arm>/<acc>/` shared by the pilot and the full panel; pixi env `busco` = BUSCO 6.1.0 + its tools). Tests: `tests/test_busco_{panel,compare_run,compare,notebook}.py` (+ `synthetic_busco_compare.py`;
 run with `.pixi/envs/notebook/bin/python -m unittest discover -s tests -p "test_busco_*.py"`).
+Annotator benchmark v2 for the DB-annotation decision (branch `annotation-bench`, RUNBOOK 3i; plan `annotation_workflow/PLAN_db_annotation_by_dec2.md`): `rules/benchmark_v2.smk` (`bm_proteome`, `bm_busco`, `bm_scaling`; included last in the snakefile),
+`scripts/predicted_proteome.py` (tool GFF + genome -> proteins, one per gene, overlaps reduced; verified against miniprot's, Augustus' and MetaEuk's own protein output), `scripts/benchmark_cost.py` (cost fits per Mb, database tiers A / B from `genome_assembly_stats.tsv`,
+`projection`, `max_genome_mb`, `recommend` = the per-clade tool rule), `scripts/score_rna_only.py` (genome-wide RNA-seq metrics for panel genomes with no published annotation), `scripts/subsample_fasta.py` (cost-scaling runs),
+`benchmark_genomes.py select --panel` (panel A genome list, `--config benchmark_panel_a=true`, own folder `outputs/annotation/benchmark_panel_a/`) and `fix-contigs` (RefSeq <-> GenBank sequence names from the assembly report), `collect_benchmark.py` (adds `n_refs`
+to `runtime.tsv` and writes `busco_proteins.tsv`); `rules/benchmark.smk` got `benchmark.rna_exclude`, optional marker truth (`bm_annotated`), the notebook inputs; `rules/rnaseq_truth.smk` got `judge_only` and the exclusion check in `rt_has_truth`.
+Tests: `tests/test_{predicted_proteome,benchmark_cost,score_rna_only,subsample_fasta}.py` (+ extended `test_benchmark_{genomes,notebook}.py`, `test_rnaseq_truth.py`; `synthetic_benchmark.py` now also writes cost and BUSCO results).
 Notebooks: `notebooks/annotation_qc.ipynb`, `notebooks/annotator_benchmark.ipynb`, `notebooks/busco_predictor.ipynb` (templates built by `notebooks/build_*.py`; executed copies
 in `notebooks/rendered/`). `config/clades.tsv` = clades for candidate markers; `config/config.yaml` = refsets, markers, benchmark, genomes.
 `tests/` has `synthetic_run.py` / `synthetic_benchmark.py` fixtures. Not yet run on real data at scale.
