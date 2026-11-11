@@ -89,9 +89,11 @@ alignment:
 
 taxonomy:
   phylorank_command: "phylorank"
-  # New phylum only below the deepest established reference phylum: quantile (0-1) of the crown RED of well-sampled, clean reference
-  # phyla in this tree. null = use the median phylum RED cutoff only (a node older than it keeps the phylum, nothing below).
-  phylum_floor_quantile: 0.0
+  # Phylum rule: null = the PhyloRank median phylum RED cutoff only (a node older than it keeps the phylum, nothing below). This is the default:
+  # hiding whole established phyla showed they join the tree at RED 0.32-0.59 (median 0.44), so a floor at the deepest phylum crown (quantile 0.0, 0.402)
+  # missed 56% of them (bin-chicken-euks/scripts/phylum_threshold.py). A number in [0, 1] sets a stricter floor at that quantile of the crown RED of
+  # well-sampled, clean reference phyla. Phylum calls stay low confidence either way (30% of hidden classes also join below 0.54).
+  phylum_floor_quantile: null
   # A clade whose references agree on a label at this share (>= 20 references) keeps the majority label instead of becoming ambiguous
   # because of a few mislabelled references. null = any disagreement makes it ambiguous.
   mixed_purity: null
