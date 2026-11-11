@@ -1,4 +1,5 @@
 import gzip
+import importlib.util
 import json
 import os
 import stat
@@ -205,6 +206,20 @@ class TestFailures(RunnerCase):
     def test_missing_input(self):
         with self.assertRaises(FileNotFoundError):
             self.run_runner("miniprot", genome=self.dir / "nope.fasta")
+
+
+@unittest.skipUnless(importlib.util.find_spec("yaml") and (HERE.parents[1] / "metapackage_workflow" / ".pixi" / "envs" / "busco" / "config" / "species").is_dir(),
+                     "needs pyyaml and the busco env")
+class TestAugustusSpecies(unittest.TestCase):
+    def test_every_configured_model_exists_in_the_busco_env(self):
+        import yaml
+        cfg = yaml.safe_load((HERE.parent / "config" / "config.yaml").read_text())["busco_compare"]
+        have = {p.name for p in (HERE.parents[1] / "metapackage_workflow" / ".pixi" / "envs" / "busco" / "config" / "species").iterdir()}
+        missing = {k: v for k, v in cfg["augustus_species"].items() if v not in have}
+        for arm in cfg["arms"].values():
+            if arm.get("species") not in (None, "", "by_clade") and arm["species"] not in have:
+                missing[arm["species"]] = arm["species"]
+        self.assertEqual(missing, {}, "names are case-sensitive")
 
 
 class TestMemorySampler(unittest.TestCase):

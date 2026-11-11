@@ -237,7 +237,7 @@ busco_compare:
     Chordata: human
     Arthropoda: fly
     Mollusca: Argopecten_irradians
-    Cnidaria: Nematostella_vectensis
+    Cnidaria: nematostella_vectensis
     Nematoda: caenorhabditis
     Platyhelminthes: schistosoma
     Echinodermata: strongylocentrotus_purpuratus
