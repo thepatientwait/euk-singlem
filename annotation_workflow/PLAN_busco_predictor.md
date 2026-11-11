@@ -130,3 +130,13 @@ Built: `config` block `busco_compare:`, `rules/busco_compare.smk`, `scripts/busc
 - Design additions: the test subset is a spread-out part of the SAME panel (three phyla per major group at size quantiles 0.15 / 0.5 / 0.9 up to 900 Mb, plus 6 Bin Chicken genomes by size), so a later full run reuses the pilot's runs; the ceiling lists RefSeq groups beyond fungi/protozoa/plant (invertebrate, vertebrate_other, vertebrate_mammalian) because the panel is mostly animals; `scripts/busco_compare.py report` is the short run check; the last attempt of a failing job records the failure instead of stopping the collection.
 
 **Not verifiable in the sandbox**: `pixi install --all` for the new env; Snakemake's `--use-conda` activation of `.pixi/envs/busco` on the compute nodes; the cost of any predictor on genomes above ~10 Mb; the ceiling downloads and the RefSeq/P10K proteome lists (network); PBS memory accounting.
+
+## 9. Decisions and changes after the pilot (2026-11-11, user)
+
+Pilot read (18 genomes, 53 of 54 runs; the failed Augustus run was a wrong-case model name): fits CPU-s = a + b x Mb: miniprot 922 + 4.4, MetaEuk 333 + 37, Augustus 213 + 3.5. BUSCO's Augustus is ~25x cheaper per Mb than the genome-wide Augustus
+the plan assumed (it predicts only at BLAST candidate regions); MetaEuk is the expensive predictor. Marker counts on 11 reference + 6 Bin Chicken genomes are not a result.
+User answers: (1) scope is micro-eukaryotes, protists and fungi: no animals and land plants (`skip_phyla`; green algae stay) - panel 719 families / 51 Gb instead of 3,072 / 3.1 Tb, full-panel cost ~1.5k instead of ~38k CPU-h;
+(2) no fixed compute budget (`budget_cpu_hours: null`, the cost is shown beside the markers); (3) decision-rule thresholds as in section 2.4, groups = major groups (Fungi, Other eukaryotes, green algae in "Viridiplantae"; Metazoa is empty and drops out);
+(4) all 640 Bin Chicken genomes plus the 263 unresolved P10K genomes (903); (5) fragmented-only families included (`min_contig_n50: 0`). No arm size limits (largest panel genome 2.3 Gb: MetaEuk ~23 CPU-h).
+Consequence to keep in view: the phase-2 genomes still include animals and land plants, which this test does not measure; a predictor chosen on protists and fungi is applied to them too. The notebook projects phase-2 cost for the in-scope
+genomes (decision) and, separately, for all genomes (extrapolation). "Other eukaryotes" is only 114 families here; per-clade tables show the small groups.

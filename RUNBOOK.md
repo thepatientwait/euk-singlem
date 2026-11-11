@@ -130,52 +130,45 @@ tell how reproducible the truth is (they cap what any tool can agree on), `canon
 
 ## 3h. BUSCO predictor head-to-head (decides the predictor of phase 2; do this BEFORE step 1's `run_busco` jobs)
 
-One random genome per family (2,728 with the plan's eligibility) + the 640 Bin Chicken genomes, each with BUSCO 6.1.0 `--miniprot` / `--metaeuk` / `--augustus`, scored by complete single-copy markers,
-pass rates, per-marker occupancy, agreement between predictors, cost, and (network) BUSCO on the published proteome. Plan and results of stage 0: `annotation_workflow/PLAN_busco_predictor.md`
-(sections 2 and 8). Everything is in the annotation workflow (`rules/busco_compare.smk`, config block `busco_compare:`); targets go BEFORE `--config`.
+BUSCO 6.1.0 `--miniprot` / `--metaeuk` / `--augustus` on one random genome per family plus the Bin Chicken genomes, scored by complete single-copy markers, pass rates, per-marker occupancy, agreement between predictors,
+cost, and (network) BUSCO on the published proteome. Plan and stage 0 results: `annotation_workflow/PLAN_busco_predictor.md` (sections 2, 8, 9). Code: `rules/busco_compare.smk`, config block `busco_compare:`. Targets go BEFORE `--config`.
 
-**Stage 1: pilot (18 genomes x 3 arms = 54 BUSCO jobs, hours; the Augustus job on the ~600 Mb genomes is the unknown).**
+**Scope (user, 2026-11-11):** micro-eukaryotes, protists and fungi; animals and land plants (the config's `skip_phyla`) are NOT in the panel (green algae stay); families whose assemblies are all fragmented are IN
+(`min_contig_n50: 0`); the 263 unresolved P10K genomes join the Bin Chicken stratum (903 genomes); decision-rule thresholds as in the plan; no fixed compute budget; no arm size limits needed.
+Panel: 719 families (Fungi 560, Other eukaryotes 114, green algae 45; 51 Gb, median 37 Mb, max 2.3 Gb) + 903 Bin Chicken genomes (15 Gb) = 1,622 genomes x 3 arms.
+
+**Stage 1 (pilot): done 2026-11-10** (18 genomes x 3 arms, 56 steps, 2 h 17 min; log `2026-11-10T160153`). One Augustus run failed (wrong-case model name, fixed; that Cnidaria genome is no longer in the panel).
+Measured cost (CPU-s = a + b x Mb): miniprot 922 + 4.4, MetaEuk 333 + 37, Augustus 213 + 3.5; the resource requests in the config are now set from the pilot (about 3x the fits).
+
+**Stage 2: the full panel (4,866 BUSCO jobs, 4,830 after reusing the 36 pilot runs that are in it; projected ~1,500 CPU-h: miniprot ~500, MetaEuk ~800, Augustus ~160; a few hours to a day of wall time depending on the queue).**
 ```bash
 cd annotation_workflow
-pixi install --all                           # once: creates .pixi/envs/busco (BUSCO 6.1.0 + miniprot, MetaEuk, Augustus ...) and updates pixi.lock
-serpent -n outputs/annotation/busco_compare/test_subset/summary.tsv --config test_subset=true run_busco_compare=true busco_retries=1
-serpent outputs/annotation/busco_compare/test_subset/summary.tsv --config test_subset=true run_busco_compare=true busco_retries=1 --keep-going
+serpent -n outputs/annotation/busco_compare/summary.tsv --config run_busco_compare=true          # only bc_panel + bc_collect: the panel is a checkpoint
+serpent outputs/annotation/busco_compare/summary.tsv --config run_busco_compare=true busco_retries=1 --keep-going --rerun-triggers mtime
+python scripts/busco_compare.py report --panel outputs/annotation/busco_compare/panel.tsv --runs outputs/annotation/busco_compare/runs --predictors miniprot metaeuk augustus
+head -n 30 outputs/annotation/busco_compare/panel_summary.txt                                    # expect 719 reference + 903 Bin Chicken genomes
 ```
-Dry run: only `bc_panel` and `bc_collect` (the panel is a checkpoint, so the 54 `bc_run` jobs appear after it ran: the real run prints them). Expect: `bc_panel` (local, ~10 s), 54 `bc_run`, `bc_collect`;
-`outputs/annotation/busco_compare/test_subset/panel_summary.txt` (12 families: Metazoa, Fungi, Viridiplantae and Other eukaryotes at small / median / large genome sizes, up to ~660 Mb; 6 Bin Chicken
-genomes from 1.5 to 420 Mb). `busco_retries=1`: one retry with doubled memory/time, so a job that dies at the walltime is not repeated at full length (default 2). The resource requests of `bc_run` are GUESSES
-(`busco_compare.arms.*.base_minutes` ... in the config, capped at 48 h); a job killed for memory or time shows up as failed in the report below. Run the report as soon as the jobs finish (or fail):
-```bash
-python scripts/busco_compare.py report --panel outputs/annotation/busco_compare/test_subset/panel.tsv --runs outputs/annotation/busco_compare/runs --predictors miniprot metaeuk augustus
-cut -f2,7,8,9,10,11,12,20,21,22,24 outputs/annotation/busco_compare/test_subset/summary.tsv | column -t          # genome, clade, Mb, predictor, failed, single, dup, wall_s, cpu_s, peak MB, Augustus model
-python3 ~/phd/env_predictors/tools/resource_history.py collect /tmp/bc_jobs.tsv --since 2026-11-10 --workflow annotation_workflow --rule bc_run
-python3 ~/phd/env_predictors/tools/resource_history.py summary /tmp/bc_jobs.tsv --by arm                           # requested vs used, per predictor
-serpent notebooks/rendered/busco_predictor/test_subset/busco_predictor.ipynb --config test_subset=true run_busco_compare=true     # compare + phase-2 sizes (~2 min) + notebook; read only its cost section and the figures
-```
-**What to paste back (stage 1b):** the `report` output, the `cut ... | column` table, the `resource_history` summary, and any `bc_run` log tail of a failed job (`logs/bc_run/<arm>/<acc>.log`). The agent then projects the
-phase-2 cost per predictor from these, sets `busco_compare.arms.augustus.max_genome_mb` (and the other limits), and asks you (one batched question) to confirm the decision rule, the compute budget, the Augustus
-coverage, the Bin Chicken stratum size, the 263 unresolved P10K genomes and whether the 337 fragmented-only families join (`min_contig_n50: 0`). The pilot notebook compares only 12 + 6 genomes: its verdict is NOT a result.
-Measured baseline for scale (3,765 successful miniprot `run_busco` jobs, 2 CPUs): ~1.5k CPU-h in total, median wall 7 min (< 20 Mb) to 46 min (> 600 Mb), peak memory 0.6-6 GB (max 23 GB). Stage-0 trial on a 9 Mb genome: miniprot
-200 s wall / 536 CPU-s, MetaEuk 127 s / 340 CPU-s, Augustus 154 s / 400 CPU-s (the cost is mostly a fixed part independent of the genome).
+`bc_panel` runs locally (~10 s) and rewrites the panel because the settings changed since the pilot; the 36 genomes it shares with the pilot keep their results (`runs/` is shared). `--rerun-triggers mtime` stops
+changed code from rerunning the pilot's jobs. `report` exits non-zero and lists failed or missing runs, more than one BUSCO version, and the measured cost per predictor. **Paste back the `report` output.** If jobs failed:
+the last 30 lines of `logs/bc_run/<arm>/<acc>.log`; to redo a failed genome delete `runs/<arm>/<acc>` and rerun the same command.
 
-**Stage 2: the full panel (after 1b; ~3,370 genomes x 3 arms minus the arm limits, minus the pilot's 54 runs, which are reused).**
+Then the comparison, the phase-2 projection and the notebook (the ceiling is optional and needs network):
 ```bash
-serpent -n outputs/annotation/busco_compare/summary.tsv --config run_busco_compare=true       # again only the checkpoint; the panel is ~2,728 + 640 genomes
-serpent outputs/annotation/busco_compare/summary.tsv --config run_busco_compare=true --keep-going
-python scripts/busco_compare.py report --panel outputs/annotation/busco_compare/panel.tsv --runs outputs/annotation/busco_compare/runs --predictors miniprot metaeuk augustus --limit augustus=<max_genome_mb>
-# ceiling (needs network): first the RefSeq assembly summaries and the list of panel genomes that have a published proteome ...
+serpent notebooks/rendered/busco_predictor/busco_predictor.ipynb --config run_busco_compare=true          # bc_compare + bc_phase2_sizes (~2 min) + notebook
+# ceiling: panel genomes with a published proteome (P10K protein URL, RefSeq twin), BUSCO -m proteins on each
 serpent outputs/annotation/busco_compare/ceiling_list.tsv --config run_busco_compare=true busco_ceiling=true
-wc -l outputs/annotation/busco_compare/ceiling_list.tsv                                          # genomes with a proteome (P10K + RefSeq twins); check before the downloads start
-# ... then the proteome downloads, BUSCO -m proteins on each, the comparison tables and the notebook
+wc -l outputs/annotation/busco_compare/ceiling_list.tsv                                          # check before the downloads start
 serpent notebooks/rendered/busco_predictor/busco_predictor.ipynb --config run_busco_compare=true busco_ceiling=true --resources orthodb_conn=2 --keep-going
 ```
-`report` exits non-zero and lists failed or missing runs, more than one BUSCO version in the results, and the measured cost. The executed notebook, with every table (CSV) and figure (PNG + SVG), is in
-`notebooks/rendered/busco_predictor/` (gitignored like the other rendered notebooks: copy the folder, e.g. to a dated `snapshots/` folder, to keep it with the verdict); the key findings and the decision-rule verdict are the
-first cells. Paste back the verdict cell and `tables/decision_ranking.csv`. If the verdict is a switch: edit `metapackage_workflow/scripts/run_busco.py` (add the predictor flag; for Augustus also the
-private config folder and `--augustus_species` of `busco_compare_run.py`, and teach `busco_run.BuscoRun` the id-less Augustus headers), then phase 2.
+The executed notebook, with every table (CSV) and figure (PNG + SVG), is in `notebooks/rendered/busco_predictor/` (gitignored like the other rendered notebooks: copy the folder to keep it with the verdict); the key
+findings and the decision-rule verdict are its first cells. **Paste back** the verdict cell and `tables/decision_ranking.csv`. If the verdict is a switch: edit `metapackage_workflow/scripts/run_busco.py` (add the
+predictor flag; for Augustus also the private config folder and `--augustus_species` of `busco_compare_run.py`, and teach `busco_run.BuscoRun` the id-less Augustus headers), then phase 2.
+Baselines for scale: 3,765 successful miniprot `run_busco` jobs of October (2 CPUs): ~1.5k CPU-h, median wall 7 min (< 20 Mb) to 46 min (> 600 Mb), peak memory 0.6-6 GB (max 23 GB).
 
 Stale-output traps: the runs live in `outputs/annotation/busco_compare/runs/<arm>/<acc>/` and are shared by the pilot and the full panel; changing the BUSCO version or an arm's options needs a new `out_dir`
 (or deleting the arm's folder). `bc_phase2_sizes` scans the BUSCO results folder (~1.5 min) and goes stale as phase 2 progresses; delete `outputs/annotation/busco_compare/phase2_genomes.tsv` to refresh it.
+Limits to know: the projection to phase 2 is a straight-line fit to genomes of up to 657 Mb (pilot) and 2.3 Gb (panel); phase 2 also has animals and land plants (the notebook shows the projection for the in-scope genomes and,
+separately, for all of them, which is an extrapolation); "Other eukaryotes" is only 114 families in this database.
 
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
