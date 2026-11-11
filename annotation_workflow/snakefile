@@ -42,7 +42,7 @@ def log_path(rule_name, *wildcards):
     return f"logs/{rule_name}" + "".join("/{" + w + "}" for w in wildcards) + ".log"
 
 
-ENVS_USED = ["diamond", "annotate", "notebook"] + (["busco"] if _flag("run_busco_compare", False) else [])
+ENVS_USED = ["diamond", "annotate", "notebook"] + (["busco"] if _flag("run_busco_compare", False) or _flag("run_benchmark", False) else [])
 
 
 def env(name):
@@ -81,6 +81,7 @@ include: "rules/benchmark.smk"
 include: "rules/rnaseq_truth.smk"
 include: "rules/discover.smk"
 include: "rules/busco_compare.smk"
+include: "rules/benchmark_v2.smk"
 
 
 rule all:
@@ -94,7 +95,7 @@ rule all:
         f"{ANN}/export/hmm/markers_with_hmm.txt",
         f"{NOTEBOOK_DIR}/annotation_qc.ipynb",
         # annotator benchmark (only with --config benchmark=true)
-        [f"{BM_DIR}/summary.tsv", f"{NOTEBOOK_DIR}/annotator_benchmark.ipynb"] if BENCH else [],
+        [f"{BM_DIR}/summary.tsv", f"{NOTEBOOK_DIR}/{BM_NB}.ipynb"] if BENCH else [],
         # BUSCO predictor head-to-head (only with --config run_busco_compare=true)
         [f"{BC_DIR}/summary.tsv", f"{BC_NOTEBOOK_DIR}/busco_predictor.ipynb"] if BCOMP else [],
 
