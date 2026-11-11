@@ -2,6 +2,7 @@
 # For genomes with a published annotation: annotate with each tool, compare with the published gene models at the marker genes.
 
 BM = config["benchmark"]
+BP = config["benchmark_panel"]
 
 
 def _flag_bm(name):
@@ -103,9 +104,6 @@ checkpoint benchmark_genomes:
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} select {params.config} {input.genomes} {params.p10k} {output.table} --per-refset {params.per_refset} "
         "--refseq {input.refseq} {params.panel}"
-
-
-BP = config["benchmark_panel"]
 
 
 checkpoint benchmark_panel:

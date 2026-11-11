@@ -120,7 +120,7 @@ benchmark:
   panel_a_max_mb: 100          # small genomes first: the RNA-seq alignment budget is the cost
   panel_a_exclude_phyla: [Euglenozoa, Ciliophora]      # trans-splicing / 15-25 bp introns: the RNA-seq truth cannot judge them
   # cost against the number of reference proteins (`--config benchmark_scaling=true`): one genome of the benchmark list (accession; "" = off), miniprot / metaeuk with subsamples of the marker references
-  scaling_genome: ""
+  scaling_genome: GCF_033473495.1     # Cercospora beticola, 36 Mb: a genome of the panel A list (benchmark_panel_a); "" = off
   scaling_tools: [miniprot, metaeuk]
   scaling_n: [500, 2000, 8000, 32000]
   # the decision memo of the notebook: tier A = the download groups fungi (JGI), p10k, algae; tier B = every other genome up to a size cap
