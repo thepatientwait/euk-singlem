@@ -229,7 +229,7 @@ busco_compare:
   arms:
     miniprot: {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.1, base_mem_mb: 2000, mem_mb_per_mb: 12}
     metaeuk:  {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.4, base_mem_mb: 3000, mem_mb_per_mb: 20}
-    augustus: {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.05, base_mem_mb: 2000, mem_mb_per_mb: 3, species: by_clade}
+    augustus: {threads: 4, max_genome_mb: 0, base_minutes: 30, minutes_per_mb: 0.05, base_mem_mb: 16000, mem_mb_per_mb: 3, species: by_clade}
     # to test BUSCO's out-of-the-box Augustus on the same genomes add:  augustus_fly: {predictor: augustus, species: fly, threads: 4, max_genome_mb: 0, ...}
   # closest model of the busco env's Augustus config (stage 0 trial on a 9 Mb Theileria: BUSCO's default `fly` found 11 of 129 Complete, Cryptosporidium_hominis 28, MetaEuk 58)
   augustus_species:

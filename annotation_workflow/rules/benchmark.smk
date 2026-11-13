@@ -283,7 +283,7 @@ rule bm_compare:
         script = str(SCRIPTS_DIR / "compare_models.py"),
         overlap = BM["min_overlap"],
         tier = BM["truth_tier"],
-        junctions = lambda w, input: f"--junctions {input.junctions[0]}" if input.junctions else ""
+        junctions = lambda w, input: f"--junctions {input.junctions}" if input.junctions else ""
     localrule: True
     log:
         log_path("bm_compare", "acc", "tool")

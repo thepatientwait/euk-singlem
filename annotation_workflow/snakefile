@@ -146,7 +146,7 @@ else:
         retries: ATTEMPTS - 1
         resources:
             orthodb_conn = 1,
-            mem_mb = 1000,
+            mem_mb = 8000,   # written pages count against the cgroup: 1 GB was OOM-killed during the 35 GB download
             runtime = "12h"
         log:
             log_path("fetch_orthodb_file", "name")
