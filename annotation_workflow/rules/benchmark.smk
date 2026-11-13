@@ -288,7 +288,7 @@ rule bm_compare:
     log:
         log_path("bm_compare", "acc", "tool")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} {input.gff} {input.truth} {input.pred} --tool {wildcards.tool} "
+        "exec > {log} 2>&1; echo 'junctions: {params.junctions}'; {PYTHON} {params.script} {input.gff} {input.truth} {input.pred} --tool {wildcards.tool} "
         "--min-overlap {params.overlap} --truth-tier {params.tier} --out-per-og {output.per_og} --out-summary {output.summary} "
         "--out-per-model {output.per_model} --contig-check {input.contigs} {params.junctions}"
 
