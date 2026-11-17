@@ -15,6 +15,11 @@ def _flag_bm(name):
 # its own folder, so the results of the two modes never mix
 PANEL_A = _flag_bm("panel_a")
 BM_DIR = f"{ANN}/benchmark" + ("_panel_a" if PANEL_A else "")
+
+
+def _first(files):
+    """The one file of an optional input: Snakemake hands a one-element list over as the string itself in some contexts (a `[0]` then gives its first letter: 2026-11-13, 32 bm_compare jobs)."""
+    return files if isinstance(files, str) else files[0]
 BM_TOOLS = list(BM["tools"])
 BENCH = _flag("run_benchmark", False)
 AUGUSTUS_ENV = env("annotate")
@@ -96,7 +101,7 @@ checkpoint benchmark_genomes:
         config = str(ROOT / "config" / "config.yaml"),
         p10k = str((ROOT / BM["p10k_meta"]).resolve()),
         per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"])),
-        panel = lambda w, input: (f"--panel {input.panel[0]} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
+        panel = lambda w, input: (f"--panel {_first(input.panel)} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
                                   f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else ""
     localrule: True
     log:
@@ -316,18 +321,18 @@ rule bm_compare:
         annotated = lambda w: bm_annotated(w.acc),
         overlap = BM["min_overlap"],
         tier = BM["truth_tier"],
-        junctions = lambda w, input: f"--junctions {input.junctions[0]}" if input.junctions else ""
+        junctions = lambda w, input: f"--junctions {_first(input.junctions)}" if input.junctions else ""
     localrule: True
     log:
         log_path("bm_compare", "acc", "tool")
     run:
         import subprocess
         if params.annotated:
-            cmd = [PYTHON, params.script, input.gff[0], input.truth[0], input.pred, "--tool", wildcards.tool, "--min-overlap", str(params.overlap), "--truth-tier", params.tier,
-                   "--out-per-og", output.per_og, "--out-summary", output.summary, "--out-per-model", output.per_model, "--contig-check", input.contigs[0]]
+            cmd = [PYTHON, params.script, _first(input.gff), _first(input.truth), input.pred, "--tool", wildcards.tool, "--min-overlap", str(params.overlap), "--truth-tier", params.tier,
+                   "--out-per-og", output.per_og, "--out-summary", output.summary, "--out-per-model", output.per_model, "--contig-check", _first(input.contigs)]
             cmd += params.junctions.split()
         elif input.junctions:
-            cmd = [PYTHON, params.rna_only, input.pred, input.junctions[0], "--tool", wildcards.tool, "--out-summary", output.summary, "--out-per-og", output.per_og,
+            cmd = [PYTHON, params.rna_only, input.pred, _first(input.junctions), "--tool", wildcards.tool, "--out-summary", output.summary, "--out-per-og", output.per_og,
                    "--out-per-model", output.per_model]
         else:
             raise WorkflowError(f"{wildcards.acc} has no published annotation and no RNA-seq truth: nothing to score (run with benchmark_rnaseq_truth=true)")
@@ -381,7 +386,7 @@ rule annotator_benchmark_notebook:
             "narrative_dir": str(TREE_SCRIPTS),
             "scripts_dir": str(SCRIPTS_DIR),
             "pipeline_tool": "miniprot",
-            "truth_reports": str((ROOT / input.reports[0]).resolve()) if input.reports else "",
+            "truth_reports": str((ROOT / _first(input.reports)).resolve()) if input.reports else "",
             "rna_excluded": BM_RNA_EXCLUDE,
             "scaling_dir": str((ROOT / BM_DIR / "scaling").resolve()),
             "db_stats": str((ROOT / BP["assembly_stats"]).resolve()),
