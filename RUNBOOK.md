@@ -26,13 +26,13 @@ config's `skip_phyla`; of skipped phyla one genome per family: an already-done o
 cd metapackage_workflow
 python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt     # ~10 s; 23,087 genomes, 9,805 done, 13,282 to run (~5.6k CPU-h estimated)
 grep -c /tsa/ outputs/metadata/manifests/genomes_to_process.paths                                  # expect 377
-# A. BUSCO + QC only (a dry run of the whole DAG takes ~8 min; with the target it is shorter)
-serpent -s subworkflows/generate_metapackage.smk --rerun-triggers mtime --keep-going outputs/metadata/qc/busco_quality_control_results.tsv
-# B. then the dereplicated set (marker CDS + galah/skani; first run above 1,303 genomes: check the log)
-serpent -s subworkflows/generate_metapackage.smk --rerun-triggers mtime --keep-going outputs/metadata/qc/dereplicated_genome_representatives.txt
+# A. BUSCO + QC only. --forcerun is needed: the old QC manifest (2026-10-20) exists, and Snakemake does not regenerate missing upstream files for an up-to-date target
+#    ("Nothing to be done"). Target FIRST: --forcerun / --configfile swallow every word after them.
+serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going --forcerun busco_results_quality_control
+# B. then the dereplicated species set (marker CDS + galah/skani; the config file switches singlem.derep.preserve_all_species on for this run only)
+serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/dereplicated_genome_representatives.txt --configfile config/derep_all_species.yaml --rerun-triggers mtime --keep-going --forcerun dereplicate_genomes
 ```
-Dry run 2026-11-17 of the whole file with this config: 13,282 `run_busco` (+ 8,928 `extract_transcripts` of the full DAG). Decide `singlem.derep.preserve_all_species` (config) BEFORE B: false = plain ANI 97 clusters
-(species can collapse), true = every species keeps a representative (the "reference species set"); it is shared with the tree's derep variants.
+Dry run 2026-11-17 of the whole file with this config: 13,282 `run_busco` (+ 8,928 `extract_transcripts` of the full DAG). `config/derep_all_species.yaml` sets `singlem.derep.preserve_all_species: true` (every species keeps a representative = the reference species set) for run B only; the shared default stays false (the tree's derep variants read it).
 
 ## 2. Annotation workflow, test subset (a few genomes per group, ~10-20 min plus ~5 GB of downloads)
 
