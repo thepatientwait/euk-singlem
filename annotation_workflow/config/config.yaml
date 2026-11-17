@@ -108,6 +108,30 @@ benchmark:
                                # (needs outputs/benchmark_panel/truth/<acc>/judge_truth.tsv: build it with the rt_* rules, see rnaseq_truth:)
   tools: [miniprot, miniprot_sensitive, metaeuk, augustus]
   miniprot_sensitive_args: "-k 5 -M 0"
+  # --- benchmark v2: the decision for the DB annotation (PLAN_db_annotation_by_dec2.md; RUNBOOK 3i) ---
+  # Genomes whose RNA-seq truth cannot judge introns are left out of the RNA-seq scoring (their marker metrics against the published annotation stay; nothing is aligned for them).
+  # {genome accession: reason}. Genomes that fail the automatic checks of rt_report (truth_ok) are left out of the notebook's RNA comparison as well.
+  rna_exclude:
+    GCA_003177105.1: "Trypanosoma cruzi: spliced-leader trans-splicing gives thousands of spurious long junctions; the published annotation has no introns"
+    GCA_965603825.1: "Blepharisma stoltei: introns of 15 bp, below the aligner's minimum of 20 bp"
+  busco_proteins: true         # BUSCO (-m proteins) on every tool's predicted proteome and on the published proteome: completeness without any truth
+  # `--config benchmark_panel_a=true`: the genomes are taken from panel A of outputs/benchmark_panel/panel.tsv instead of genomes_per_refset per refset
+  panel_a_n: 28
+  panel_a_max_mb: 100          # small genomes first: the RNA-seq alignment budget is the cost
+  panel_a_exclude_phyla: [Euglenozoa, Ciliophora]      # trans-splicing / 15-25 bp introns: the RNA-seq truth cannot judge them
+  # cost against the number of reference proteins (`--config benchmark_scaling=true`): one genome of the benchmark list (accession; "" = off), miniprot / metaeuk with subsamples of the marker references
+  scaling_genome: GCF_033473495.1     # Cercospora beticola, 36 Mb: a genome of the panel A list (benchmark_panel_a); "" = off
+  scaling_tools: [miniprot, metaeuk]
+  scaling_n: [500, 2000, 8000, 32000]
+  # the decision memo of the notebook: tier A = the download groups fungi (JGI), p10k, algae; tier B = every other genome up to a size cap
+  decision:
+    budget_cpu_hours: 20000    # ASSUMPTION: CPU-hours the user can spend on tiers A + B ("hundreds to thousands", 2026-11-04); set it, then read max_genome_mb off the notebook
+    wall_limit_hours: 38.4     # longest single job: 80 % of the 48 h queue cap
+    memory_limit_gb: 64
+    caps_mb: [100, 250, 500, 1000, 2000, 5000]
+    min_genomes: 8             # genomes per tool and clade group before the group is judged
+    tolerance_pp: 3.0          # BUSCO completeness within this many percentage points of the best counts as equal; then the cheaper tool wins
+    precision_ratio: 0.8       # a tool whose RNA-seq intron precision is below this share of the best equivalent tool's is dropped
   p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
   # RefSeq annotations (fungi, green algae, more protists): NCBI assembly summaries of these groups; a genome qualifies when it is a
   # latest, annotated RefSeq assembly (by its GCF_ accession or as the GenBank twin). [] = P10K only.
@@ -180,7 +204,7 @@ discovery:
 rnaseq_truth:
   genomes: benchmark           # whose RNA-seq truth the rules build: the annotator benchmark's genomes (benchmark) or panels A and B (panel)
   min_gbp: 0.5                 # runs smaller than this are not used
-  max_gbp_set: 20              # budget per set (evidence / judge)
+  max_gbp_set: 10              # budget per set (evidence / judge); was 20 until 2026-11-11 (the test subset has its own, 6): 10 Gbp is enough for the judge set of a small genome and halves the download
   max_runs_set: 6
   test_max_gbp_set: 6          # --config test_subset=true: a small budget for a first run (<= 6 Gbp and 2 runs per set)
   test_max_runs_set: 2
@@ -190,6 +214,7 @@ rnaseq_truth:
   align_mem_mb: 4000           # measured peak 2.7 GB
   align_base_minutes: 20       # runtime of an alignment = base + per_gbp x Gbp of the run (measured 8-34 wall-min per Gbp; 130-200 min for 17 Gbp)
   align_minutes_per_gbp: 14
+  judge_only: false            # true: align only the judge set (no tool uses RNA-seq, so the evidence set is not needed to score the tools; halves the alignment cost, the report loses its reproducibility columns). Always true for `benchmark_panel_a`
   hisat2_args: "--dta --no-unal --max-intronlen 500000"
   min_reads: 3                 # a truth junction needs this many uniquely mapped reads ...
   min_runs: 1                  # ... in this many runs

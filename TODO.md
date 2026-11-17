@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-11-10. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
+Last updated: 2026-11-11. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
 
 ## Runs only the user can start (batch queue)
 
@@ -102,11 +102,24 @@ Budget: hundreds to thousands of CPU-hours; the cpu_batch queue is busy (~19k qu
   reproducibility of train vs judge runs, canonical share, agreement with the published annotation); notebook section 2c with a finding; switch `--config benchmark_rnaseq_truth=true`. Commands: RUNBOOK 3g.
   Genomes with no train or no judge set (live ENA plan of the 9 test genomes: Heterostelium album, Synchytrium microbalum) are skipped by `rt_report_all` and `bm_compare` (`rt_has_truth`).
   RESULT (Nov 9, 7 genomes): see MEMORY. Checks added: `truth_ok` / `truth_issue` in the report (intron-poor or trans-splicing genomes, introns shorter than 20 bp, contig-name mismatch, RNA confirms < 20 % of the published introns); `bm_reference` contig check; the notebook leaves flagged genomes out of the RNA comparison.
-  OPEN: (a) map RefSeq <-> GenBank sequence names for P10K genomes like Naegleria (assembly report), (b) tiny-intron genomes (ciliates) need an aligner setting below 20 bp or are excluded, (c) trans-splicers (Euglenozoa) are excluded from the intron truth, (d) next: run the benchmark itself with the truth (RUNBOOK 3g, last command).
+  OPEN -> see "Annotator benchmark for the DB annotation" below: (a) DONE on branch `annotation-bench` (`fix-contigs`, assembly report), (b)+(c) DONE as exclusions (`benchmark.rna_exclude`, `panel_a_exclude_phyla`), (d) first scored run = RUNBOOK 3i step 1.
 - [ ] V4. Tool environments (helixer, glimmerhmm, snap, spaln/exonerate, gemoma, codingquarry, evidencemodeler, tsebra, hisat2/star, regtools): the
   bioconda packages exist except Helixer (container / pip + GPU) and GeneMark (excluded). Check Helixer on a GPU node first.
 - [ ] V5. One rule per annotator (GFF3 out + timing), combiners, extend `compare_models.py` (precision, junction truth, window-level score), notebook.
 - [ ] V6. Panel B run + BUSCO-completeness correlation notebook; calibrate BUSCO vs recovered markers, feed `target_per_genome` (10b).
+
+## Annotator benchmark for the DB annotation (deadline ~2026-11-25; plan `annotation_workflow/PLAN_db_annotation_by_dec2.md`; RUNBOOK 3i)
+
+Goal: the tool for tier A (fungi + P10K + algae, 6.7k genomes, 0.39 Tbp) and `max_genome_mb` for tier B, from accuracy AND cost. Code on branch `annotation-bench` (worktree `~/phd/euk-singlem-bench`; merge into `annotation` when no live job is queued).
+- [x] E1. Cost per Mb (CPU-s, peak GB; fit; projection to tiers A / B; `max_genome_mb` from a budget, wall and memory limit): `benchmark_cost.py`, notebook section 5 + 8. Budget in `benchmark.decision.budget_cpu_hours` (20,000 is an ASSUMPTION: the user sets it).
+- [x] E2. BUSCO `-m proteins` on each tool's predicted proteome + the published proteome (`bm_proteome`, `bm_busco`; notebook section 6). Checked on real Augustus / MetaEuk / miniprot output (translation identical to the tools' own proteins).
+- [x] E3. Name mapping RefSeq <-> GenBank (`benchmark_genomes.py fix-contigs`, rule `bm_reference`), exclusions in the config (`rna_exclude`: Trypanosoma, Blepharisma; panel genomes of Euglenozoa / Ciliophora never selected), the notebook's genome table (section 0b), and the notebook now reads `truth_reports.tsv` from where `rt_report_all` writes it (it read the wrong folder before, so no genome was ever flagged).
+- [x] E4. Panel A mode (28 genomes, `--config benchmark_panel_a=true`) incl. genomes with no published annotation (13 of 28: RNA-seq + BUSCO only; only 20 of the 60 panel A genomes have a P10K / RefSeq GFF + protein file).
+- [ ] E5. **User**: RUNBOOK 3i step 1 (first scored run, 9 test genomes), step 2 (full marker references: needed for the panel A run), step 3-5 (merge, genome list, panel A run). **Agent**: read the results, execute the notebook, write the memo into MEMORY / HISTORY.
+- [ ] E6. Decide what "genome-wide" means for miniprot / MetaEuk: they are given marker references (hundreds to thousands of proteins), so they annotate the marker genes. A genome-wide homology annotation needs a broad protein set (not defined; OrthoDB at clade level would be 10^5-10^6 proteins); `bm_scaling` measures the cost per 1,000 references so the notebook can extrapolate. If the memo prefers a homology tool for tier A, the protein set is the next decision.
+- [ ] E7. Helixer (GPU; fungi / land_plant / vertebrate / invertebrate models, none for protists): not run (optional in the plan, dropped first). Needs a container / pip env and a GPU node; one genome would do.
+- [ ] E8. Check that the first scored run and the panel A run agree on the 9 test genomes' tool ranking; if the marker-reference size changes the order (test subset vs full refsets), say so in the memo.
+- Parked (OUT of scope this round, run only after 2026-12-02): GlimmerHMM, SNAP, CodingQuarry, GeMoMa, Spaln, EvidenceModeler / TSEBRA combiners, Funannotate, panel B, marker discovery D3-D6, provenance B5, window-level score B7, looser intron match B8.
 
 ## Marker discovery from predicted genes (decided Nov 6)
 

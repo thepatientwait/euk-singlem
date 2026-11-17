@@ -51,6 +51,8 @@ import matplotlib.pyplot as plt
 PARAMS = json.load(open(os.environ["NB_PARAMS"]))
 sys.path.insert(0, PARAMS["narrative_dir"])
 import notebook_narrative as nn
+sys.path.insert(0, PARAMS["scripts_dir"])
+import benchmark_cost as bc
 
 BM = Path(PARAMS["benchmark_dir"])
 OUT = Path(PARAMS["out_dir"])
@@ -62,6 +64,13 @@ def read_table(name):
     return raw.with_columns(pl.col(c).cast(pl.Float64, strict=False) for c in raw.columns if c not in TEXT)
 
 summary, per_og, runtime = read_table("summary.tsv"), read_table("per_og.tsv"), read_table("runtime.tsv")
+busco = read_table("busco_proteins.tsv") if (BM / "busco_proteins.tsv").is_file() and (BM / "busco_proteins.tsv").stat().st_size > 0 else None
+GROUP = lambda col: pl.col(col).replace_strict(bc.CLADE_OF_REFSET, default="protists")      # refset -> clade group (fungi / protists / algae)
+summary, runtime = summary.with_columns(GROUP("refset").alias("group")), runtime.with_columns(GROUP("refset").alias("group"))
+if busco is not None:
+    busco = busco.with_columns(GROUP("refset").alias("group"))
+RNA_EXCLUDED = dict(PARAMS.get("rna_excluded") or {})
+DECISION = dict(PARAMS.get("decision") or {})
 TOOLS = sorted(summary["tool"].unique().to_list())
 PIPELINE_TOOL = PARAMS.get("pipeline_tool", "miniprot")
 COLOURS = dict(zip(TOOLS, plt.cm.tab10.colors))
@@ -94,6 +103,41 @@ def grouped_bars(axis, table, categories, title, ylabel):
     axis.set_xticks(np.arange(len(categories)) + 0.4 - width / 2)
     axis.set_xticklabels(categories, rotation=30, ha="right", fontsize=8)
     axis.set_title(title); axis.set_ylabel(ylabel)
+""")
+
+md("""
+## 0b. Which genomes are used, and which are left out
+
+Every benchmark genome is listed with what can be judged on it. **Marker metrics** (sections 1-4) need a published annotation with enough reference markers whose
+sequence names fit the genome file; **RNA-seq metrics** (2c) need an RNA-seq truth that passed the checks of `rt_report` and is not in `benchmark.rna_exclude`
+(trans-splicing, introns shorter than the aligner's minimum); **BUSCO on the predicted proteome** (6) needs nothing but the tool's output.
+""")
+code("""
+one = summary.group_by("genome_acc").agg(pl.col("name").first(), pl.col("refset").first(), pl.col("group").first(), pl.col("genome_mb").first(),
+                                         pl.col("reference_markers").max().alias("reference_markers"),
+                                         (pl.col("reference_contig_share").min() if "reference_contig_share" in summary.columns else pl.lit(None)).alias("contig_share"),
+                                         (pl.col("gw_intron_precision").is_not_null().any() if "gw_intron_precision" in summary.columns else pl.lit(False)).alias("has_rna_scores")).sort("genome_acc")
+TRUTH_REPORTS = Path(PARAMS["truth_reports"]) if PARAMS.get("truth_reports") else BM / "truth_reports.tsv"
+quality = (pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0) if TRUTH_REPORTS.is_file() else pl.DataFrame({"genome_acc": [], "truth_ok": [], "truth_issue": []}))
+for col in ("truth_ok", "truth_issue"):
+    if col not in quality.columns:
+        quality = quality.with_columns(pl.lit("").alias(col))
+issue = {r["genome_acc"]: r["truth_issue"] for r in quality.iter_rows(named=True) if r["truth_ok"] == "no"}
+verdict = []
+for r in one.iter_rows(named=True):
+    markers_ok = (r["reference_markers"] or 0) >= MIN_REFERENCE and (r["contig_share"] is None or r["contig_share"] >= 0.5)
+    why_not_markers = ("no published annotation" if not r["reference_markers"] else "fewer than %d reference markers" % MIN_REFERENCE if (r["reference_markers"] or 0) < MIN_REFERENCE
+                       else "sequence names of the annotation do not match the genome" if not markers_ok else "")
+    acc = r["genome_acc"]
+    rna_reason = RNA_EXCLUDED.get(acc) or issue.get(acc) or ("" if r["has_rna_scores"] else "no RNA-seq truth (no independent evidence / judge runs, or not built yet)")
+    verdict.append({"genome_acc": acc, "name": r["name"], "group": r["group"], "refset": r["refset"], "genome_mb": r["genome_mb"], "markers_used": markers_ok,
+                    "markers_note": why_not_markers, "rna_used": not rna_reason, "rna_note": rna_reason})
+GENOME_TABLE = pl.DataFrame(verdict)
+show_all(GENOME_TABLE.select("genome_acc", "name", "group", "genome_mb", "markers_used", "rna_used", "markers_note", "rna_note"), width=260)
+GENOME_TABLE.write_csv(OUT / "genomes_used.tsv", separator="\\t")
+RNA_USABLE = GENOME_TABLE.filter(pl.col("rna_used"))["genome_acc"].to_list()
+print(f"{GENOME_TABLE.height} genomes: {GENOME_TABLE['markers_used'].sum()} usable for marker metrics, {len(RNA_USABLE)} for RNA-seq metrics; "
+      f"per clade group (RNA-seq): " + ", ".join(f"{g} {GENOME_TABLE.filter((pl.col('group') == g) & pl.col('rna_used')).height}" for g in sorted(GENOME_TABLE['group'].unique().to_list())))
 """)
 
 md("""
@@ -161,23 +205,18 @@ the same way: if it scores like the tools, the disagreement with the published m
 """)
 code("""
 RNA_COLUMNS = ["gw_intron_precision", "gw_junction_recall_in_loci", "gw_junction_recall_in_loci_3_9", "gw_junction_recall_in_loci_10_99", "gw_junction_recall_in_loci_100plus"]
-TRUTH_REPORTS = BM / "truth_reports.tsv"
-rna_rows = usable
-if TRUTH_REPORTS.is_file():                           # only genomes whose RNA-seq truth passed the checks of rt_report (truth_ok)
-    quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0)
-    if "truth_ok" in quality.columns:
-        bad = quality.filter(pl.col("truth_ok") == "no")
-        for row in bad.iter_rows(named=True):
-            print("excluded from the RNA-seq comparison:", row["genome_acc"], "-", row["truth_issue"])
-        rna_rows = usable.filter(pl.col("genome_acc").is_in(quality.filter(pl.col("truth_ok") != "no")["genome_acc"].to_list()))
+rna_rows = summary.filter(pl.col("genome_acc").is_in(RNA_USABLE))          # genomes with an RNA-seq truth that passed the checks (0b); they need no published annotation
 have_rna = all(c in rna_rows.columns for c in RNA_COLUMNS) and rna_rows.height > 0 and rna_rows["gw_intron_precision"].drop_nulls().len() > 0
 if have_rna:
-    rna = rna_rows.group_by("tool").agg([pl.col(c).mean() for c in RNA_COLUMNS] + [pl.col("gw_pred_introns").sum().alias("predicted_introns"),
+    rna = rna_rows.group_by("tool").agg([pl.col(c).mean() for c in RNA_COLUMNS] + [pl.len().alias("genomes"), pl.col("gw_pred_introns").sum().alias("predicted_introns"),
                                                                                pl.col("rna_intron_precision").mean().alias("marker_intron_precision"),
                                                                                pl.col("rna_junction_sensitivity").mean().alias("marker_junction_sensitivity")]).sort("tool")
+    rna_group = rna_rows.group_by("group", "tool").agg([pl.len().alias("genomes")] + [pl.col(c).mean() for c in RNA_COLUMNS[:2]]).sort("group", "tool")
+    rna_group.write_csv(OUT / "rna_by_group_tool.tsv", separator="\\t")
     one = rna_rows.filter(pl.col("tool") == rna_rows["tool"][0])
-    published = {c: float(one["ref_" + c].mean() or 0) for c in RNA_COLUMNS}
+    published = {c: float(one["ref_" + c].mean() or 0) for c in RNA_COLUMNS} if "ref_gw_intron_precision" in one.columns and one["ref_gw_intron_precision"].drop_nulls().len() else {c: float("nan") for c in RNA_COLUMNS}
     show_all(rna)
+    show_all(rna_group)
     print("published annotation:", {k: round(v, 3) for k, v in published.items()})
     rna.write_csv(OUT / "rna_by_tool.tsv", separator="\\t")
     names = TOOLS + ["published"]
@@ -193,12 +232,13 @@ else:
 """)
 code("""
 if TRUTH_REPORTS.is_file():
-    quality = pl.read_csv(TRUTH_REPORTS, separator="\\t", infer_schema_length=0).with_columns(pl.exclude("genome_acc", "truth_ok", "truth_issue").cast(pl.Float64, strict=False))
-    show_all(quality.select("genome_acc", "evidence_junctions", "judge_junctions", "truth_junctions", "canonical_share", "evidence_confirmed", "judge_found", "judge_found_10plus",
-                            "published_introns_supported", "truth_in_published", "truth_ok"))
-    print("evidence_confirmed = share of the evidence-run junctions also found by the judge runs; judge_found_10plus = same for well-supported junctions: the ceiling any tool can reach.")
+    quality_num = quality.with_columns(pl.exclude("genome_acc", "truth_ok", "truth_issue").cast(pl.Float64, strict=False))
+    keep = [c for c in ("genome_acc", "evidence_junctions", "judge_junctions", "truth_junctions", "canonical_share", "evidence_confirmed", "judge_found", "judge_found_10plus",
+                        "published_introns_supported", "truth_in_published", "truth_ok") if c in quality_num.columns]
+    show_all(quality_num.select(keep))
+    print("evidence_confirmed = share of the evidence-run junctions also found by the judge runs; judge_found_10plus = same for well-supported junctions: the ceiling any tool can reach (empty when only the judge set was aligned).")
 else:
-    print("no truth_reports.tsv next to the benchmark tables: build it with the rule rt_report_all")
+    print("no truth_reports.tsv: build it with the rule rt_report_all")
 """)
 
 md("""
@@ -271,27 +311,166 @@ finish(fig, "complementarity")
 """)
 
 md("""
-## 5. What does it cost?
+## 5. What does it cost? (CPU-seconds and memory per Mb, genome-wide)
 
-Wall time and peak memory per genome and tool, from Snakemake's `benchmark:` files, against genome size. A tool that is a little better but ten times slower
-is a poor choice for 20,000 genomes; the right-hand panel scales the time to the whole genome list (median seconds per Mb x total Mb of the list).
+Measured by Snakemake's `benchmark:` files on the cluster: wall seconds, CPU seconds (user + system of the whole process tree) and peak memory, per genome and tool, against the
+genome size. `cost = a + b x Mb` is fitted per tool (ordinary least squares, only valid inside the measured size range; the projection says when it extrapolates). The
+homology-based tools (miniprot, MetaEuk) are given the reference proteins of the genome's refset, so their cost also depends on **how many references** they get (`median_refs`;
+section 7 measures that); Augustus has no references and is the only tool of these four that is genome-wide by design. Section 8 turns the fits into CPU-hours for the tiers of the database.
 """)
 code("""
-cost = (runtime.filter(pl.col("seconds").is_not_null()).with_columns((pl.col("seconds") / pl.col("genome_mb")).alias("seconds_per_mb"))
-        .group_by("tool").agg(pl.len().alias("genomes"), pl.col("seconds").median().alias("median_seconds"), pl.col("seconds_per_mb").median().alias("median_seconds_per_mb"),
-                              pl.col("max_rss_mb").max().alias("peak_memory_mb")).sort("tool"))
+cost_rows = [r for r in runtime.to_dicts() if r.get("cpu_seconds") is not None and r["tool"] in TOOLS]
+MODELS = bc.cost_models(cost_rows)
+cost = pl.DataFrame([{"tool": t, "genomes": m["genomes"], "mb_measured": f"{m['min_mb_measured']:.0f}-{m['max_mb_measured']:.0f}",
+                      "cpu_s_per_mb_median": round(m["median_cpu_per_mb"], 3), "cpu_fit_a_s": round(m["cpu_a"], 1), "cpu_fit_b_s_per_mb": round(m["cpu_b"], 3), "cpu_fit_r2": round(m["cpu_r2"], 2),
+                      "wall_fit_b_s_per_mb": round(m["wall_b"], 3), "peak_gb_measured": round(m["max_rss_mb"] / 1024, 2), "rss_fit_mb_per_mb": round(m["rss_b"], 2),
+                      "median_refs": m["median_refs"]} for t, m in MODELS.items()])
 show_all(cost)
 cost.write_csv(OUT / "cost_by_tool.tsv", separator="\\t")
-TOTAL_MB = float(PARAMS.get("total_genome_mb", 0) or 0)
-fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
-axes[0].bar(cost["tool"], cost["median_seconds_per_mb"].fill_null(0), color=[COLOURS[t] for t in cost["tool"]])
-axes[0].set_ylabel("median seconds per Mb of genome"); axes[0].set_yscale("log"); axes[0].set_title("speed")
-axes[1].bar(cost["tool"], cost["peak_memory_mb"].fill_null(0) / 1024, color=[COLOURS[t] for t in cost["tool"]])
-axes[1].set_ylabel("peak memory (GB)"); axes[1].set_title("memory")
+fig, axes = plt.subplots(1, 3, figsize=(15, 3.8))
+for t, m in MODELS.items():
+    mine = [r for r in cost_rows if r["tool"] == t and r["genome_mb"]]
+    xs = sorted(r["genome_mb"] for r in mine)
+    axes[0].scatter([r["genome_mb"] for r in mine], [r["cpu_seconds"] for r in mine], s=14, color=COLOURS[t], label=t)
+    axes[0].plot(xs, [bc.predicted(m, x) for x in xs], color=COLOURS[t], lw=1)
+    axes[2].scatter([r["genome_mb"] for r in mine], [(r.get("max_rss_mb") or 0) / 1024 for r in mine], s=14, color=COLOURS[t], label=t)
+axes[0].set_xlabel("genome size (Mb)"); axes[0].set_ylabel("CPU seconds"); axes[0].set_xscale("log"); axes[0].set_yscale("log"); axes[0].set_title("CPU time per genome"); axes[0].legend(fontsize=7)
+axes[1].bar(cost["tool"], cost["cpu_s_per_mb_median"].fill_null(0), color=[COLOURS[t] for t in cost["tool"]])
+axes[1].set_ylabel("median CPU-seconds per Mb"); axes[1].set_yscale("log"); axes[1].set_title("speed")
+axes[2].set_xlabel("genome size (Mb)"); axes[2].set_ylabel("peak memory (GB)"); axes[2].set_xscale("log"); axes[2].set_title("memory")
 finish(fig, "cost")
 """)
 
-md("## 6. Summary and what to do next")
+md("""
+## 6. Reference-free completeness: BUSCO on each tool's predicted proteome
+
+`busco -m proteins` (eukaryota_odb12, the same BUSCO 6.1.0 as the predictor head-to-head) on the proteome each tool predicted (one protein per gene; models overlapping on the same strand
+reduced to the longest; a model with an internal stop is cut there, so it can only count as Fragmented), and on the **published** proteome of the genomes that have one (the ceiling:
+what a good annotation contains). No truth is needed, so every genome counts. *complete* = Complete + Duplicated (BUSCO's C), *single* = single-copy share. **Read with care:** a homology-based
+tool that is only given marker references predicts only those genes, so its proteome can contain at most the BUSCO genes that the markers cover; Augustus predicts everything.
+""")
+code("""
+if busco is not None and busco.height:
+    FIRST = ["published"] + TOOLS
+    busco_tool = busco.group_by("tool").agg(pl.len().alias("genomes"), pl.col("complete_pct").mean().alias("complete_pct"), pl.col("single_pct").mean().alias("single_pct"),
+                                            pl.col("proteins").median().alias("median_proteins"), (pl.col("internal_stop").sum() / pl.col("proteins").sum()).alias("internal_stop_share")
+                                            ).with_columns(pl.col("tool").replace_strict({t: i for i, t in enumerate(FIRST)}, default=99).alias("_o")).sort("_o").drop("_o")
+    show_all(busco_tool)
+    busco_tool.write_csv(OUT / "busco_by_tool.tsv", separator="\\t")
+    busco_group = busco.group_by("group", "tool").agg(pl.len().alias("genomes"), pl.col("complete_pct").mean().alias("complete_pct")).sort("group", "tool")
+    show_all(busco_group)
+    busco_group.write_csv(OUT / "busco_by_group_tool.tsv", separator="\\t")
+    groups = sorted(busco["group"].unique().to_list())
+    fig, axis = plt.subplots(figsize=(8, 3.8))
+    grouped_bars(axis, {t: [float(busco_group.filter((pl.col("tool") == t) & (pl.col("group") == g))["complete_pct"].mean() or 0) for g in groups] for t in ["published"] + TOOLS}, groups,
+                 "BUSCO complete (%) of the predicted proteome", "% of the lineage's markers")
+    axis.set_ylim(0, 105); axis.legend(fontsize=8)
+    finish(fig, "busco_proteins")
+else:
+    print("no BUSCO-on-proteome results (benchmark.busco_proteins: false, or the bm_busco jobs have not run)")
+""")
+
+md("""
+## 7. Cost against the number of reference proteins (miniprot, MetaEuk)
+
+One genome, a few subsamples of all marker references (`bm_scaling`): the CPU time of a homology-based tool grows with the number of reference proteins it is given. This is what decides whether
+a **broad** protein set (many references per clade, for a genome-wide annotation) is affordable with these tools; Augustus does not depend on it.
+""")
+code("""
+SCALING_DIR = Path(PARAMS.get("scaling_dir", BM / "scaling"))
+scaling_rows = []
+for n_file in sorted(SCALING_DIR.glob("*/*.n")):
+    time_file = n_file.with_suffix(".time.tsv")
+    if not time_file.is_file():
+        continue
+    tool, _, requested = n_file.stem.rpartition("_")
+    t = pl.read_csv(time_file, separator="\\t")
+    scaling_rows.append({"genome_acc": n_file.parent.name, "tool": tool, "n_refs": int(n_file.read_text().strip() or 0), "cpu_seconds": float(t["cpu_time"][0]), "seconds": float(t["s"][0]), "max_rss_mb": float(t["max_rss"][0])})
+SCALING = {}
+if scaling_rows:
+    scaling = pl.DataFrame(scaling_rows).sort("tool", "n_refs")
+    show_all(scaling)
+    scaling.write_csv(OUT / "scaling.tsv", separator="\\t")
+    for t in sorted(scaling["tool"].unique().to_list()):
+        a, k, r2 = bc.refs_scaling(scaling.filter(pl.col("tool") == t).to_dicts())
+        SCALING[t] = {"intercept_s": a, "s_per_1000_refs": k, "r2": r2, "genome_acc": scaling.filter(pl.col("tool") == t)["genome_acc"][0]}
+        print(f"{t}: {a:,.0f} CPU-s + {k:,.1f} CPU-s per 1,000 reference proteins on {SCALING[t]['genome_acc']} (R2 {r2:.2f})")
+else:
+    print("no scaling runs (benchmark.scaling_genome is empty, or `benchmark_scaling` was not set): the references of the cost fits above are the refsets (see median_refs)")
+""")
+
+md("""
+## 8. Decision memo: which tool for tier A, and up to which genome size for tier B
+
+**Tier A** = the download groups fungi (JGI), P10K protists and algae: 6.7k genomes, 0.39 Tbp, annotated genome-wide with the winner. **Tier B** = every other genome up to a size cap
+`max_genome_mb` (the NCBI group: ~13k more fungi and protists, and the animals and plants); larger genomes only get the targeted marker annotation (tier C). Per clade group the tools are
+compared on BUSCO completeness of the predicted proteome (reference-free), genome-wide RNA-seq intron precision, and cost. The rule is `benchmark_cost.recommend`: tools within `tolerance_pp` of the
+best BUSCO completeness are equivalent, one with much lower intron precision is dropped, the cheapest of the rest wins; the cap is the largest candidate whose projected CPU-hours (tier A + tier B up to
+the cap) fit `decision.budget_cpu_hours`, whose largest genome fits the wall limit, and whose memory fits the memory limit. **The CPU budget in the config is an assumption (it is the user's number).**
+""")
+code("""
+table_rows = []
+for g in sorted(summary["group"].unique().to_list()):
+    for t in TOOLS:
+        sub = summary.filter((pl.col("group") == g) & (pl.col("tool") == t))
+        usable_sub = sub.filter(pl.col("reference_markers") >= MIN_REFERENCE)
+        rna_sub = sub.filter(pl.col("genome_acc").is_in(RNA_USABLE))
+        b = busco.filter((pl.col("group") == g) & (pl.col("tool") == t)) if busco is not None else None
+        pub = busco.filter((pl.col("group") == g) & (pl.col("tool") == "published")) if busco is not None else None
+        table_rows.append({"group": g, "tool": t, "genomes": sub.height, "marker_genomes": usable_sub.height, "marker_recall": usable_sub["recall"].mean() if usable_sub.height else None,
+                           "rna_genomes": rna_sub.height, "intron_precision": rna_sub["gw_intron_precision"].mean() if rna_sub.height and "gw_intron_precision" in rna_sub.columns else None,
+                           "recall_in_loci": rna_sub["gw_junction_recall_in_loci"].mean() if rna_sub.height and "gw_junction_recall_in_loci" in rna_sub.columns else None,
+                           "busco_genomes": b.height if b is not None else 0, "busco_complete": b["complete_pct"].mean() if b is not None and b.height else None,
+                           "busco_published": pub["complete_pct"].mean() if pub is not None and pub.height else None,
+                           "cpu_per_mb": MODELS[t]["cpu_b"] if t in MODELS else None, "peak_gb": MODELS[t]["max_rss_mb"] / 1024 if t in MODELS else None})
+MEMO = pl.DataFrame(table_rows, infer_schema_length=None)
+show_all(MEMO.with_columns(pl.col(c).round(3) for c in ("marker_recall", "intron_precision", "recall_in_loci", "busco_complete", "busco_published", "cpu_per_mb", "peak_gb")), width=260)
+MEMO.write_csv(OUT / "decision_table.tsv", separator="\\t")
+""")
+code("""
+rec_rows = [{"group": r["group"], "tool": r["tool"], "genomes": r["busco_genomes"], "busco_complete": r["busco_complete"], "intron_precision": r["intron_precision"], "cpu_per_mb": r["cpu_per_mb"]}
+            for r in MEMO.to_dicts() if r["cpu_per_mb"] is not None and r["busco_complete"] is not None]
+RECOMMENDATION = bc.recommend(rec_rows, int(DECISION.get("min_genomes", 8)), float(DECISION.get("tolerance_pp", 3.0)), float(DECISION.get("precision_ratio", 0.8)))
+lines = ["### Tier A: tool per clade group"]
+for g, v in RECOMMENDATION["groups"].items():
+    ceiling = MEMO.filter(pl.col("group") == g)["busco_published"].drop_nulls()
+    lines.append(f"- **{g}**: " + (f"`{v['tool']}` ({v['why']}); acceptable: {', '.join(v['acceptable'])}" if v["tool"] else v["why"]) +
+                 (f" [published proteomes: {ceiling.mean():.1f} %]" if ceiling.len() else ""))
+lines.append(f"\\n**Tier A overall:** " + (f"`{RECOMMENDATION['tier_a']}`. " if RECOMMENDATION["tier_a"] else "no single tool. ") + RECOMMENDATION["why"] + ".")
+DB_STATS, DB_TAX = Path(PARAMS.get("db_stats", "")), Path(PARAMS.get("db_taxonomy", ""))
+PROJECTION, CAPS = {}, {}
+if PARAMS.get("db_stats") and DB_STATS.is_file() and DB_TAX.is_file() and MODELS:
+    db = bc.db_genomes(bc.read_tsv(DB_STATS), bc.read_tsv(DB_TAX), PARAMS.get("skip_phyla", []))
+    PROJECTION = bc.projection(MODELS, db, tuple(DECISION.get("caps_mb", (100, 250, 500, 1000, 2000, 5000))))
+    budget = float(DECISION.get("budget_cpu_hours", 20000))
+    for t, proj in PROJECTION.items():
+        CAPS[t] = bc.max_genome_mb(proj, budget, float(DECISION.get("wall_limit_hours", 38.4)), float(DECISION.get("memory_limit_gb", 64)))
+    caps_mb = sorted(next(iter(PROJECTION.values()))["caps"])
+    projection_table = pl.DataFrame([{"tool": t, "tier_a_cpu_h": round(p["tier_a_cpu_h"]), "tier_a_extrapolated": p["extrapolated_a"],
+                                      **{f"B<={c}Mb_cpu_h": round(p["caps"][c]["cpu_h"]) for c in caps_mb}, "proposed_max_genome_mb": CAPS[t][0], "limit": CAPS[t][1]} for t, p in PROJECTION.items()])
+    show_all(projection_table, width=260)
+    projection_table.write_csv(OUT / "projection.tsv", separator="\\t")
+    n_a = next(iter(PROJECTION.values()))["tier_a_genomes"]
+    lines.append(f"\\n### Cost of the tiers (linear fits, {n_a:,} tier A genomes; budget {budget:,.0f} CPU-h = ASSUMPTION)")
+    for t, p in PROJECTION.items():
+        lines.append(f"- `{t}`: tier A {p['tier_a_cpu_h']:,.0f} CPU-h" + (" (extrapolated beyond the measured genome sizes)" if p["extrapolated_a"] else "") +
+                     f"; proposed `max_genome_mb` = **{CAPS[t][0]}** ({CAPS[t][1]})")
+    rec_tool = RECOMMENDATION["tier_a"]
+    if rec_tool in PROJECTION:
+        lines.append(f"\\n**Proposed:** annotate tier A with `{rec_tool}` ({PROJECTION[rec_tool]['tier_a_cpu_h']:,.0f} CPU-h) and tier B up to **{CAPS[rec_tool][0]} Mb** ({CAPS[rec_tool][1]}).")
+else:
+    lines.append("\\n(no database size table next to this run: the CPU-hours of the tiers and `max_genome_mb` need `genome_assembly_stats.tsv` and `taxonomy_mapping.tsv`)")
+refs_note = {t: m["median_refs"] for t, m in MODELS.items() if m["median_refs"]}
+lines.append(f"\\n*Caveats.* The homology-based costs are for {', '.join(f'{t}: {int(n)}' for t, n in refs_note.items())} reference proteins (median) per genome" +
+             ("; section 7 gives the extra cost per 1,000 proteins. " if SCALING else "; a broad protein set for a genome-wide annotation costs more (no scaling run in this notebook). ") +
+             f"Genomes per clade group in this run: " + ", ".join(f"{g} {GENOME_TABLE.filter(pl.col('group') == g).height}" for g in sorted(GENOME_TABLE['group'].unique().to_list())) +
+             ". Helixer (GPU; fungi / plant / animal models, none for protists) was not run.")
+MEMO_TEXT = "\\n".join(lines)
+nn.show(MEMO_TEXT)
+(OUT / "decision_memo.md").write_text(MEMO_TEXT + "\\n")
+""")
+
+md("## 9. Summary and what to do next")
 code("""
 best = by_tool.sort("mean_recall", descending=True)
 if best.height:

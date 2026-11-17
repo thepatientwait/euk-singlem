@@ -2,16 +2,30 @@
 # For genomes with a published annotation: annotate with each tool, compare with the published gene models at the marker genes.
 
 BM = config["benchmark"]
-BM_DIR = f"{ANN}/benchmark"
+BP = config["benchmark_panel"]
 
 
 def _flag_bm(name):
     """Boolean setting of the `benchmark:` block, or the command-line switch `--config benchmark_<name>=true` (a `--config` value arrives as a string)."""
     off = ("false", "0", "no", "n", "")
     return str(BM.get(name, False)).strip().lower() not in off or str(config.get(f"benchmark_{name}", False)).strip().lower() not in off
+
+
+# `--config benchmark_panel_a=true`: the genomes are panel A of benchmark v2 (RNA-seq truth families, small genomes first) instead of `genomes_per_refset` per refset;
+# its own folder, so the results of the two modes never mix
+PANEL_A = _flag_bm("panel_a")
+BM_DIR = f"{ANN}/benchmark" + ("_panel_a" if PANEL_A else "")
+
+
+def _first(files):
+    """The one file of an optional input: Snakemake hands a one-element list over as the string itself in some contexts (a `[0]` then gives its first letter: 2026-11-13, 32 bm_compare jobs)."""
+    return files if isinstance(files, str) else files[0]
 BM_TOOLS = list(BM["tools"])
 BENCH = _flag("run_benchmark", False)
 AUGUSTUS_ENV = env("annotate")
+BM_RNA_EXCLUDE = dict(BM.get("rna_exclude") or {})        # {genome_acc: reason}: genomes whose RNA-seq truth cannot judge introns (trans-splicing, 15 bp introns, ...)
+BM_BUSCO = _flag_bm("busco_proteins") or bool(BM.get("busco_proteins", True)) and not str(config.get("benchmark_busco_proteins", "")).strip().lower() in ("false", "0", "no", "n")
+BM_BUSCO_RUN = f"run_{config['busco_compare']['lineage']}"
 
 
 _BM_ROWS = {}
@@ -25,8 +39,21 @@ def bm_rows():
     return _BM_ROWS[path]
 
 
+def bm_annotated(acc):
+    """Does the genome have a published annotation? (Panel A genomes with `source` = panel_rna have none: they are scored against the RNA-seq truth and BUSCO only.)"""
+    return bool(bm_rows()[acc]["gff_url"])
+
+
 def bm_targets(wildcards):
     return [f"{BM_DIR}/results/{acc}/{tool}.summary.tsv" for acc in sorted(bm_rows()) for tool in BM_TOOLS]
+
+
+def bm_busco_targets(wildcards):
+    """BUSCO in protein mode on every tool's predicted proteome, and on the published proteome of the genomes that have one."""
+    if not BM_BUSCO:
+        return []
+    return [f"{BM_DIR}/results/{acc}/{tool}.busco/{BM_BUSCO_RUN}/full_table.tsv" for acc in sorted(bm_rows())
+            for tool in [*BM_TOOLS, *(["published"] if bm_annotated(acc) else [])]]
 
 
 rule benchmark_candidates:
@@ -65,22 +92,23 @@ checkpoint benchmark_genomes:
     """Genomes that have a published annotation (P10K, or RefSeq), a few per refset."""
     input:
         genomes = f"{BM_DIR}/all_genomes.tsv",
-        refseq = expand(f"{BM_DIR}/refseq/assembly_summary_{{group}}.txt", group=BM.get("refseq_groups", []))
+        refseq = expand(f"{BM_DIR}/refseq/assembly_summary_{{group}}.txt", group=BM.get("refseq_groups", [])),
+        panel = [str(ROOT / BP["out_dir"] / "panel.tsv")] if PANEL_A else []
     output:
         table = f"{BM_DIR}/genomes.tsv"
     params:
         script = str(SCRIPTS_DIR / "benchmark_genomes.py"),
         config = str(ROOT / "config" / "config.yaml"),
         p10k = str((ROOT / BM["p10k_meta"]).resolve()),
-        per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"]))
+        per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"])),
+        panel = lambda w, input: (f"--panel {_first(input.panel)} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
+                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else ""
     localrule: True
     log:
         log_path("benchmark_genomes")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} select {params.config} {input.genomes} {params.p10k} {output.table} --per-refset {params.per_refset}"
-
-
-BP = config["benchmark_panel"]
+        "exec > {log} 2>&1; {PYTHON} {params.script} select {params.config} {input.genomes} {params.p10k} {output.table} --per-refset {params.per_refset} "
+        "--refseq {input.refseq} {params.panel}"
 
 
 checkpoint benchmark_panel:
@@ -105,6 +133,12 @@ checkpoint benchmark_panel:
         "--out {output.panel} --summary {output.summary} {params.args}"
 
 
+def _report_url(gff_url):
+    """NCBI assembly report next to the GFF (used when the GFF names its sequences differently from the genome file; benchmark_genomes.py fix-contigs)."""
+    suffix = "_genomic.gff.gz"
+    return gff_url[: -len(suffix)] + "_assembly_report.txt" if gff_url.endswith(suffix) else ""
+
+
 rule bm_reference:
     """The published annotation of a benchmark genome: gene models (GFF) and proteins."""
     input:
@@ -119,6 +153,7 @@ rule bm_reference:
         gff = lambda w: bm_rows()[w.acc]["gff_url"],
         faa = lambda w: bm_rows()[w.acc]["protein_url"],
         genome = lambda w: bm_rows()[w.acc]["genome_path"],
+        report = lambda w: _report_url(bm_rows()[w.acc]["gff_url"]),
         check = str(SCRIPTS_DIR / "benchmark_genomes.py"),
         script = str(SCRIPTS_DIR / "fetch_file.py"),
         min_bytes = int(config.get("min_download_bytes", 1))
@@ -131,7 +166,7 @@ rule bm_reference:
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} {params.gff} {output.gff} --min-bytes {params.min_bytes} && "
         "{PYTHON} {params.script} {params.faa} {output.faa} --min-bytes {params.min_bytes} && "
-        "{PYTHON} {params.check} contigs {output.gff} {params.genome} {output.contigs}"
+        "{PYTHON} {params.check} fix-contigs {output.gff} {params.genome} {output.contigs} --report-url '{params.report}'"
 
 
 rule bm_refs:
@@ -266,12 +301,13 @@ rule bm_augustus:
 
 
 rule bm_compare:
-    """Compare one tool's gene models with the published ones at the marker genes."""
+    """Compare one tool's gene models with the published ones at the marker genes (genomes without a published annotation: RNA-seq genome-wide metrics only)."""
     input:
-        gff = f"{BM_DIR}/reference/{{acc}}.gff.gz",
-        truth = f"{BM_DIR}/results/{{acc}}/truth.tsv",
+        table = lambda w: checkpoints.benchmark_genomes.get().output.table,           # the params below read it
         pred = f"{BM_DIR}/results/{{acc}}/{{tool}}.gff.gz",
-        contigs = f"{BM_DIR}/reference/{{acc}}.contigs.tsv",
+        gff = lambda w: [f"{BM_DIR}/reference/{w.acc}.gff.gz"] if bm_annotated(w.acc) else [],
+        truth = lambda w: [f"{BM_DIR}/results/{w.acc}/truth.tsv"] if bm_annotated(w.acc) else [],
+        contigs = lambda w: [f"{BM_DIR}/reference/{w.acc}.contigs.tsv"] if bm_annotated(w.acc) else [],
         junctions = lambda w: [f"{BP['out_dir']}/truth/{w.acc}/judge_truth.tsv"] if _flag_bm("rnaseq_truth") and rt_has_truth(w.acc) else []
     output:
         per_og = f"{BM_DIR}/results/{{acc}}/{{tool}}.per_og.tsv",
@@ -281,28 +317,41 @@ rule bm_compare:
         acc = "[^/]+", tool = "|".join(BM_TOOLS)
     params:
         script = str(SCRIPTS_DIR / "compare_models.py"),
+        rna_only = str(SCRIPTS_DIR / "score_rna_only.py"),
+        annotated = lambda w: bm_annotated(w.acc),
         overlap = BM["min_overlap"],
         tier = BM["truth_tier"],
-        junctions = lambda w, input: f"--junctions {input.junctions}" if input.junctions else ""
+        junctions = lambda w, input: f"--junctions {_first(input.junctions)}" if input.junctions else ""
     localrule: True
     log:
         log_path("bm_compare", "acc", "tool")
-    shell:
-        "exec > {log} 2>&1; echo 'junctions: {params.junctions}'; {PYTHON} {params.script} {input.gff} {input.truth} {input.pred} --tool {wildcards.tool} "
-        "--min-overlap {params.overlap} --truth-tier {params.tier} --out-per-og {output.per_og} --out-summary {output.summary} "
-        "--out-per-model {output.per_model} --contig-check {input.contigs} {params.junctions}"
+    run:
+        import subprocess
+        if params.annotated:
+            cmd = [PYTHON, params.script, _first(input.gff), _first(input.truth), input.pred, "--tool", wildcards.tool, "--min-overlap", str(params.overlap), "--truth-tier", params.tier,
+                   "--out-per-og", output.per_og, "--out-summary", output.summary, "--out-per-model", output.per_model, "--contig-check", _first(input.contigs)]
+            cmd += params.junctions.split()
+        elif input.junctions:
+            cmd = [PYTHON, params.rna_only, input.pred, _first(input.junctions), "--tool", wildcards.tool, "--out-summary", output.summary, "--out-per-og", output.per_og,
+                   "--out-per-model", output.per_model]
+        else:
+            raise WorkflowError(f"{wildcards.acc} has no published annotation and no RNA-seq truth: nothing to score (run with benchmark_rnaseq_truth=true)")
+        with open(log[0], "w") as handle:
+            subprocess.run(cmd, stdout=handle, stderr=subprocess.STDOUT, check=True)
 
 
 rule bm_collect:
-    """All genomes and tools in four tables: summary, per marker, runtime / memory, and per predicted gene."""
+    """All genomes and tools in five tables: summary, per marker, runtime / memory, per predicted gene, and BUSCO on the predicted proteomes."""
     input:
         genomes = f"{BM_DIR}/genomes.tsv",
-        summaries = bm_targets
+        summaries = bm_targets,
+        busco = bm_busco_targets
     output:
         summary = f"{BM_DIR}/summary.tsv",
         per_og = f"{BM_DIR}/per_og.tsv",
         runtime = f"{BM_DIR}/runtime.tsv",
-        per_model = f"{BM_DIR}/per_model.tsv"
+        per_model = f"{BM_DIR}/per_model.tsv",
+        busco = f"{BM_DIR}/busco_proteins.tsv"
     params:
         script = str(SCRIPTS_DIR / "collect_benchmark.py"),
         results = f"{BM_DIR}/results"
@@ -310,26 +359,40 @@ rule bm_collect:
     log:
         log_path("bm_collect")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.results} {output.summary} {output.per_og} {output.runtime} {output.per_model}"
+        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.results} {output.summary} {output.per_og} {output.runtime} {output.per_model} {output.busco}"
+
+
+BM_NB = "annotator_benchmark" + ("_panel_a" if PANEL_A else "")
 
 
 rule annotator_benchmark_notebook:
-    """Executed benchmark notebook (template: notebooks/annotator_benchmark.ipynb)."""
+    """Executed benchmark notebook (template: notebooks/annotator_benchmark.ipynb): scores, cost per Mb, BUSCO on the predicted proteomes, decision memo."""
     input:
         template = str(ROOT / "notebooks" / "annotator_benchmark.ipynb"),
         summary = f"{BM_DIR}/summary.tsv",
         per_og = f"{BM_DIR}/per_og.tsv",
-        runtime = f"{BM_DIR}/runtime.tsv"
+        runtime = f"{BM_DIR}/runtime.tsv",
+        busco = f"{BM_DIR}/busco_proteins.tsv",
+        reports = lambda w: [f"{BP['out_dir']}/truth/truth_reports.tsv"] if _flag_bm("rnaseq_truth") else [],
+        scaling = lambda w: bm_scaling_targets(w) if BM.get("scaling_genome") and _flag_bm("scaling") else []
     output:
-        notebook = f"{NOTEBOOK_DIR}/annotator_benchmark.ipynb"
+        notebook = f"{NOTEBOOK_DIR}/{BM_NB}.ipynb"
     params:
         notebook = str(ROOT / "notebooks" / "annotator_benchmark.ipynb"),
-        nb_params = lambda w: {
-            "label": "test subset" if TEST else "all benchmark genomes",
+        nb_params = lambda w, input: {
+            "label": ("test subset" if TEST else "all benchmark genomes") + (", panel A" if PANEL_A else ""),
             "benchmark_dir": str((ROOT / BM_DIR).resolve()),
-            "out_dir": str((ROOT / NOTEBOOK_DIR / "tables" / "annotator_benchmark").resolve()),
+            "out_dir": str((ROOT / NOTEBOOK_DIR / "tables" / BM_NB).resolve()),
             "narrative_dir": str(TREE_SCRIPTS),
+            "scripts_dir": str(SCRIPTS_DIR),
             "pipeline_tool": "miniprot",
+            "truth_reports": str((ROOT / _first(input.reports)).resolve()) if input.reports else "",
+            "rna_excluded": BM_RNA_EXCLUDE,
+            "scaling_dir": str((ROOT / BM_DIR / "scaling").resolve()),
+            "db_stats": str((ROOT / BP["assembly_stats"]).resolve()),
+            "db_taxonomy": str((ROOT / GENOME_CFG["taxonomy_mapping"]).resolve()),
+            "skip_phyla": list(config["skip_phyla"]),
+            "decision": BM["decision"],
         }
     threads: 1
     retries: ATTEMPTS - 1

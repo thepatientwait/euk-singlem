@@ -103,6 +103,14 @@ switch `benchmark.rnaseq_truth` / `--config benchmark_rnaseq_truth=true`): **mar
 annotation): intron precision over all predicted introns, junction recall over all truth junctions, recall inside predicted genes (the fair sensitivity), and that recall by junction
 depth. `rt_report` rates the truth itself: size, depth, splice motifs, **reproducibility** (evidence junctions confirmed by the judge runs) and agreement with the published annotation.
 
+### Benchmark v2 for the DB-annotation decision (RUNBOOK 3i)
+
+Four more things per tool, to choose the tool for tier A (fungi, P10K protists, algae) and the genome-size cap of tier B: **cost per Mb** (CPU seconds and peak memory from the `benchmark:` files, fitted `a + b x Mb`, projected to the database with
+`genome_assembly_stats.tsv`), **BUSCO in protein mode** on the proteome each tool predicted (`bm_proteome` -> `bm_busco`; reference-free; the published proteome is the ceiling), **RNA-seq scoring for genomes with no published annotation**
+(panel A mode, `--config benchmark_panel_a=true`: 28 genomes, small first, spread over the phyla), and a **decision memo** (notebook section 8: tool x clade group, `benchmark_cost.recommend`, CPU-hours per tier, proposed `max_genome_mb`).
+Genomes whose RNA-seq truth cannot judge introns are listed in `benchmark.rna_exclude` (nothing is aligned for them) or fail the checks of `rt_report`; the notebook's section 0b lists every genome with what it is used for. Caveat to keep in mind: miniprot and MetaEuk
+are given the marker references of the refset (hundreds to thousands of proteins), so they annotate the marker genes, not the genome; Augustus is the only genome-wide tool of the four. Section 7 of the notebook (`bm_scaling`) measures how their cost grows with the number of reference proteins.
+
 ## BUSCO predictor head-to-head (`--config run_busco_compare=true`, rules/busco_compare.smk)
 
 Which gene predictor should BUSCO use for the ~29k genomes still to run: miniprot (BUSCO 6's default), MetaEuk or Augustus? Not the annotator benchmark: this is a direct BUSCO test, decided before phase 2 so

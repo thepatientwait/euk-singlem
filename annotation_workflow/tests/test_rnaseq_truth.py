@@ -348,7 +348,19 @@ class TestTruthReport(unittest.TestCase):
         self.assertIn("shorter than the aligner", short["truth_issue"])
         unsupported = rt.truth_report(ev, jrows(("c1", 9000, 9100, "+", 40)), jrows(("c1", 9000, 9100, "+", 40)), ref, min_published_introns=2)
         self.assertIn("confirms only 0 %", unsupported["truth_issue"])
-        self.assertNotIn("truth_ok", rt.truth_report(ev, judge, judge))             # no published models: no verdict
+
+    def test_verdict_without_published_models(self):
+        judge = jrows(("c1", 201, 299, "+", 40), ("c1", 401, 599, "+", 30))
+        many = [{**r, "canonical": "yes"} for r in judge]
+        self.assertEqual(rt.truth_report([], judge, many, min_truth_junctions=2)["truth_ok"], "yes")           # no evidence runs (judge_only) and no published models
+        few = rt.truth_report([], judge, many)                                                                  # default: 500 truth junctions
+        self.assertEqual(few["truth_ok"], "no")
+        self.assertIn("only 2 truth junctions", few["truth_issue"])
+        self.assertIsNone(few["evidence_confirmed"])                                                            # no evidence set: no reproducibility
+        noisy = [{**r, "canonical": "no"} for r in judge]
+        bad = rt.truth_report([], judge, noisy, min_truth_junctions=2)
+        self.assertEqual(bad["truth_ok"], "no")
+        self.assertIn("canonical", bad["truth_issue"])
 
     def test_without_reference_and_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -363,6 +375,9 @@ class TestTruthReport(unittest.TestCase):
             row = rt.read_tsv(tmp / "r.tsv")[0]
             self.assertEqual((row["genome_acc"], row["jaccard"], row["published_introns"]), ("G1", "1.0", "4"))
             self.assertNotIn("published_introns", rt.truth_report(jrows(("c1", 1, 2, "+", 5)), jrows(("c1", 1, 2, "+", 5)), jrows(("c1", 1, 2, "+", 5))))
+            rt.main(["report", "--judge", str(tmp / "judge.tsv"), "--truth", str(tmp / "truth.tsv"), "--out", str(tmp / "r2.tsv"), "--genome", "G2"])          # no --evidence, no --reference
+            row = rt.read_tsv(tmp / "r2.tsv")[0]
+            self.assertEqual((row["genome_acc"], row["evidence_junctions"], row["truth_ok"]), ("G2", "0", "no"))
 
 
 if __name__ == "__main__":

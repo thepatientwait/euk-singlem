@@ -179,6 +179,50 @@ Stale-output traps: the runs live in `outputs/annotation/busco_compare/runs/<arm
 Limits to know: the projection to phase 2 is a straight-line fit to genomes of up to 657 Mb (pilot) and 2.3 Gb (panel); phase 2 also has animals and land plants (the notebook shows the projection for the in-scope genomes and,
 separately, for all of them, which is an extrapolation); "Other eukaryotes" is only 114 families in this database.
 
+## 3i. Annotator benchmark for the DB-annotation decision (tool for tier A, `max_genome_mb` for tier B; deadline 2026-11-25)
+
+Plan: `annotation_workflow/PLAN_db_annotation_by_dec2.md`. Question: which gene predictor annotates the eukaryote reference DB (tier A = fungi + P10K + algae, 6.7k genomes, 0.39 Tbp; tier B = every other genome up to `max_genome_mb`),
+with measured accuracy AND cost. The branch `annotation-bench` (worktree `/mnt/hpccs01/home/n9985158/phd/euk-singlem-bench`, merged into `annotation` when no job of a live run is queued) adds: BUSCO in protein mode on each tool's
+predicted proteome (`bm_proteome`, `bm_busco`), CPU / memory per Mb with a fit (`runtime.tsv` has `cpu_seconds`, `max_rss_mb`, `n_refs`), explicit RNA-seq exclusions (`benchmark.rna_exclude`), RefSeq <-> GenBank sequence names from the
+assembly report (`benchmark_genomes.py fix-contigs`), a panel A genome list (`--config benchmark_panel_a=true`), scoring against the RNA-seq truth for genomes without a published annotation (`score_rna_only.py`), a cost-against-references run
+(`bm_scaling`) and the decision memo (notebook section 8). Targets go BEFORE `--config`.
+
+**Step 1 (day 0, any time, no merge needed; code of `annotation` as it is): the first scored run of the 9 test genomes.** Needs the RNA-seq truth of 2026-11-09 (it is on disk) and the test subset's marker references.
+```bash
+cd annotation_workflow
+serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true --keep-going        # 102 jobs: 9 x (reference, truth, 4 tools, 4 comparisons) + collect + notebook; Augustus on 41-82 Mb ~ 1 h each
+```
+Expect `outputs/annotation/test_subset/benchmark/{summary,runtime,per_og,per_model}.tsv` and `notebooks/rendered/test_subset/annotator_benchmark.ipynb`. Tell the agent it finished (the files are readable from the sandbox; nothing to paste).
+Known and intended with this code version: *Naegleria* still has contig names that do not fit (fixed on the branch), the *Trypanosoma* and *Blepharisma* RNA numbers are to be ignored (excluded on the branch); the test-subset marker references are tiny
+(60 OGs per clade from ~1,100 OrthoDB organisms: 58-1,469 proteins), so miniprot / MetaEuk recall and BUSCO-on-proteome are NOT representative: Augustus numbers, intron precision and the cost per Mb are what this run is for.
+
+**Step 2 (day 0): the full marker references** (the panel A run is not a test subset: it needs the OrthoDB `og_aa_fasta` join, the same as the discovery step 3f, ~35 GB download, then hours of joins; no DIAMOND index is needed):
+```bash
+cd annotation_workflow
+serpent outputs/annotation/markers/refsets/other.faa --keep-going            # og_stats, og_candidates, og_references, og_refsets (all 10 refsets)
+grep -c ">" outputs/annotation/markers/refsets/*.faa                       # expect ~3,000-8,000 proteins per refset (the test subset has 58-1,469)
+```
+**Step 3 (when no job of steps 1-2 and of the BUSCO head-to-head is queued): merge the branch**, tell the agent (it merges and runs the tests), or `git -C ~/phd/euk-singlem merge --no-edit annotation-bench`. Never while jobs are queued: a job re-reads the snakefile and rules.
+
+**Step 4 (day 1 after the merge, ~10 min): look at the genome list before anything expensive runs.**
+```bash
+cd annotation_workflow
+serpent outputs/annotation/benchmark_panel_a/genomes.tsv --config benchmark_panel_a=true
+column -t -s$'\t' outputs/annotation/benchmark_panel_a/genomes.tsv | cut -c1-200      # 28 genomes: 10 RefSeq, 5 P10K, 13 with no published annotation (source panel_rna), 849 Mb in total
+```
+**Step 5 (day 1-2): the panel A run** (RNA-seq truth of the judge set only, 10 Gbp per genome; 4 tools; BUSCO on 4 proteomes + the published one; cost scaling on one genome). Needs `pixi install --all` once (env `rnaseq` and `busco` exist already).
+```bash
+cd annotation_workflow
+serpent notebooks/rendered/annotator_benchmark_panel_a.ipynb --config run_benchmark=true benchmark_panel_a=true benchmark_rnaseq_truth=true benchmark_scaling=true --resources ena_conn=8 --keep-going
+```
+~560 jobs. Cost estimate: RNA alignment 28 x <= 10 Gbp (8-34 wall-min per Gbp, mostly download; CPU a third of it), Augustus ~850 Mb x ~1-1.7 CPU-min per Mb = 15-24 CPU-h, MetaEuk ~ 40 s per Mb, miniprot minutes, BUSCO
+proteins ~1 CPU-min each. Reads `outputs/annotation/benchmark_panel_a/` and writes the executed notebook `notebooks/rendered/annotator_benchmark_panel_a.ipynb` (decision memo = section 8, tables in
+`notebooks/rendered/tables/annotator_benchmark_panel_a/`, e.g. `decision_memo.md`, `decision_table.tsv`, `projection.tsv`). Re-run the same command after a failure (`--keep-going` skips genomes that failed); `truth_reports.tsv` lists genomes whose RNA-seq
+truth failed its checks (`truth_ok = no`: they stay in the marker and BUSCO results, not in the RNA-seq ones).
+
+**What to decide before reading the memo:** `benchmark.decision.budget_cpu_hours` (config; 20,000 is an ASSUMPTION): the CPU-hours you can spend on tiers A + B. The memo shows CPU-hours per size cap for each tool, so the cap can also be read off for another budget.
+Helixer is not in this run (needs a GPU env, no protist model; TODO).
+
 ## 3c. Build the metapackage from the OrthoDB markers (after step 3)
 
 ```bash
