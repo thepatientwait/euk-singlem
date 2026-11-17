@@ -143,7 +143,7 @@ BUSCO_RESOURCES    = RESOURCE_PROFILE(busco=True)
 BUSCO_DOWNLOAD_PATH = str((ROOT / "busco_downloads").resolve())
 BUSCO_LINEAGE_READY = str((ROOT / "outputs" / "metadata" / f".busco_lineage_{config['busco']['lineage']}.ready").resolve())
 
-BUSCO_RESULTS_FROM_MANIFEST = build_busco_targets_from_manifest(DOWNLOAD["manifest"]["genome"])
+BUSCO_RESULTS_FROM_MANIFEST = build_busco_targets_from_manifest(DOWNLOAD["manifest"]["genome"], config["busco"].get("selection_file") or "")
 MARKER_CDS = config["generate"]["derep"]["marker_cds"]
 # marker CDS of every genome in the QC manifest, for dereplicate_genomes
 MARKER_CDS_FROM_MANIFEST = get_genomes_with_transcripts_factory(
@@ -267,7 +267,8 @@ rule init_busco_lineage_cache:
 
 rule run_busco:
     input:
-        genome = DOWNLOAD["genomes"]["by_group"],
+        # ancient: the genome files were rewritten after most existing results (2026-10-20), which would rerun all 9.8k finished genomes
+        genome = ancient(DOWNLOAD["genomes"]["by_group"]),
         lineage_ready = ancient(BUSCO_LINEAGE_READY)
     output:
         full_table = BUSCO["full_table"]

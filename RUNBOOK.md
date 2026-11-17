@@ -16,14 +16,23 @@ xargs -a output/external/metadata/stale_busco_dirs.txt rm -rf                   
 ```
 Expect: `{'condensed_now': ~9000}; freed ~3000 GB`-sized numbers; nothing downstream reruns.
 
-## 1. Finish the TSA download, then phase 2 (BUSCO etc.)
+## 1. Phase 2 (BUSCO etc.), scoped 2026-11-17: no animals / land plants except one genome per family
 
+Predictor: BUSCO's default miniprot (decided 2026-11-17 from the head-to-head, `annotation_workflow/PLAN_busco_predictor.md`; the 9,830 existing results stay).
+`busco.selection_file` (config) lists the genomes phase 2 works on; `scripts/select_phase2_genomes.py` writes it (in scope = phylum not in the annotation
+config's `skip_phyla`; of skipped phyla one genome per family: an already-done one, else the smallest assembly with N50 >= 20 kb, families with only genomes > 3 Gb get none; `--rank class` = 104 instead of 2,315 representatives).
+`run_busco` takes the genome as `ancient()` because the genome files are newer than the old results (otherwise all 9.8k finished genomes would rerun).
 ```bash
 cd metapackage_workflow
-serpent -s subworkflows/download_data.smk            # expect 4 jobs: download_tsa GDKK00000000.1, cleanup, manifest, all
-serpent -s subworkflows/generate_metapackage.smk --rerun-triggers mtime     # ~29k BUSCO jobs + TSA in transcriptome mode
+python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt     # ~10 s; 23,087 genomes, 9,805 done, 13,282 to run (~5.6k CPU-h estimated)
+grep -c /tsa/ outputs/metadata/manifests/genomes_to_process.paths                                  # expect 377
+# A. BUSCO + QC only (a dry run of the whole DAG takes ~8 min; with the target it is shorter)
+serpent -s subworkflows/generate_metapackage.smk --rerun-triggers mtime --keep-going outputs/metadata/qc/busco_quality_control_results.tsv
+# B. then the dereplicated set (marker CDS + galah/skani; first run above 1,303 genomes: check the log)
+serpent -s subworkflows/generate_metapackage.smk --rerun-triggers mtime --keep-going outputs/metadata/qc/dereplicated_genome_representatives.txt
 ```
-Afterwards, check that the TSA genomes are in the manifest: `grep -c /tsa/ outputs/metadata/manifests/genomes_to_process.paths` (expect 377).
+Dry run 2026-11-17 of the whole file with this config: 13,282 `run_busco` (+ 8,928 `extract_transcripts` of the full DAG). Decide `singlem.derep.preserve_all_species` (config) BEFORE B: false = plain ANI 97 clusters
+(species can collapse), true = every species keeps a representative (the "reference species set"); it is shared with the tree's derep variants.
 
 ## 2. Annotation workflow, test subset (a few genomes per group, ~10-20 min plus ~5 GB of downloads)
 

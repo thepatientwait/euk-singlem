@@ -36,6 +36,10 @@ jgi_config:
 busco:
   lineage: eukaryota_odb12
   mode: genome
+  # Genomes phase 2 runs on, one accession per line ("" = every genome of the manifest). Scope (2026-11-17): no animals / land plants except one
+  # representative per family. Build it with: python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt
+  # (--rank class for fewer representatives); it must exist, a missing file is an error.
+  selection_file: "outputs/metadata/manifests/phase2_selection.txt"
   # Run BUSCO in the job's scratch dir and keep only full_table, summaries and three condensed files per genome
   # (proteins.faa.gz, models.gff.gz, cds.fna.gz; scripts/busco_run.py) instead of ~540 files / 170 MB. See busco_run.py.
   condense: true
