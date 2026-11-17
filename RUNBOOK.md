@@ -190,7 +190,7 @@ assembly report (`benchmark_genomes.py fix-contigs`), a panel A genome list (`--
 **Step 1 (day 0, any time, no merge needed; code of `annotation` as it is): the first scored run of the 9 test genomes.** Needs the RNA-seq truth of 2026-11-09 (it is on disk) and the test subset's marker references.
 ```bash
 cd annotation_workflow
-serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true --keep-going        # 102 jobs: 9 x (reference, truth, 4 tools, 4 comparisons) + collect + notebook; Augustus on 41-82 Mb ~ 1 h each
+serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true --keep-going        # 102 jobs before the merge, 121 after (adds bm_proteome, bm_busco): 9 x (reference, truth, 4 tools, 4 comparisons) + collect + notebook; Augustus on 41-82 Mb ~ 1 h each
 ```
 Expect `outputs/annotation/test_subset/benchmark/{summary,runtime,per_og,per_model}.tsv` and `notebooks/rendered/test_subset/annotator_benchmark.ipynb`. Tell the agent it finished (the files are readable from the sandbox; nothing to paste).
 Known and intended with this code version: *Naegleria* still has contig names that do not fit (fixed on the branch), the *Trypanosoma* and *Blepharisma* RNA numbers are to be ignored (excluded on the branch); the test-subset marker references are tiny
@@ -202,7 +202,8 @@ cd annotation_workflow
 serpent outputs/annotation/markers/refsets/other.faa --keep-going            # og_stats, og_candidates, og_references, og_refsets (all 10 refsets)
 grep -c ">" outputs/annotation/markers/refsets/*.faa                       # expect ~3,000-8,000 proteins per refset (the test subset has 58-1,469)
 ```
-**Step 3 (when no job of steps 1-2 and of the BUSCO head-to-head is queued): merge the branch**, tell the agent (it merges and runs the tests), or `git -C ~/phd/euk-singlem merge --no-edit annotation-bench`. Never while jobs are queued: a job re-reads the snakefile and rules.
+**Step 3: DONE 2026-11-17** (`annotation-bench` merged into `annotation`, 263 annotation tests pass; no metapackage / tree file changed, so the running phase 2 is unaffected). The merge also carries the fix of the 2026-11-13
+`bm_compare` failures: optional inputs are read with `_first()` (the old `input.junctions[0]` gave the first letter of the path). Step 1 is now a 121-job run (dry run): 32 `bm_compare`, 4 `rt_report`, 36 `bm_proteome`, 45 `bm_busco` (BUSCO on each tool's predicted proteome: the reference-free metric), collect, notebook.
 
 **Step 4 (day 1 after the merge, ~10 min): look at the genome list before anything expensive runs.**
 ```bash
