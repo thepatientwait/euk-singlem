@@ -68,10 +68,19 @@ def _read_genome_manifest_cached(
 def _build_busco_targets_cached(
     manifest_path: str,
     signature: Tuple[bool, int, int],
+    selection_path: str = "",
+    selection_signature: Tuple[bool, int, int] = (False, 0, 0),
 ) -> List[str]:
+    selected = None
+    if selection_path:
+        if not selection_signature[0]:
+            raise FileNotFoundError(f"busco.selection_file {selection_path} does not exist: run scripts/select_phase2_genomes.py")
+        selected = {line.strip() for line in open(selection_path, encoding="utf-8") if line.strip()}
     targets = []
     for genome_path in _read_genome_manifest_cached(manifest_path, signature):
         group, genome_acc = genome_path_to_group_genome_acc(genome_path)
+        if selected is not None and genome_acc not in selected:
+            continue
         targets.append(
             f"outputs/busco/{group}/{genome_acc}/run_eukaryota_odb12/full_table.tsv"
         )
@@ -528,10 +537,13 @@ def genome_path_to_group_genome_acc(genome_path: str) -> Tuple[str, str]:
     return group, genome_acc
 
 
-def build_busco_targets_from_manifest(manifest_path: str) -> Callable:
+def build_busco_targets_from_manifest(manifest_path: str, selection_path: str = "") -> Callable:
+    """BUSCO results of the genome manifest; with ``selection_path`` (one accession per line) only those genomes."""
     def _build_busco_targets(wildcards):
         manifest = Path(manifest_path)
-        return _build_busco_targets_cached(str(manifest), _file_signature(manifest))
+        selection = Path(selection_path) if selection_path else None
+        return _build_busco_targets_cached(str(manifest), _file_signature(manifest), selection_path,
+                                           _file_signature(selection) if selection else (False, 0, 0))
 
     return _build_busco_targets
 

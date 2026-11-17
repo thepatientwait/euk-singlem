@@ -1,0 +1,5 @@
+# Overrides for the dereplicated reference species set (RUNBOOK step 1B): every species keeps a representative after galah.
+# Shared default stays false in config.yaml (the tree reads the same key).
+singlem:
+  derep:
+    preserve_all_species: true
