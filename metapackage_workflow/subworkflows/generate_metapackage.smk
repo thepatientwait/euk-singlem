@@ -292,6 +292,9 @@ rule run_busco:
         str(SCRIPTS_DIR / "run_busco.py")
 
 
+# Local: ~23k inputs overflow the cluster submit command line (Errno 7).
+localrules: busco_results_quality_control
+
 rule busco_results_quality_control:
     """Create a quality-controlled BUSCO manifest for downstream processing."""
     input:
