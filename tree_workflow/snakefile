@@ -192,7 +192,7 @@ wildcard_constraints:
     copies = "single|multi"
 
 DEREP_REPRESENTATIVES = Path(METAPACKAGE_CONFIG["derep_representatives"])
-DEREP_MODES = list(TREE_CONFIG.get("derep_modes", ["all", "derep"]))
+DEREP_MODES = list(TREE_CONFIG.get("derep_modes", ["derep"]))
 if "derep" in DEREP_MODES and not DEREP_REPRESENTATIVES.exists():
     print(f"WARNING: {DEREP_REPRESENTATIVES} not found; not building the 'derep' tree "
           "(create it with the metapackage workflow's dereplicate_genomes rule).")

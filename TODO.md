@@ -18,7 +18,10 @@ The ordered list of commands to run is in `RUNBOOK.md`.
 - [ ] User: merge `tree-multiset` into `annotation`, run `scripts/move_to_external_sets.sh` once, dry-run bc-euks (RUNBOOK 4).
 - [ ] User: rumen-euks BUSCO part, then both trees after the reference refresh (derep + metapackage aggregation).
 - [ ] Decide: EukCC lineage of rumen bins as reference labels? (now metadata only, bins are targets).
-- [ ] Decide: both `{all,derep}` variants for every set? The `all` tree re-aligns ~22k references per set (most of the cost).
+- [x] `all` tree retired (2026-11-19, user: pointless; `tree.derep_modes: ["derep"]`). Bc-euks dry run: 795 jobs instead of 1,585.
+- [ ] Galah representative by BUSCO marker occupancy instead of EukCC completeness (user wants it; also for the metapackage). Needs BUSCO on every bin before galah (rumen: <= ~600 CPU-h used), so the chain becomes BUSCO -> QC -> galah_genome_info -> galah. Session 3 for the metapackage.
+- [ ] Idea, needs a benchmark first: combine marker sets across a cluster to raise per-species occupancy (risk: chimeric/contaminated species-level sets, paralog mixing, strain differences).
+- [ ] EukCC lineage is not a reference label (user, 2026-11-19: not trusted); compare it with the tree calls in the analysis instead.
 - [ ] Session 3: the annotation workflow still reads bc-euks files through the compat symlinks in `tree_workflow/output/external/metadata/`.
 
 ## BUSCO predictor (decided to change, Nov 9)

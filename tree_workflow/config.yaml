@@ -9,8 +9,8 @@ metapackage:
   derep_representatives: "../metapackage_workflow/outputs/metadata/qc/dereplicated_genome_representatives.txt"
 
 tree:
-  # trees to build: "all" genomes and/or the "derep" representatives
-  derep_modes: ["all", "derep"]
+  # trees to build: "derep" (representatives only; the "all" tree was judged pointless 2026-11-19, add "all" to bring it back)
+  derep_modes: ["derep"]
   # "single": Complete BUSCO genes only; "multi": plus the top copy of Duplicated genes
   copy_modes: ["single", "multi"]
   # Quick-check subset (or `--config subset=family5`): none | family5 | jgi_p10k | jgi_p10k_family5.
