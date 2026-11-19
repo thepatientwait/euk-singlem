@@ -369,3 +369,22 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 - Findings on the way: Tier A of the plan is a download-group definition (6,674 genomes, 0.388 Tbp), not a taxonomic one (20.4k genomes / 0.95 Tbp); the benchmark's homology tools only place marker references (see MEMORY); the `benchmark_genomes` rule had no `--refseq`; the notebook read the truth reports from the wrong folder; only 20 of 60 panel A genomes have a public GFF + protein file (28-genome list: 10 RefSeq, 5 P10K, 13 without annotation, 849 Mb); the full marker references need the 35 GB OrthoDB sequence file, which is not on disk yet.
 - Tests: new `test_predicted_proteome` (5), `test_benchmark_cost` (13), `test_score_rna_only` (1), `test_subsample_fasta` (1); extended `test_benchmark_genomes` (17), `test_benchmark_notebook` (5, executes the notebook on synthetic results incl. the memo), `test_rnaseq_truth`. DAG dry runs: test-subset path 225 jobs in the worktree (102 on the live code), panel A mode 558 jobs (scratch overlay with fake run plans).
 - Not done: Helixer (optional, dropped first); the scored runs (user); the memo numbers (need those runs).
+
+## 29. Tree workflow: one tree per external set, rumen-euks added (Nov 19; branch `tree-multiset`, not merged)
+- Task: REFACTOR_PLAN session 1. Done in worktree `~/phd/euk-singlem-tree` (the user was running derep from the main checkout).
+- `external:` became `external_sets: {bc-euks, rumen-euks}`; every set rule has `{set}`, outputs in `output/<set>/`. BUSCO keeps a `{group}` folder instead
+  of a set, so a genome in several sets runs once: the 263 unresolved references and the outgroup are in group `external` with the 640 Bin
+  Chicken results (no BUSCO file moves). The taxid manifest and rebuilt taxonomy are shared (`output/taxonomy/`), so all trees have the same
+  reference labels and no set re-queries NCBI.
+- rumen-euks (1,930 bins of the share from Hongyu): galah 95% ANI on whole genomes before BUSCO (checkpoint), ranked by EukCC completeness - 5 x
+  contamination (galah's default formula subtracts 5 per 100 contigs, which ranks every fragmented eukaryotic bin last; `--genome-info` matches
+  names without the file extension, checked in a trial); same BUSCO QC (>= 20 markers); EukCC completeness, contamination, taxid and lineage joined
+  to `tree_metadata.tsv`. The EukCC lineage is NOT a reference label (the bins stay novelty targets; open question to the user).
+- `run_external_busco` requests per genome size (30 min + 0.05 min/Mb, 4 GB + 16 MB/Mb, 4 threads), from the 1,622 miniprot runs of the head-to-head
+  (2.3 Gb: 39 min, <= 30 GB).
+- bc-euks without reruns: `scripts/move_to_external_sets.sh` moves the metadata, aggregation and taxonomy files (mtimes kept) and leaves time-matched
+  symlinks at the three paths the annotation workflow reads. Proven in the worktree with symlinks to the real outputs and a copy of
+  `.snakemake/metadata`: `--rerun-triggers mtime` and `input mtime` plan the same 1,585 tree jobs as the unchanged code (0 BUSCO / QC / aggregation);
+  default triggers rerun 903 BUSCO jobs for a code change from before this branch. Gotcha: Snakemake uses a symlink's own mtime.
+- Tests: `tests/test_external_sets.py` (3); the tree suites pass apart from the known cross-env import errors. Trial of the two galah rules on 5 small
+  bins + a planted duplicate (4 clusters, the cleaner copy chosen) and a dry run past the checkpoint (4 BUSCO jobs, sized).

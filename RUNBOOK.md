@@ -238,13 +238,36 @@ Packages, windows and transcripts are written to `outputs/orthodb_markers/` (not
 `notebooks/rendered/orthodb_markers/`. The tree workflow still reads `outputs/singlem/input` (BUSCO genes) unless its
 `metapackage.singlem_input_dir` is changed.
 
-## 4. Tree workflow (after phase 2)
+## 4. Tree workflow: one tree per external set (after phase 2)
 
+One tree per set of `external_sets` in `tree_workflow/config.yaml` (references + that set), outputs in `output/<set>/`; BUSCO results stay in
+`output/external/busco/<group>/` (bc-euks and the 263 unresolved references: group `external`, rumen-euks: `rumen-euks`). Branch `tree-multiset`.
+
+**Once, after merging the branch** (nothing of the tree or annotation workflow running): move the old single-set outputs, then check that
+nothing reruns (expect only the tree jobs, which have never run on the full data: ~1,585, and zero `run_external_busco`):
 ```bash
 cd tree_workflow
-serpent -n --rerun-triggers input mtime              # dry run first: expect 263 run_external_busco jobs (unresolved genomes)
-serpent --rerun-triggers mtime                       # raise build_tree memory to ~24 GB in config first
+bash scripts/move_to_external_sets.sh
+serpent output/bc-euks/published_to.txt -n --rerun-triggers mtime
 ```
+Always use `--rerun-triggers mtime` here: the default triggers rerun all 903 external BUSCO jobs (`busco_run` changed on Nov 10).
+
+**Wait for the references**: the trees read `metapackage_workflow/outputs/singlem/input` (2026-10-20, before phase 2) and the derep
+representatives (2026-08-27); run derep and the metapackage aggregation first, or every tree is built on the old references.
+
+```bash
+# rumen-euks, BUSCO part: independent of the reference refresh, can run now. galah (1 job, 32 CPUs), then BUSCO on the representatives
+serpent output/rumen-euks/metadata/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going
+# rumen-euks end to end (tree, taxonomy, notebooks, publish to ~/trees/rumen-euks/<date_time>/)
+serpent output/rumen-euks/published_to.txt --rerun-triggers mtime --keep-going
+# bc-euks end to end; or plain `serpent --rerun-triggers mtime --keep-going` for every set
+serpent output/bc-euks/published_to.txt --rerun-triggers mtime --keep-going
+```
+rumen-euks plan (dry run 2026-11-19; the BUSCO count is known only after galah): galah 1 + BUSCO <= 1,930 + QC/aggregation 3 + per tree
+variant 516 merge (local) + 516 FAMSA + 516 BMGE + 4 x 8 + 3 notebooks + publish, ~1.6k jobs + the BUSCO jobs. Cost: BUSCO <= ~600 CPU-h used
+(all 1,930 bins, 97 Gb; measured miniprot 922 CPU-s + 4.4 CPU-s/Mb) and the tree side the same as for bc-euks (it re-aligns all references):
+family5 (2.3k tips) took 48.5 CPU-h of FAMSA and 0.6-1.2 CPU-h per FastTree, so ~24k tips is roughly 1-4k CPU-h of FAMSA and ~16-40 h /
+~130 GB per `all` FastTree.
 
 ## 5. Genome database overview notebook (any time; needs no BUSCO)
 

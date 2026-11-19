@@ -14,6 +14,13 @@ Last updated: 2026-11-11. Mark items done (move to `HISTORY.md` with a line) rat
 
 The ordered list of commands to run is in `RUNBOOK.md`.
 
+## Tree per external set (branch `tree-multiset`, Nov 19; RUNBOOK 4)
+- [ ] User: merge `tree-multiset` into `annotation`, run `scripts/move_to_external_sets.sh` once, dry-run bc-euks (RUNBOOK 4).
+- [ ] User: rumen-euks BUSCO part, then both trees after the reference refresh (derep + metapackage aggregation).
+- [ ] Decide: EukCC lineage of rumen bins as reference labels? (now metadata only, bins are targets).
+- [ ] Decide: both `{all,derep}` variants for every set? The `all` tree re-aligns ~22k references per set (most of the cost).
+- [ ] Session 3: the annotation workflow still reads bc-euks files through the compat symlinks in `tree_workflow/output/external/metadata/`.
+
 ## BUSCO predictor (decided to change, Nov 9)
 
 P1. **[BUILT 2026-11-10, waiting for the user's pilot: RUNBOOK 3h; plan `annotation_workflow/PLAN_busco_predictor.md`, stage 0 results in its section 8]** **Choose the gene predictor BUSCO uses** (the default miniprot is not good enough; see MEMORY). A direct BUSCO miniprot / MetaEuk / Augustus head-to-head, one genome per family + the Bin Chicken genomes (NOT the annotator benchmark, which stays a separate track for the metapackage and the collaboration). Decide BEFORE phase 2 (item 1 above): everything is rerun with the new predictor, so phase 2 waits for this; the 9,830 existing results are miniprot.
@@ -158,7 +165,7 @@ D-list reminder (ask the user to pick from items 8, 9, 13-19 once the A/B/C work
 0. `transcripts` is already merged into `feature/v2-ncbi-hybrid` (c34a327). Merge `annotation` (16 commits ahead) when the annotation workflow is run and checked. Phase 2 can run from `feature/v2-ncbi-hybrid` or `annotation`.
 
 13. Tree outputs: just rerun the tree workflow after phase 2 (the taxonomy schema already matches; the rebuilt mapping is simply older than the metapackage's).
-15. Delete the 108 stale BUSCO result directories listed in `tree_workflow/output/external/metadata/stale_busco_dirs.txt` (unversioned accessions from April-September, not in the external genome list): `xargs -a that_file rm -rf`. (The 640 vs 748 directories are explained; the 656 vs 655 job count could not be reproduced and is dropped.)
+15. Delete the 108 stale BUSCO result directories listed in `tree_workflow/output/external/metadata/stale_busco_dirs.txt` (after the external-sets move: `output/bc-euks/metadata/`) (unversioned accessions from April-September, not in the external genome list): `xargs -a that_file rm -rf`. (The 640 vs 748 directories are explained; the 656 vs 655 job count could not be reproduced and is dropped.)
 17. `benchmarking_workflow`: `plan.md` is committed (local, not pushed); the workflow still needs `final.smpkg` and has other uncommitted edits (`config.yaml`, `generate_community.py`, `generate_metadata.py`, `snakefile`) that are the user's.
 19. `metapackage_workflow/sandbox.ipynb` and `tree_workflow/sandbox.ipynb`: kept on purpose (the user still uses them).
 20. `outputs/orchestration/phase1_download.done` was refreshed on Oct 28; delete it whenever phase 1 must rerun.

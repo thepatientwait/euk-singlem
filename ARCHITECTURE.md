@@ -50,8 +50,8 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 
 | Path | What |
 |---|---|
-| `snakefile` | All rules: external genomes BUSCO, `aggregate_*`, `merge_gene_fastas`, `famsa`, `bmge`, `generate_alignment`, `build_tree`, `reroot_tree`, `phylorank_decorate`, `phylorank_red`, `prepare_taxonomy`, `assign_taxonomy`, `generate_metadata`, `label_masking`, notebook rules, `publish_trees` |
-| `config.yaml`, `paths.yaml` | Tree settings (`tree.derep_modes`, `copy_modes`, `fasttree_args`, `outgroup`, `subset`); paths incl. notebook dir |
+| `snakefile` | All rules, one tree per external set (`{set}` wildcard): external genomes BUSCO (per `{group}`), `galah_genome_info` + `galah_dereplicate` (sets without a cluster table), `aggregate_*`, `merge_gene_fastas`, `famsa`, `bmge`, `generate_alignment`, `build_tree`, `reroot_tree`, `phylorank_decorate`, `phylorank_red`, `prepare_taxonomy`, `assign_taxonomy`, `generate_metadata`, `label_masking`, notebook rules, `publish_trees` |
+| `config.yaml`, `paths.yaml` | `external_sets` (bc-euks, rumen-euks); tree settings (`tree.derep_modes`, `copy_modes`, `fasttree_args`, `outgroup`, `subset`); paths incl. notebook dir |
 | `scripts/assign_taxonomy_v5.py` | RED-based naming; pure tree logic separate from I/O. MIXED-node majority naming, name-change assertion |
 | `scripts/monotone_red_tree.py` | Makes RED non-decreasing root to tip, checks cutoff clearance; raw trees kept as `*.phylorank_raw.tree` |
 | `scripts/label_masking.py` | Hide 15% of reference labels, re-assign, report recovery |
@@ -60,8 +60,9 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 | `scripts/source_groups.py` | genome -> download source (from the BUSCO QC manifests); `source_group` column, by-source notebook tables |
 | `scripts/publish_trees.py` | Copies finals to `~/trees/<date>/` with MANIFEST/RUN_INFO |
 | `notebooks/` | `tree_diagnostics`, `tree_accuracy`, `copy_selection` templates; `rendered/` executed copies |
-| `output/{derep}/{copies}/`, `output_subset_<name>/` | Results; four trees = `{all,derep}` x `{single,multi}` |
-| `helpers.py` | includes `unresolved_genome_paths` (unresolved metapackage genomes -> external genomes) |
+| `output/<set>/{derep}/{copies}/`, `output_subset_<name>/<set>/` | Results; four trees per set = `{all,derep}` x `{single,multi}`; `output/<set>/metadata/` set QC; `output/taxonomy/` shared reference taxonomy; `output/external/busco/<group>/` BUSCO results |
+| `scripts/move_to_external_sets.sh` | One-off move of the single-set outputs to the per-set layout (keeps time stamps) |
+| `helpers.py` | includes `unresolved_genome_paths` (unresolved metapackage genomes -> external genomes), `load_external_genome_map` (a set's genomes) |
 | `tests/` | source groups, unresolved genomes, assign_taxonomy, monotone RED, label masking, copy selection, alignment, diagnostics, accuracy, publish, subset, narrative |
 | `quick_dist.py`, `test_trimmed_alignment.faa`, `*_example.*` | Misc/example inputs |
 
