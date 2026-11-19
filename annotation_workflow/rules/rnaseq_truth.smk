@@ -1,5 +1,5 @@
-# RNA-seq splice-junction truth for the benchmark panel genomes (TODO V3, B4). Included by ../snakefile; run by name, e.g.
-#   serpent outputs/benchmark_panel/truth/<genome_acc>/judge_truth.tsv
+# RNA-seq splice-junction truth for the benchmark panel genomes (TODO V3, B4). Included by ../benchmarks/annotator.smk; run by name, e.g.
+#   serpent -s benchmarks/annotator.smk outputs/benchmark_panel/truth/<genome_acc>/judge_truth.tsv
 # Per genome (a row of outputs/benchmark_panel/panel.tsv): plan the runs (rnaseq_truth.py plan), build a HISAT2 index, align every run of the evidence and
 # judge sets (the FASTQ files are downloaded to a temporary folder, reduced to a junction table and deleted), merge per set, and make the truth.
 # Needs the pixi env `rnaseq` (hisat2) and network access to ENA.

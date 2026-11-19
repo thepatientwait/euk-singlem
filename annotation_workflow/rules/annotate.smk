@@ -1,4 +1,4 @@
-# Annotation stages after the OrthoDB download (included by ../snakefile):
+# Annotation stages after the OrthoDB download (included by ../snakefile and ../benchmarks/*.smk):
 #   genome list -> candidate OGs from OrthoDB's tables -> reference proteins per clade group (refset)
 #   -> place them in every genome (miniprot) -> QC tables for BUSCO and OrthoDB -> greedy marker selection -> export.
 # The BUSCO set is produced by metapackage_workflow / tree_workflow (run_busco); here it is only read, for the comparison.
@@ -333,3 +333,20 @@ rule annotation_qc_notebook:
         env("notebook")
     script:
         str(TREE_SCRIPTS / "run_notebook.py")
+
+
+# --- candidates from marker discovery (benchmarks/discovery.smk writes them) ---------------------------------------------
+DISC_DIR = f"{ANN}/discovery"
+DISCOVERY = MARKERS.get("candidate_source", "orthodb") == "discovery"
+if DISCOVERY:
+    ruleorder: og_candidates_from_discovery > og_candidates
+
+    rule og_candidates_from_discovery:
+        """`markers.candidate_source: discovery`: the candidate OGs are the ones found in the discovery genomes (instead of OrthoDB's tables alone)."""
+        input:
+            f"{DISC_DIR}/candidates.tsv"
+        output:
+            f"{ANN}/markers/candidates.tsv"
+        localrule: True
+        shell:
+            "cp {input} {output}"

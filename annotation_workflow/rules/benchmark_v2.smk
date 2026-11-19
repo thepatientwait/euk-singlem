@@ -1,4 +1,4 @@
-# Annotator benchmark v2, additions for the DB-annotation decision (PLAN_db_annotation_by_dec2.md). Included by ../snakefile after busco_compare.smk.
+# Annotator benchmark v2, additions for the DB-annotation decision (PLAN_db_annotation_by_dec2.md). Included by ../benchmarks/annotator.smk after rnaseq_truth.smk.
 #   bm_proteome   a tool's gene models -> predicted proteome (scripts/predicted_proteome.py)
 #   bm_busco      BUSCO in protein mode on that proteome (reference-free completeness) and on the published proteome (ceiling); the same BUSCO env / script as the
 #                 BUSCO head-to-head (busco_compare_run.py --mode proteins), nothing of that subworkflow is changed

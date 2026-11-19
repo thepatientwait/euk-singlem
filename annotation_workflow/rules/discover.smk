@@ -1,14 +1,12 @@
-# Marker discovery from the genomes themselves (included by ../snakefile after benchmark.smk).
+# Marker discovery from the genomes themselves (included by ../benchmarks/discovery.smk after benchmark.smk).
 #   discovery set (up to 3 genera per family, one genome per genus)
 #   -> genome-wide gene prediction (Augustus) -> proteins -> DIAMOND against the OrthoDB eukaryote OG sequences -> OG per protein
 #   -> OGs that are present, single-copy and conserved within families, per clade  == the candidate list.
 # With `markers.candidate_source: discovery` this list replaces the candidates taken from OrthoDB's tables alone (og_candidates), and the rest of
 # the workflow (reference proteins, placement in every genome, QC, greedy selection) is unchanged. Run it by name first:
-#   serpent <ANN>/discovery/candidates.tsv      (ANN = outputs/annotation, or outputs/annotation/test_subset with --config test_subset=true)
+#   serpent -s benchmarks/discovery.smk <ANN>/discovery/candidates.tsv      (ANN = outputs/annotation, or outputs/annotation/test_subset with --config test_subset=true)
 
 DISC = config["discovery"]
-DISC_DIR = f"{ANN}/discovery"
-DISCOVERY = MARKERS.get("candidate_source", "orthodb") == "discovery"
 DISC_SCRIPT = str(SCRIPTS_DIR / "discover_markers.py")
 _DISC_ROWS = {}
 
@@ -172,16 +170,3 @@ rule discovery_candidates:
         "exec > {log} 2>&1; {PYTHON} {DISC_SCRIPT} candidates {input.panel} {params.assign_dir} {output.candidates} {params.refsets} "
         "--clades {params.clades} {params.args} --summary {output.summary}"
 
-
-if DISCOVERY:
-    ruleorder: og_candidates_from_discovery > og_candidates
-
-    rule og_candidates_from_discovery:
-        """`markers.candidate_source: discovery`: the candidate OGs are the ones found in the discovery genomes (instead of OrthoDB's tables alone)."""
-        input:
-            f"{DISC_DIR}/candidates.tsv"
-        output:
-            f"{ANN}/markers/candidates.tsv"
-        localrule: True
-        shell:
-            "cp {input} {output}"

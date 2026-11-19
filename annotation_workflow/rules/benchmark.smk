@@ -1,4 +1,4 @@
-# Annotator benchmark (config `benchmark:`; run with --config run_benchmark=true). Included by ../snakefile.
+# Annotator benchmark (config `benchmark:`). Included by ../benchmarks/annotator.smk (and ../benchmarks/discovery.smk, which uses its genome list).
 # For genomes with a published annotation: annotate with each tool, compare with the published gene models at the marker genes.
 
 BM = config["benchmark"]
@@ -24,7 +24,6 @@ def _first(files):
     """The one file of an optional input: Snakemake hands a one-element list over as the string itself in some contexts (a `[0]` then gives its first letter: 2026-11-13, 32 bm_compare jobs)."""
     return files if isinstance(files, str) else files[0]
 BM_TOOLS = list(BM["tools"])
-BENCH = _flag("run_benchmark", False)
 AUGUSTUS_ENV = env("annotate")
 BM_RNA_EXCLUDE = dict(BM.get("rna_exclude") or {})        # {genome_acc: reason}: genomes whose RNA-seq truth cannot judge introns (trans-splicing, 15 bp introns, ...)
 BM_BUSCO = _flag_bm("busco_proteins") or bool(BM.get("busco_proteins", True)) and not str(config.get("benchmark_busco_proteins", "")).strip().lower() in ("false", "0", "no", "n")

@@ -1,10 +1,9 @@
-# BUSCO gene-predictor head-to-head (config `busco_compare:`; run with --config run_busco_compare=true). Included by ../snakefile.
+# BUSCO gene-predictor head-to-head (config `busco_compare:`). Included by ../benchmarks/busco_predictor.smk.
 # Plan and decision rule: PLAN_busco_predictor.md. One random genome per family + the Bin Chicken genomes, each run with BUSCO + miniprot / MetaEuk / Augustus,
 # collected into tables, compared, and shown in an executed notebook (notebooks/rendered/busco_predictor/). Commands and expectations: RUNBOOK.md step 3h.
-#   serpent outputs/annotation/busco_compare/test_subset/summary.tsv --config test_subset=true run_busco_compare=true     # the pilot (targets BEFORE --config)
+#   serpent -s benchmarks/busco_predictor.smk outputs/annotation/busco_compare/test_subset/summary.tsv --config test_subset=true     # the pilot (targets BEFORE --config)
 
 BC = config["busco_compare"]
-BCOMP = _flag("run_busco_compare", False)
 BC_CEILING = _flag("busco_ceiling", False)
 BC_ROOT = BC["out_dir"]
 BC_DIR = BC_ROOT + ("/test_subset" if TEST else "")      # panel and tables; the runs are shared by the test subset and the full panel (the subset is part of the panel)
