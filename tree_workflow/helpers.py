@@ -81,15 +81,8 @@ def load_valid_genes(valid_packages_manifest: Path) -> list[str]:
     return sorted(set(genes))
 
 
-def load_external_genome_map(
-    *,
-    external_enabled: bool,
-    external_manifest: Path,
-    external_config: dict,
-) -> dict[str, str]:
-    if not external_enabled:
-        return {}
-
+def load_external_genome_map(external_config: dict) -> dict[str, str]:
+    """``{accession: path}`` of an external set: cluster-table representatives, ``genome_dir/*.fna`` and the manifest."""
     genome_paths = []
     cluster_table = Path(str(external_config.get("cluster_table", ""))).expanduser()
     cluster_base_dir = str(external_config.get("cluster_base_dir", "")).rstrip("/")
@@ -97,7 +90,11 @@ def load_external_genome_map(
     if cluster_table.exists() and cluster_base_dir:
         genome_paths.extend(paths_from_cluster_table(cluster_table, cluster_base_dir))
 
-    genome_paths.extend(read_nonempty_lines(external_manifest))
+    if external_config.get("genome_dir"):
+        genome_paths.extend(sorted(str(path) for path in Path(external_config["genome_dir"]).glob("*.fna")))
+
+    if external_config.get("genome_manifest"):
+        genome_paths.extend(read_nonempty_lines(Path(external_config["genome_manifest"])))
 
     mapping = {}
     for genome_path in genome_paths:
@@ -139,58 +136,31 @@ def unresolved_genome_paths(
     return dict(sorted(found.items()))
 
 
-def build_external_busco_targets_factory(external_paths: dict, external_group: str, external_accessions: list[str], use_external: bool):
-    def external_busco_targets(_wildcards):
-        if not use_external:
-            return []
-        return [
-            external_paths["busco"]["full_table"].format(group=external_group, genome_acc=genome_acc)
-            for genome_acc in external_accessions
-        ]
-
-    return external_busco_targets
-
-
-def build_external_eukcc_done_targets_factory(external_paths: dict, external_accessions: list[str], use_external: bool):
-    def external_eukcc_done_targets(_wildcards):
-        if not use_external:
-            return []
-        return [
-            external_paths["eukcc"]["per_genome_done"].format(genome_acc=genome_acc)
-            for genome_acc in external_accessions
-        ]
-
-    return external_eukcc_done_targets
-
-
-def build_external_gene_path_factory(external_paths: dict, checkpoints, use_external: bool):
-    def external_gene_path(gene: str) -> Path:
-        if not use_external:
-            return Path(external_paths["aggregate"]["sequences_dir"]) / f"{gene}.faa"
-        checkpoint_output = checkpoints.aggregate_external_busco_sequences.get().output.sequences_dir
+def build_external_gene_path_factory(checkpoints):
+    def external_gene_path(set_name: str, gene: str) -> Path:
+        checkpoint_output = checkpoints.aggregate_external_busco_sequences.get(set=set_name).output.sequences_dir
         return Path(str(checkpoint_output)) / f"{gene}.faa"
 
     return external_gene_path
 
 
-def build_merged_genes_factory(valid_genes: list[str], checkpoints, use_external: bool):
-    def merged_genes(_wildcards):
+def build_merged_genes_factory(valid_genes: list[str], checkpoints):
+    def merged_genes(wildcards):
         genes = set(valid_genes)
-        if use_external:
-            try:
-                seq_dir = Path(str(checkpoints.aggregate_external_busco_sequences.get().output.sequences_dir))
-                if seq_dir.exists() and seq_dir.is_dir():
-                    external_genes = [path.stem for path in seq_dir.glob("*.faa")]
-                    if external_genes:
-                        genes.update(external_genes)
-            except Exception as exc:
-                # IncompleteCheckpointException must propagate so Snakemake schedules the
-                # checkpoint and re-evaluates this input function afterwards. Swallowing it
-                # yields an empty gene list and an alignment built from zero inputs.
-                if type(exc).__name__ == "IncompleteCheckpointException":
-                    raise
-                # Other errors: rely on valid_genes only
-                pass
+        try:
+            seq_dir = Path(str(checkpoints.aggregate_external_busco_sequences.get(set=wildcards.set).output.sequences_dir))
+            if seq_dir.exists() and seq_dir.is_dir():
+                external_genes = [path.stem for path in seq_dir.glob("*.faa")]
+                if external_genes:
+                    genes.update(external_genes)
+        except Exception as exc:
+            # IncompleteCheckpointException must propagate so Snakemake schedules the
+            # checkpoint and re-evaluates this input function afterwards. Swallowing it
+            # yields an empty gene list and an alignment built from zero inputs.
+            if type(exc).__name__ == "IncompleteCheckpointException":
+                raise
+            # Other errors: rely on valid_genes only
+            pass
         return sorted(genes)
 
     return merged_genes
@@ -198,18 +168,10 @@ def build_merged_genes_factory(valid_genes: list[str], checkpoints, use_external
 
 def build_merged_bmge_targets_factory(tree_paths: dict, merged_genes_func):
     def merged_bmge_targets(wildcards):
-        return [tree_paths["bmge"].format(gene=gene, derep=wildcards.derep, copies=wildcards.copies) for gene in merged_genes_func(wildcards)]
+        return [tree_paths["bmge"].format(set=wildcards.set, gene=gene, derep=wildcards.derep, copies=wildcards.copies)
+                for gene in merged_genes_func(wildcards)]
 
     return merged_bmge_targets
-
-
-def build_merged_taxonomy_input_factory(external_paths: dict, metapackage_taxonomy: Path, use_external: bool):
-    def merged_taxonomy_input(_wildcards):
-        if use_external:
-            return external_paths["metadata"]["ncbi_rebuilt_taxonomy"]
-        return str(metapackage_taxonomy)
-
-    return merged_taxonomy_input
 
 
 def create_resource_profile_factory(

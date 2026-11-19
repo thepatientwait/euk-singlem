@@ -4,15 +4,14 @@ import random
 import polars as pl
 
 from helpers import (
-    build_external_busco_targets_factory,
-    build_external_eukcc_done_targets_factory,
     build_external_gene_path_factory,
     build_merged_bmge_targets_factory,
     build_merged_genes_factory,
-    build_merged_taxonomy_input_factory,
     create_resource_profile_factory,
     create_dirs,
+    genome_acc_from_path,
     load_external_genome_map,
+    paths_from_cluster_table,
     unresolved_genome_paths,
     load_valid_genes,
     log_path,
@@ -33,7 +32,7 @@ configfile: str(PATHS_CONFIG_PATH)
 
 
 METAPACKAGE_CONFIG = config["metapackage"]
-EXTERNAL_CONFIG    = config["external"]
+EXTERNAL_SETS      = config["external_sets"]
 OUTGROUP_CONFIG    = config["outgroup"]
 BUSCO_CONFIG       = config["busco"]
 AGGREGATION_CONFIG = config["aggregation"]
@@ -48,7 +47,6 @@ BASE_RUNTIME       = str(RESOURCE_CONFIG.get("base_runtime", "1h"))
 TOTAL_ATTEMPTS     = int(RESOURCE_CONFIG.get("total_attempts", 3))
 RESOURCE_PROFILE   = create_resource_profile_factory(BASE_MEM_MB, BASE_RUNTIME, TOTAL_ATTEMPTS)
 DEFAULT_RESOURCES  = RESOURCE_PROFILE()
-BUSCO_RESOURCES    = RESOURCE_PROFILE(busco=True)
 
 # one pixi environment per group of similar rules (see pixi.toml); override the
 # location with `--config pixi_envs_dir=/path` if pixi uses detached environments
@@ -72,7 +70,7 @@ TREE_PATHS     = WORKFLOW_PATHS["tree"]
 TAXONOMY_PATHS = WORKFLOW_PATHS["taxonomy"]
 TREE_CONFIG    = config.get("tree", {})
 
-# Quick-check subset (tree.subset or `--config subset=family5`): the {derep}/{copy} outputs go
+# Quick-check subset (tree.subset or `--config subset=family5`): the {set}/{derep}/{copy} outputs go
 # to output_subset_<name>/ so a subset run never touches the full run; shared inputs
 # (external BUSCO, taxonomy) stay in output/.
 SUBSET     = str(config.get("subset", TREE_CONFIG.get("subset", "none")))
@@ -82,7 +80,7 @@ SUBSET_DIR = f"output_subset_{SUBSET}"
 def _subset_root(templates):
     if SUBSET == "none":
         return dict(templates)
-    return {k: (v.replace("output/", SUBSET_DIR + "/", 1) if v.startswith("output/{derep}") else v)
+    return {k: (v.replace("output/", SUBSET_DIR + "/", 1) if v.startswith("output/{set}/{derep}") else v)
             for k, v in templates.items()}
 
 
@@ -99,7 +97,7 @@ def log_path(rule_name, *wildcards):
     return path if SUBSET == "none" else path.replace("logs/", f"logs/subset_{SUBSET}/", 1)
 EUKCC_DB_PATHS = WORKFLOW_PATHS["eukcc_db"]
 BUSCO_DOWNLOAD_PATH = str((ROOT / "busco_downloads").resolve())
-BUSCO_LINEAGE_READY = str((ROOT / "output" / "external" / "metadata" / f".busco_lineage_{BUSCO_CONFIG['lineage']}.ready").resolve())
+BUSCO_LINEAGE_READY = str((ROOT / "output" / "external" / "busco" / f".busco_lineage_{BUSCO_CONFIG['lineage']}.ready").resolve())
 
 
 METAPACKAGE_SINGLEM_INPUT_DIR = Path(METAPACKAGE_CONFIG["singlem_input_dir"])
@@ -107,34 +105,19 @@ METAPACKAGE_VALID_PACKAGES    = Path(METAPACKAGE_CONFIG["valid_packages_manifest
 METAPACKAGE_TAXONOMY          = Path(METAPACKAGE_CONFIG["taxonomy_mapping"])
 METAPACKAGE_BUSCO_QC          = Path(METAPACKAGE_CONFIG["busco_qc"])
 
-EXTERNAL_ENABLED  = bool(EXTERNAL_CONFIG.get("enabled", False))
-EXTERNAL_GROUP    = str(EXTERNAL_CONFIG.get("group_name", "external"))
-EXTERNAL_MANIFEST  = Path(EXTERNAL_CONFIG["genome_manifest"])
-EXTERNAL_TAXID_MAP = Path(EXTERNAL_CONFIG["ncbi_taxid_map"])
+EXTERNAL_TAXID_MAPS = [str(path) for path in (Path(s["ncbi_taxid_map"]) for s in EXTERNAL_SETS.values() if s.get("ncbi_taxid_map"))
+                       if path.exists()]
 
 _eukcc_db_path = Path(str(EUKCC_CONFIG.get("db", EUKCC_DB_PATHS["extracted_dir"])))
 if not _eukcc_db_path.is_absolute():
     _eukcc_db_path = (ROOT / _eukcc_db_path).resolve()
 EUKCC_DB_PATH = str(_eukcc_db_path)
 
-create_dirs(WORKFLOW_PATHS, ROOT, substitutions={"group": EXTERNAL_GROUP})
+create_dirs(WORKFLOW_PATHS, ROOT)
 
 VALID_GENES         = load_valid_genes(METAPACKAGE_VALID_PACKAGES)
-EXTERNAL_GENOME_MAP = load_external_genome_map(
-    external_enabled=EXTERNAL_ENABLED,
-    external_manifest=EXTERNAL_MANIFEST,
-    external_config=EXTERNAL_CONFIG,
-)
-
-# Metapackage genomes without a usable taxonomy (tax_status unresolved, e.g. p10k "Eukaryota sp.") never reach the
-# per-gene FASTAs the tree reads (the metapackage aggregation drops them), so they go through the external route and
-# enter the tree as targets. A path already listed under external: wins.
-if EXTERNAL_ENABLED and bool(EXTERNAL_CONFIG.get("include_unresolved", False)):
-    for _acc, _path in unresolved_genome_paths(
-            METAPACKAGE_TAXONOMY, Path(METAPACKAGE_CONFIG["genome_manifest"]), METAPACKAGE_ROOT).items():
-        EXTERNAL_GENOME_MAP.setdefault(_acc, _path)
-
-OUTGROUP_ENABLED = bool(OUTGROUP_CONFIG.get("enabled", False))
+OUTGROUP_ENABLED    = bool(OUTGROUP_CONFIG.get("enabled", False))
+OUTGROUP_GENOME_MAP = {}
 # Outgroup (Asgard) accessions to drop from the concatenated alignment when the outgroup is disabled,
 # since their sequences may still be present in previously aggregated/merged gene files.
 OUTGROUP_EXCLUDE = set()
@@ -153,42 +136,58 @@ if OUTGROUP_ENABLED:
         )
     )
 
+# Metapackage genomes without a usable taxonomy (tax_status unresolved, e.g. p10k "Eukaryota sp.") never reach the
+# per-gene FASTAs the tree reads (the metapackage aggregation drops them), so they go through the external route and
+# enter the tree as targets (sets with include_unresolved). A path already listed in a set wins.
+UNRESOLVED_GENOMES = unresolved_genome_paths(
+    METAPACKAGE_TAXONOMY, Path(METAPACKAGE_CONFIG["genome_manifest"]), METAPACKAGE_ROOT)
 
-    EXTERNAL_GENOME_MAP.update(OUTGROUP_GENOME_MAP)
-
-
-EXTERNAL_ACCESSIONS = sorted(EXTERNAL_GENOME_MAP.keys())
-USE_EXTERNAL        = EXTERNAL_ENABLED and len(EXTERNAL_ACCESSIONS) > 0
-
-EXTERNAL_BUSCO_TARGETS = build_external_busco_targets_factory(
-    external_paths=EXTERNAL_PATHS,
-    external_group=EXTERNAL_GROUP,
-    external_accessions=EXTERNAL_ACCESSIONS,
-    use_external=USE_EXTERNAL,
-)
-EXTERNAL_EUKCC_DONE_TARGETS = build_external_eukcc_done_targets_factory(
-    external_paths=EXTERNAL_PATHS,
-    external_accessions=EXTERNAL_ACCESSIONS,
-    use_external=USE_EXTERNAL,
-)
-EXTERNAL_GENE_PATH    = build_external_gene_path_factory(EXTERNAL_PATHS, checkpoints, USE_EXTERNAL)
-MERGED_GENES          = build_merged_genes_factory(VALID_GENES, checkpoints, USE_EXTERNAL)
-MERGED_BMGE_TARGETS   = build_merged_bmge_targets_factory(TREE_PATHS, MERGED_GENES)
-MERGED_TAXONOMY_INPUT = build_merged_taxonomy_input_factory(EXTERNAL_PATHS, METAPACKAGE_TAXONOMY, USE_EXTERNAL)
+# SET_GENOMES[set]: the set's own genomes (a galah set: every candidate; set_accessions() gives its representatives).
+# GROUP_GENOMES[group]: the genomes run_external_busco can run, by BUSCO folder. Genomes shared by the sets (unresolved
+# references, outgroup) are run once, in SHARED_GROUP, the folder their results were written to before sets existed.
+SHARED_GROUP  = "external"
+SET_GENOMES   = {name: load_external_genome_map(set_config) for name, set_config in EXTERNAL_SETS.items()}
+GROUP_GENOMES = {SHARED_GROUP: {**UNRESOLVED_GENOMES, **OUTGROUP_GENOME_MAP}}
+for _name, _set_config in EXTERNAL_SETS.items():
+    GROUP_GENOMES.setdefault(_set_config["group_name"], {}).update(SET_GENOMES[_name])
 
 
-localrules: publish_trees, make_subset_list, merge_gene_fastas, build_external_manifest_table, init_external_busco_lineage_cache, external_busco_results_quality_control, external_build_checkm2_quality_report, build_external_taxid_manifest, rebuild_taxonomy_mapping, aggregate_external_busco_sequences, prepare_taxonomy, phylorank_decorate, phylorank_red, assign_taxonomy, generate_metadata
+def set_accessions(set_name):
+    """The set's own genomes in its tree: the galah representatives when the set is dereplicated here."""
+    if "derep_ani" not in EXTERNAL_SETS[set_name]:
+        return sorted(SET_GENOMES[set_name])
+    clusters = checkpoints.galah_dereplicate.get(set=set_name).output.clusters
+    return sorted({genome_acc_from_path(path) for path in paths_from_cluster_table(Path(clusters), "")})
 
-# The tree is built once per {derep} x {copy} value:
+
+def set_busco_tables(wildcards):
+    """BUSCO full tables of a set: its own genomes, then the shared ones (outgroup, unresolved if asked for)."""
+    set_config = EXTERNAL_SETS[wildcards.set]
+    own        = set_accessions(wildcards.set)
+    shared     = {**(UNRESOLVED_GENOMES if set_config.get("include_unresolved", False) else {}), **OUTGROUP_GENOME_MAP}
+    full_table = EXTERNAL_PATHS["busco"]["full_table"]
+    return ([full_table.format(group=set_config["group_name"], genome_acc=acc) for acc in own]
+            + [full_table.format(group=SHARED_GROUP, genome_acc=acc) for acc in sorted(set(shared) - set(own))])
+
+
+EXTERNAL_GENE_PATH  = build_external_gene_path_factory(checkpoints)
+MERGED_GENES        = build_merged_genes_factory(VALID_GENES, checkpoints)
+MERGED_BMGE_TARGETS = build_merged_bmge_targets_factory(TREE_PATHS, MERGED_GENES)
+
+
+localrules: publish_trees, make_subset_list, merge_gene_fastas, build_external_manifest_table, galah_genome_info, init_external_busco_lineage_cache, external_busco_results_quality_control, external_build_checkm2_quality_report, build_external_taxid_manifest, rebuild_taxonomy_mapping, aggregate_external_busco_sequences, prepare_taxonomy, phylorank_decorate, phylorank_red, assign_taxonomy, generate_metadata
+
+# The tree is built once per external {set} (references + that set), and per {derep} x {copy} value:
 #   single Complete BUSCO genes only
 #   multi  Complete genes plus the top-scoring copy of Duplicated ones (sidecar <gene>_status.tsv)
 # and once per {derep} value:
 #   all    every genome of the metapackage input (+ external genomes)
-#   derep  only the dereplicated representatives (+ external genomes, which are already ANI clusters)
+#   derep  only the dereplicated representatives (+ external genomes, which are ANI cluster representatives)
 # The representatives list comes from the metapackage workflow; create it with
 #   (cd ../metapackage_workflow && snakemake -s subworkflows/generate_metapackage.smk \
 #        outputs/metadata/qc/dereplicated_genome_representatives.txt)
 wildcard_constraints:
+    set = "|".join(EXTERNAL_SETS),
     derep = "derep|all",
     copies = "single|multi"
 
@@ -211,46 +210,39 @@ def _abs(path):
 # executed copies are kept with their templates: notebooks/rendered/ (a subset run gets its own folder)
 NOTEBOOK_DIR = WORKFLOW_PATHS["notebooks"]["rendered"] + ("" if SUBSET == "none" else f"/subset_{SUBSET}")
 PUBLISH_DIR = str(config.get("publish_dir", TREE_CONFIG.get("publish_dir", "~/trees")))   # `--config publish_dir=...` overrides
-PUBLISH_MARKER = ("output" if SUBSET == "none" else SUBSET_DIR) + "/published_to.txt"
+PUBLISH_MARKER = ("output" if SUBSET == "none" else SUBSET_DIR) + "/{set}/published_to.txt"
 
 
 def derep_keep_list(wildcards):
     return str(DEREP_REPRESENTATIVES) if wildcards.derep == "derep" else []
 
 
+# one set end to end: `serpent output/<set>/published_to.txt` (the publish step needs every tree, table and notebook of the set)
 rule all:
     input:
-        expand(TREE_PATHS["rerooted_newick"], derep=DEREP_MODES, copies=COPY_MODES),
-        expand(TAXONOMY_PATHS["metadata"], derep=DEREP_MODES, copies=COPY_MODES),
-        NOTEBOOK_DIR + "/tree_diagnostics.ipynb",
-        NOTEBOOK_DIR + "/tree_accuracy.ipynb",
-        NOTEBOOK_DIR + "/copy_selection.ipynb",
-        PUBLISH_MARKER
+        expand(TREE_PATHS["rerooted_newick"], set=EXTERNAL_SETS, derep=DEREP_MODES, copies=COPY_MODES),
+        expand(TAXONOMY_PATHS["metadata"], set=EXTERNAL_SETS, derep=DEREP_MODES, copies=COPY_MODES),
+        expand(NOTEBOOK_DIR + "/{set}/tree_diagnostics.ipynb", set=EXTERNAL_SETS),
+        expand(NOTEBOOK_DIR + "/{set}/tree_accuracy.ipynb", set=EXTERNAL_SETS),
+        expand(NOTEBOOK_DIR + "/{set}/copy_selection.ipynb", set=EXTERNAL_SETS),
+        expand(PUBLISH_MARKER, set=EXTERNAL_SETS),
+        expand(EXTERNAL_PATHS["metadata"]["manifest_table"], set=EXTERNAL_SETS)
 
 
+# read by the annotation workflow (BUSCO head-to-head panel), not by this one
 rule build_external_manifest_table:
+    """The set's own genomes (a galah set: every candidate) with their BUSCO group and path."""
     output:
         table = EXTERNAL_PATHS["metadata"]["manifest_table"]
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("build_external_manifest_table")
+        log_path("build_external_manifest_table", "set")
     run:
         with redirect_to_log(log[0]):
-            out_path = Path(output.table)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-
-            rows = []
-            for genome_acc, genome_path in EXTERNAL_GENOME_MAP.items():
-                rows.append({"group": EXTERNAL_GROUP, "genome_acc": genome_acc, "genome_path": genome_path})
-
-            if rows:
-                pl.DataFrame(rows).write_csv(out_path, separator="\t")
-            else:
-                pl.DataFrame(schema={"group": pl.Utf8, "genome_acc": pl.Utf8, "genome_path": pl.Utf8}).write_csv(
-                    out_path,
-                    separator="\t",
-                )
+            group = EXTERNAL_SETS[wildcards.set]["group_name"]
+            rows  = [{"group": group, "genome_acc": acc, "genome_path": path} for acc, path in SET_GENOMES[wildcards.set].items()]
+            pl.DataFrame(rows, schema={"group": pl.Utf8, "genome_acc": pl.Utf8, "genome_path": pl.Utf8}).write_csv(output.table, separator="\t")
 
 
 rule init_external_busco_lineage_cache:
@@ -279,13 +271,24 @@ rule init_external_busco_lineage_cache:
         """
 
 
+def external_busco_mem_mb(wildcards, attempt, input):
+    """base + per_mb x genome size, x attempt (resources.busco_mem_mb_per_mb)."""
+    size_mb = input.size_mb
+    return int((float(RESOURCE_CONFIG["busco_base_mem_mb"]) + float(RESOURCE_CONFIG["busco_mem_mb_per_mb"]) * size_mb) * attempt)
+
+
+def external_busco_runtime(wildcards, attempt, input):
+    """Minutes: base + per_mb x genome size, x attempt, capped at the 48 h queue limit."""
+    minutes = (float(RESOURCE_CONFIG["busco_base_minutes"]) + float(RESOURCE_CONFIG["busco_minutes_per_mb"]) * input.size_mb) * attempt
+    return int(min(minutes, 48 * 60))
+
+
 rule run_external_busco:
     input:
-        genome         = lambda wildcards: EXTERNAL_GENOME_MAP[wildcards.genome_acc],
-        # ancient(): editing the manifest-table or lineage-cache rules (or their environment)
-        # must not re-run BUSCO on hundreds of genomes; the results do not depend on them
-        manifest_table = ancient(EXTERNAL_PATHS["metadata"]["manifest_table"]),
-        lineage_ready  = ancient(BUSCO_LINEAGE_READY)
+        genome        = lambda wildcards: GROUP_GENOMES[wildcards.group][wildcards.genome_acc],
+        # ancient(): editing the lineage-cache rule (or its environment) must not re-run BUSCO
+        # on hundreds of genomes; the results do not depend on it
+        lineage_ready = ancient(BUSCO_LINEAGE_READY)
     output:
         full_table = EXTERNAL_PATHS["busco"]["full_table"]
     params:
@@ -295,15 +298,17 @@ rule run_external_busco:
         download_path = BUSCO_DOWNLOAD_PATH,
         offline       = True,
         condense      = bool(BUSCO_CONFIG.get("condense", True)),
-    threads: int(RESOURCE_CONFIG.get("busco_threads", 8))
+    threads: int(RESOURCE_CONFIG.get("busco_threads", 4))
     retries: TOTAL_ATTEMPTS
-    resources: **BUSCO_RESOURCES
+    resources:
+        mem_mb  = external_busco_mem_mb,
+        runtime = external_busco_runtime
     log:
         log_path("run_external_busco", "group", "genome_acc")
     conda:
         env("busco")
     wildcard_constraints:
-        group = EXTERNAL_GROUP
+        group = "|".join(GROUP_GENOMES)
     script:
         str(METAPACKAGE_SCRIPTS / "run_busco.py")
 
@@ -313,7 +318,7 @@ rule run_external_busco:
 
 rule external_busco_results_quality_control:
     input:
-        busco_results = EXTERNAL_BUSCO_TARGETS
+        busco_results = set_busco_tables
     output:
         manifest = EXTERNAL_PATHS["metadata"]["busco_qc"]
     params:
@@ -324,7 +329,7 @@ rule external_busco_results_quality_control:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("external_busco_results_quality_control")
+        log_path("external_busco_results_quality_control", "set")
     script:
         str(METAPACKAGE_SCRIPTS / "busco_results_quality_control.py")
 
@@ -337,7 +342,7 @@ rule external_build_checkm2_quality_report:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("external_build_checkm2_quality_report")
+        log_path("external_build_checkm2_quality_report", "set")
     script:
         str(METAPACKAGE_SCRIPTS / "build_checkm2_quality_report.py")
 
@@ -405,12 +410,13 @@ rule external_build_checkm2_quality_report:
 
 
 rule build_external_taxid_manifest:
-    """(genome_acc, tax_id) for every genome with a known NCBI tax ID: metapackage genomes first, then external ones."""
+    """(genome_acc, tax_id) for every genome with a known NCBI tax ID: metapackage genomes first, then those of the
+    sets' ncbi_taxid_map files. One for all sets, so every set's tree has the same reference taxonomy."""
     input:
-        base_taxonomy      = str(METAPACKAGE_TAXONOMY),
-        external_taxid_map = str(EXTERNAL_TAXID_MAP) if EXTERNAL_TAXID_MAP.exists() else []
+        base_taxonomy       = str(METAPACKAGE_TAXONOMY),
+        external_taxid_maps = EXTERNAL_TAXID_MAPS
     output:
-        manifest = EXTERNAL_PATHS["metadata"]["taxid_manifest"]
+        manifest = TAXONOMY_PATHS["taxid_manifest"]
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
@@ -418,8 +424,8 @@ rule build_external_taxid_manifest:
     run:
         with redirect_to_log(log[0]):
             sources = [pl.read_csv(input.base_taxonomy, separator="\t", infer_schema_length=0)]
-            if input.external_taxid_map:
-                sources.append(pl.read_csv(input.external_taxid_map, separator="\t", infer_schema_length=0))
+            for taxid_map in input.external_taxid_maps:
+                sources.append(pl.read_csv(taxid_map, separator="\t", infer_schema_length=0))
             manifest = (
                 pl.concat([df.select("acc", "ncbi_id") for df in sources])
                 .filter(pl.col("ncbi_id").is_not_null() & (pl.col("ncbi_id") != ""))
@@ -433,9 +439,9 @@ rule build_external_taxid_manifest:
 rule rebuild_taxonomy_mapping:
     """Query NCBI for the manifest's tax IDs with the same script the metapackage workflow uses."""
     input:
-        unified_manifest = EXTERNAL_PATHS["metadata"]["taxid_manifest"]
+        unified_manifest = TAXONOMY_PATHS["taxid_manifest"]
     output:
-        taxonomy = EXTERNAL_PATHS["metadata"]["ncbi_rebuilt_taxonomy"]
+        taxonomy = TAXONOMY_PATHS["ncbi_rebuilt_taxonomy"]
     params:
         email  = NCBI_CONFIG["email"],
         strict = bool(NCBI_CONFIG.get("strict_requery", False))
@@ -447,12 +453,82 @@ rule rebuild_taxonomy_mapping:
         str(METAPACKAGE_SCRIPTS / "fetch_ncbi_taxonomy.py")
 
 
+rule galah_genome_info:
+    """Genome list and quality table (EukCC completeness, contamination) for galah, from the set's eukcc_table."""
+    input:
+        eukcc_table = lambda wildcards: EXTERNAL_SETS[wildcards.set]["eukcc_table"]
+    output:
+        genome_list = EXTERNAL_PATHS["metadata"]["galah_genomes"],
+        genome_info = EXTERNAL_PATHS["metadata"]["galah_genome_info"]
+    params:
+        genome_paths = lambda wildcards: sorted(SET_GENOMES[wildcards.set].values())
+    log:
+        log_path("galah_genome_info", "set")
+    run:
+        with redirect_to_log(log[0]):
+            eukcc = (
+                pl.read_csv(input.eukcc_table, separator="\t", infer_schema_length=0)
+                .select(
+                    pl.col("MAG_ID"),
+                    pl.col("completeness"),
+                    pl.col("contamination"),
+                )
+            )
+            # galah stops at the first genome without a quality, so name them all here
+            missing = sorted({Path(path).name for path in params.genome_paths} - set(eukcc["MAG_ID"]))
+            if missing:
+                raise ValueError(f"{len(missing)} genomes have no row in {input.eukcc_table}: {missing[:10]}")
+            # galah matches the genome column to the file name without its extension
+            genome_info = (
+                eukcc
+                .select(
+                    pl.col("MAG_ID").map_elements(genome_acc_from_path, return_dtype=pl.Utf8).alias("genome"),
+                    pl.col("completeness"),
+                    pl.col("contamination"),
+                )
+            )
+            genome_info.write_csv(output.genome_info)
+            Path(output.genome_list).write_text("\n".join(params.genome_paths) + "\n", encoding="utf-8")
+
+
+checkpoint galah_dereplicate:
+    """Whole-genome ANI clusters of a set without a cluster table; the first column (representative) enters the tree."""
+    input:
+        genome_list = EXTERNAL_PATHS["metadata"]["galah_genomes"],
+        genome_info = EXTERNAL_PATHS["metadata"]["galah_genome_info"]
+    output:
+        clusters = EXTERNAL_PATHS["metadata"]["galah_clusters"]
+    params:
+        ani = lambda wildcards: EXTERNAL_SETS[wildcards.set]["derep_ani"]
+    threads: int(RESOURCE_CONFIG.get("galah_threads", 32))
+    retries: TOTAL_ATTEMPTS
+    resources: **RESOURCE_PROFILE(mem_scale=12, runtime="6h")
+    log:
+        log_path("galah_dereplicate", "set")
+    conda:
+        # the metapackage's galah env (galah 0.4.2 + skani)
+        str(METAPACKAGE_ROOT / ".pixi" / "envs" / "galah")
+    shell:
+        # completeness - 5 x contamination: the default formula (Parks2020_reduced) also subtracts 5 per 100
+        # contigs, which ranks any fragmented eukaryotic bin last (the biggest bins have ~850k contigs)
+        """
+        exec > {log} 2>&1
+        galah cluster \
+            --genome-fasta-list {input.genome_list} \
+            --genome-info {input.genome_info} \
+            --quality-formula completeness-5contamination \
+            --ani {params.ani} \
+            --output-cluster-definition {output.clusters} \
+            --threads {threads}
+        """
+
+
 checkpoint aggregate_external_busco_sequences:
     input:
         quality_report = EXTERNAL_PATHS["metadata"]["checkm2"],
         metadata_files = [],
         busco_manifest = EXTERNAL_PATHS["metadata"]["busco_qc"],
-        taxonomy      = EXTERNAL_PATHS["metadata"]["ncbi_rebuilt_taxonomy"]
+        taxonomy      = TAXONOMY_PATHS["ncbi_rebuilt_taxonomy"]
     output:
         sequences_dir        = directory(EXTERNAL_PATHS["aggregate"]["sequences_dir"]),
         genome_input_genomes = EXTERNAL_PATHS["aggregate"]["genome_protein_files"],
@@ -468,15 +544,15 @@ checkpoint aggregate_external_busco_sequences:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("aggregate_external_busco_sequences")
+        log_path("aggregate_external_busco_sequences", "set")
     script:
         str(METAPACKAGE_SCRIPTS / "aggregate_busco_sequences.py")
 
 
 
-SUBSET_GENOMES     = f"{SUBSET_DIR}/subset_genomes.txt"
-SUBSET_QC          = f"{SUBSET_DIR}/subset_busco_manifest.tsv"
-SUBSET_GENOME_LIST = f"{SUBSET_DIR}/singlem_genome_input/genome_protein_files.txt"
+SUBSET_GENOMES     = f"{SUBSET_DIR}/{{set}}/subset_genomes.txt"
+SUBSET_QC          = f"{SUBSET_DIR}/{{set}}/subset_busco_manifest.tsv"
+SUBSET_GENOME_LIST = f"{SUBSET_DIR}/{{set}}/singlem_genome_input/genome_protein_files.txt"
 
 if SUBSET != "none":
     rule make_subset_list:
@@ -496,7 +572,7 @@ if SUBSET != "none":
             base_dir = str(METAPACKAGE_ROOT),
             external_dir = str(ROOT)
         log:
-            log_path("make_subset_list")
+            log_path("make_subset_list", "set")
         script:
             str(TREE_SCRIPTS / "subset_genomes.py")
 
@@ -508,9 +584,9 @@ if SUBSET != "none":
             busco_manifest = SUBSET_QC,
             taxonomy = str(METAPACKAGE_TAXONOMY)
         output:
-            sequences_dir = directory(f"{SUBSET_DIR}/singlem_input"),
+            sequences_dir = directory(f"{SUBSET_DIR}/{{set}}/singlem_input"),
             genome_input_genomes = SUBSET_GENOME_LIST,
-            genome_input_hmms = f"{SUBSET_DIR}/singlem_genome_input/hmms_and_names_busco.tsv"
+            genome_input_hmms = f"{SUBSET_DIR}/{{set}}/singlem_genome_input/hmms_and_names_busco.tsv"
         params:
             min_sequences_per_gene = int(AGGREGATION_CONFIG.get("min_sequences_per_gene", 1)),
             allow_missing_taxonomy = True,
@@ -521,7 +597,7 @@ if SUBSET != "none":
         retries: TOTAL_ATTEMPTS
         resources: **DEFAULT_RESOURCES
         log:
-            log_path("aggregate_subset_busco_sequences")
+            log_path("aggregate_subset_busco_sequences", "set")
         script:
             str(METAPACKAGE_SCRIPTS / "aggregate_busco_sequences.py")
 
@@ -529,28 +605,28 @@ if SUBSET != "none":
 rule merge_gene_fastas:
     input:
         # the base per-gene file (full run) or the marker of the subset aggregation
-        base_ready    = lambda wildcards: (SUBSET_GENOME_LIST if SUBSET != "none"
+        base_ready    = lambda wildcards: (SUBSET_GENOME_LIST.format(set=wildcards.set) if SUBSET != "none"
                                            else str(METAPACKAGE_SINGLEM_INPUT_DIR / f"{wildcards.gene}.faa")),
         # dereplicated tree: only these genomes are taken from the base input
         keep          = derep_keep_list,
         # quick-check subset: restricts base and external genomes
-        subset_list   = lambda wildcards: SUBSET_GENOMES if SUBSET != "none" else [],
+        subset_list   = lambda wildcards: SUBSET_GENOMES.format(set=wildcards.set) if SUBSET != "none" else [],
         # Use a file output (not the directory output) as the checkpoint dependency.
         # The sequences_dir can be pre-created during setup, which would otherwise
         # let Snakemake skip actual aggregation.
-        external_ready = lambda wildcards: checkpoints.aggregate_external_busco_sequences.get().output.genome_input_genomes if USE_EXTERNAL else []
+        external_ready = lambda wildcards: checkpoints.aggregate_external_busco_sequences.get(set=wildcards.set).output.genome_input_genomes
     output:
         merged_faa = MERGED_PATHS["gene_faa"]
     params:
-        base_faa = lambda wildcards: (str(Path(SUBSET_DIR) / "singlem_input" / f"{wildcards.gene}.faa")
+        base_faa = lambda wildcards: (str(Path(SUBSET_DIR) / wildcards.set / "singlem_input" / f"{wildcards.gene}.faa")
                                       if SUBSET != "none" else str(METAPACKAGE_SINGLEM_INPUT_DIR / f"{wildcards.gene}.faa")),
-        external_faa = lambda wildcards: str(EXTERNAL_GENE_PATH(wildcards.gene)),
-        use_external = USE_EXTERNAL,
+        external_faa = lambda wildcards: str(EXTERNAL_GENE_PATH(wildcards.set, wildcards.gene)),
+        use_external = True,
         copy_mode = lambda wildcards: wildcards.copies
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("merge_gene_fastas", "derep", "copies", "gene")
+        log_path("merge_gene_fastas", "set", "derep", "copies", "gene")
     script:
         str(TREE_SCRIPTS / "merge_gene_fastas.py")
 
@@ -566,7 +642,7 @@ rule famsa:
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(runtime="4h")
     log:
-        log_path("famsa", "derep", "copies", "gene")
+        log_path("famsa", "set", "derep", "copies", "gene")
     conda:
         env("align")
     shell:
@@ -588,7 +664,7 @@ rule bmge:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("bmge", "derep", "copies", "gene")
+        log_path("bmge", "set", "derep", "copies", "gene")
     conda:
         env("align")
     shell:
@@ -610,35 +686,38 @@ rule generate_alignment:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("generate_alignment", "derep", "copies")
+        log_path("generate_alignment", "set", "derep", "copies")
     script:
         str(TREE_SCRIPTS / "generate_alignment.py")
 
 
-def _variants():
-    """One entry per {derep} x {copies} tree: label and absolute paths of its files."""
+def _variants(set_name):
+    """One entry per {derep} x {copies} tree of a set: label and absolute paths of its files."""
+    def path(template, **wildcards):
+        return _abs(template.format(set=set_name, **wildcards))
+
     return [
         {"label": f"{d}/{c}", "derep": d, "copies": c,
-         "tree": _abs(TREE_PATHS["newick"].format(derep=d, copies=c)),
-         "alignment": _abs(TREE_PATHS["alignment"].format(derep=d, copies=c)),
-         "partitions": _abs(TREE_PATHS["partitions"].format(derep=d, copies=c)),
-         "merged_dir": str(Path(_abs(MERGED_PATHS["gene_faa"].format(derep=d, copies=c, gene="x"))).parent),
-         "red_tree": _abs(TAXONOMY_PATHS["red_tree"].format(derep=d, copies=c)),
-         "red_dict": _abs(TAXONOMY_PATHS["red_cutoffs"].format(derep=d, copies=c)),
-         "masking": _abs(TAXONOMY_PATHS["label_masking"].format(derep=d, copies=c)),
-         "mixed_nodes": _abs(TAXONOMY_PATHS["mixed_nodes"].format(derep=d, copies=c)),
-         "red_tsv": _abs(TAXONOMY_PATHS["red_cutoffs"].format(derep=d, copies=c).rsplit(".", 1)[0] + ".tsv")}
+         "tree": path(TREE_PATHS["newick"], derep=d, copies=c),
+         "alignment": path(TREE_PATHS["alignment"], derep=d, copies=c),
+         "partitions": path(TREE_PATHS["partitions"], derep=d, copies=c),
+         "merged_dir": str(Path(path(MERGED_PATHS["gene_faa"], derep=d, copies=c, gene="x")).parent),
+         "red_tree": path(TAXONOMY_PATHS["red_tree"], derep=d, copies=c),
+         "red_dict": path(TAXONOMY_PATHS["red_cutoffs"], derep=d, copies=c),
+         "masking": path(TAXONOMY_PATHS["label_masking"], derep=d, copies=c),
+         "mixed_nodes": path(TAXONOMY_PATHS["mixed_nodes"], derep=d, copies=c),
+         "red_tsv": path(TAXONOMY_PATHS["red_cutoffs"], derep=d, copies=c).rsplit(".", 1)[0] + ".tsv"}
         for d in DEREP_MODES for c in COPY_MODES
     ]
 
 
-def _busco_manifests():
+def _busco_manifests(set_name):
     return [{"manifest": _abs(METAPACKAGE_BUSCO_QC), "base": _abs(METAPACKAGE_ROOT)},
-            {"manifest": _abs(EXTERNAL_PATHS["metadata"]["busco_qc"]), "base": _abs(ROOT)}]
+            {"manifest": _abs(EXTERNAL_PATHS["metadata"]["busco_qc"].format(set=set_name)), "base": _abs(ROOT)}]
 
 
-def _run_label():
-    return "all variants" + ("" if SUBSET == "none" else f" (subset {SUBSET})")
+def _run_label(set_name):
+    return f"{set_name}, all variants" + ("" if SUBSET == "none" else f" (subset {SUBSET})")
 
 
 # Global notebook, alignment side: occupancy, gene overlap and divergence within vs between clades,
@@ -647,27 +726,27 @@ rule tree_diagnostics:
     input:
         # the template: editing the notebook re-runs it
         template = str(ROOT / "notebooks" / "tree_diagnostics.ipynb"),
-        alignments = expand(TREE_PATHS["alignment"], derep=DEREP_MODES, copies=COPY_MODES),
-        partitions = expand(TREE_PATHS["partitions"], derep=DEREP_MODES, copies=COPY_MODES),
+        alignments = expand(TREE_PATHS["alignment"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
+        partitions = expand(TREE_PATHS["partitions"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
         taxonomy = TAXONOMY_PATHS["conservative"]
     output:
-        notebook = NOTEBOOK_DIR + "/tree_diagnostics.ipynb"
+        notebook = NOTEBOOK_DIR + "/{set}/tree_diagnostics.ipynb"
     params:
         notebook = str(ROOT / "notebooks" / "tree_diagnostics.ipynb"),
         nb_params = lambda wildcards, input: {
-            "label": _run_label(),
+            "label": _run_label(wildcards.set),
             "scripts_dir": _abs(TREE_SCRIPTS),
             "taxonomy": _abs(input.taxonomy),
-            "variants": _variants(),
-            "busco_manifests": _busco_manifests(),
+            "variants": _variants(wildcards.set),
+            "busco_manifests": _busco_manifests(wildcards.set),
             "n_pairs": int(TREE_CONFIG.get("diagnostics_pairs", 2000)),
-            "out_dir": _abs(NOTEBOOK_DIR + "/tables/tree_diagnostics"),
+            "out_dir": _abs(NOTEBOOK_DIR + f"/{wildcards.set}/tables/tree_diagnostics"),
         }
     threads: 1
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(mem_scale=4)
     log:
-        log_path("tree_diagnostics")
+        log_path("tree_diagnostics", "set")
     conda:
         env("diagnostics")
     script:
@@ -680,46 +759,44 @@ rule tree_accuracy:
     input:
         # the template: editing the notebook re-runs it
         template = str(ROOT / "notebooks" / "tree_accuracy.ipynb"),
-        trees = expand(TREE_PATHS["newick"], derep=DEREP_MODES, copies=COPY_MODES),
-        red_trees = expand(TAXONOMY_PATHS["red_tree"], derep=DEREP_MODES, copies=COPY_MODES),
-        red_cutoffs = expand(TAXONOMY_PATHS["red_cutoffs"], derep=DEREP_MODES, copies=COPY_MODES),
-        references = expand(TAXONOMY_PATHS["reference"], derep=DEREP_MODES, copies=COPY_MODES),
-        masking = expand(TAXONOMY_PATHS["label_masking"], derep=DEREP_MODES, copies=COPY_MODES),
-        mixed = expand(TAXONOMY_PATHS["mixed_nodes"], derep=DEREP_MODES, copies=COPY_MODES),
+        trees = expand(TREE_PATHS["newick"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
+        red_trees = expand(TAXONOMY_PATHS["red_tree"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
+        red_cutoffs = expand(TAXONOMY_PATHS["red_cutoffs"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
+        references = expand(TAXONOMY_PATHS["reference"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
+        masking = expand(TAXONOMY_PATHS["label_masking"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
+        mixed = expand(TAXONOMY_PATHS["mixed_nodes"], set="{set}", derep=DEREP_MODES, copies=COPY_MODES),
         taxonomy = TAXONOMY_PATHS["conservative"]
     output:
-        notebook = NOTEBOOK_DIR + "/tree_accuracy.ipynb"
+        notebook = NOTEBOOK_DIR + "/{set}/tree_accuracy.ipynb"
     params:
         notebook = str(ROOT / "notebooks" / "tree_accuracy.ipynb"),
         nb_params = lambda wildcards, input: {
-            "label": _run_label(),
+            "label": _run_label(wildcards.set),
             "scripts_dir": _abs(TREE_SCRIPTS),
             "taxonomy": _abs(input.taxonomy),
             "taxonomy_mapping": _abs(METAPACKAGE_TAXONOMY),
-            "variants": _variants(),
-            "busco_manifests": _busco_manifests(),
-            "out_dir": _abs(NOTEBOOK_DIR + "/tables/tree_accuracy"),
+            "variants": _variants(wildcards.set),
+            "busco_manifests": _busco_manifests(wildcards.set),
+            "out_dir": _abs(NOTEBOOK_DIR + f"/{wildcards.set}/tables/tree_accuracy"),
         }
     threads: 1
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(mem_scale=2)
     log:
-        log_path("tree_accuracy")
+        log_path("tree_accuracy", "set")
     conda:
         env("diagnostics")
     script:
         str(TREE_SCRIPTS / "run_notebook.py")
 
 
-def _selection_logs():
-    """Decision logs (multicopy_selection.tsv) of the aggregations that feed the trees."""
-    base = Path(SUBSET_DIR) / "singlem_input" if SUBSET != "none" else METAPACKAGE_SINGLEM_INPUT_DIR
-    logs = [{"label": "base genomes" + ("" if SUBSET == "none" else f" (subset {SUBSET})"),
-             "path": _abs(base / "multicopy_selection.tsv")}]
-    if USE_EXTERNAL:
-        logs.append({"label": "external genomes",
-                     "path": _abs(Path(EXTERNAL_PATHS["aggregate"]["sequences_dir"]) / "multicopy_selection.tsv")})
-    return logs
+def _selection_logs(set_name):
+    """Decision logs (multicopy_selection.tsv) of the aggregations that feed a set's trees."""
+    base = Path(SUBSET_DIR) / set_name / "singlem_input" if SUBSET != "none" else METAPACKAGE_SINGLEM_INPUT_DIR
+    return [{"label": "base genomes" + ("" if SUBSET == "none" else f" (subset {SUBSET})"),
+             "path": _abs(base / "multicopy_selection.tsv")},
+            {"label": f"{set_name} genomes",
+             "path": _abs(Path(EXTERNAL_PATHS["aggregate"]["sequences_dir"].format(set=set_name)) / "multicopy_selection.tsv")}]
 
 
 # Notebook on the choice of copy for Duplicated BUSCO genes (peer similarity vs top BUSCO score).
@@ -729,25 +806,25 @@ rule copy_selection:
     input:
         template = str(ROOT / "notebooks" / "copy_selection.ipynb"),
         # order after the aggregations run by this workflow
-        external_ready = lambda wildcards: checkpoints.aggregate_external_busco_sequences.get().output.genome_input_genomes if USE_EXTERNAL else [],
+        external_ready = lambda wildcards: checkpoints.aggregate_external_busco_sequences.get(set=wildcards.set).output.genome_input_genomes,
         subset_ready = SUBSET_GENOME_LIST if SUBSET != "none" else [],
         taxonomy = TAXONOMY_PATHS["conservative"]
     output:
-        notebook = NOTEBOOK_DIR + "/copy_selection.ipynb"
+        notebook = NOTEBOOK_DIR + "/{set}/copy_selection.ipynb"
     params:
         notebook = str(ROOT / "notebooks" / "copy_selection.ipynb"),
         nb_params = lambda wildcards, input: {
-            "label": _run_label(),
+            "label": _run_label(wildcards.set),
             "scripts_dir": _abs(TREE_SCRIPTS),
             "taxonomy": _abs(input.taxonomy),
-            "selections": _selection_logs(),
-            "out_dir": _abs(NOTEBOOK_DIR + "/tables/copy_selection"),
+            "selections": _selection_logs(wildcards.set),
+            "out_dir": _abs(NOTEBOOK_DIR + f"/{wildcards.set}/tables/copy_selection"),
         }
     threads: 1
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(mem_scale=2)
     log:
-        log_path("copy_selection")
+        log_path("copy_selection", "set")
     conda:
         env("diagnostics")
     script:
@@ -760,12 +837,12 @@ rule copy_selection:
 # published files changed, not on every invocation.
 
 
-def _publish_pairs():
-    """[(source, destination inside the snapshot)] for every tree variant plus the shared files."""
+def _publish_pairs(set_name):
+    """[(source, destination inside the snapshot)] for every tree variant of a set plus the shared files."""
     pairs = []
     for d in DEREP_MODES:
         for c in COPY_MODES:
-            wc = dict(derep=d, copies=c)
+            wc = dict(set=set_name, derep=d, copies=c)
             out = f"{d}/{c}"
             pairs += [
                 (TREE_PATHS["newick"].format(**wc), f"{out}/tree.nwk"),
@@ -778,9 +855,9 @@ def _publish_pairs():
             ]
     pairs += [
         (TAXONOMY_PATHS["conservative"], "conservative_taxonomy.tsv"),
-        (NOTEBOOK_DIR + "/tree_diagnostics.ipynb", "notebooks/tree_diagnostics.ipynb"),
-        (NOTEBOOK_DIR + "/tree_accuracy.ipynb", "notebooks/tree_accuracy.ipynb"),
-        (NOTEBOOK_DIR + "/copy_selection.ipynb", "notebooks/copy_selection.ipynb"),
+        (f"{NOTEBOOK_DIR}/{set_name}/tree_diagnostics.ipynb", "notebooks/tree_diagnostics.ipynb"),
+        (f"{NOTEBOOK_DIR}/{set_name}/tree_accuracy.ipynb", "notebooks/tree_accuracy.ipynb"),
+        (f"{NOTEBOOK_DIR}/{set_name}/copy_selection.ipynb", "notebooks/copy_selection.ipynb"),
     ]
     return pairs
 
@@ -788,19 +865,19 @@ def _publish_pairs():
 rule publish_trees:
     """Copy the final trees + metadata into a new date-time stamped directory (tree.publish_dir)."""
     input:
-        files = [src for src, _ in _publish_pairs()]
+        files = lambda wildcards: [src for src, _ in _publish_pairs(wildcards.set)]
     output:
         marker = PUBLISH_MARKER
     params:
-        files = [(str(Path(src).resolve()), dst) for src, dst in _publish_pairs()],
-        publish_dir = PUBLISH_DIR,
+        files = lambda wildcards: [(str(Path(src).resolve()), dst) for src, dst in _publish_pairs(wildcards.set)],
+        publish_dir = lambda wildcards: f"{PUBLISH_DIR}/{wildcards.set}",
         subset = SUBSET,
         repo = str(ROOT.resolve()),
         info = {"derep_modes": DEREP_MODES, "copy_modes": COPY_MODES,
                 "fasttree_args": TREE_CONFIG.get("fasttree_args", "-lg -gamma"),
                 "workflow_dir": str(ROOT.resolve())}
     log:
-        log_path("publish_trees")
+        log_path("publish_trees", "set")
     script:
         str(TREE_SCRIPTS / "publish_trees.py")
 
@@ -837,7 +914,7 @@ rule build_tree:
         mem_mb = fasttree_mem_mb,
         runtime = fasttree_runtime
     log:
-        log_path("build_tree", "derep", "copies")
+        log_path("build_tree", "set", "derep", "copies")
     conda:
         env("align")
     shell:
@@ -859,7 +936,7 @@ rule reroot_tree:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("reroot_tree", "derep", "copies")
+        log_path("reroot_tree", "set", "derep", "copies")
     conda:
         env("taxonomy")
     script:
@@ -869,7 +946,7 @@ rule reroot_tree:
 rule prepare_taxonomy:
     """Split the taxonomy mapping into the files phylorank/assign_taxonomy read (no parsing: tax_status decides)."""
     input:
-        taxonomy_mapping = MERGED_TAXONOMY_INPUT
+        taxonomy_mapping = TAXONOMY_PATHS["ncbi_rebuilt_taxonomy"]
     output:
         taxonomy = TAXONOMY_PATHS["prepared"],
         conservative_taxonomy = TAXONOMY_PATHS["conservative"],
@@ -930,7 +1007,7 @@ rule phylorank_decorate:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("phylorank_decorate", "derep", "copies")
+        log_path("phylorank_decorate", "set", "derep", "copies")
     conda:
         env("taxonomy")
     shell:
@@ -951,12 +1028,12 @@ rule phylorank_red:
         red_cutoffs = TAXONOMY_PATHS["red_cutoffs"]
     params:
         command = TAXONOMY_CONFIG["phylorank_command"],
-        red_dir = lambda wildcards: TAXONOMY_PATHS["red_dir"].format(derep=wildcards.derep, copies=wildcards.copies),
+        red_dir = lambda wildcards: TAXONOMY_PATHS["red_dir"].format(set=wildcards.set, derep=wildcards.derep, copies=wildcards.copies),
         monotone = str(TREE_SCRIPTS / "monotone_red_tree.py")
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("phylorank_red", "derep", "copies")
+        log_path("phylorank_red", "set", "derep", "copies")
     conda:
         env("taxonomy")
     shell:
@@ -995,7 +1072,7 @@ rule assign_taxonomy:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("assign_taxonomy", "derep", "copies")
+        log_path("assign_taxonomy", "set", "derep", "copies")
     conda:
         env("taxonomy")
     script:
@@ -1017,7 +1094,7 @@ rule label_masking:
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("label_masking", "derep", "copies")
+        log_path("label_masking", "set", "derep", "copies")
     conda:
         env("taxonomy")
     script:
@@ -1030,13 +1107,15 @@ rule generate_metadata:
         target_taxonomy = TAXONOMY_PATHS["target"],
         kingdom = TAXONOMY_PATHS["kingdom"],
         # download source (group) of every genome, for the source_group column
-        busco_manifests = [str(METAPACKAGE_BUSCO_QC)] + ([EXTERNAL_PATHS["metadata"]["busco_qc"]] if USE_EXTERNAL else [])
+        busco_manifests = [str(METAPACKAGE_BUSCO_QC), EXTERNAL_PATHS["metadata"]["busco_qc"]],
+        # EukCC completeness, contamination and lineage of the set's genomes, when the set has them
+        eukcc_table = lambda wildcards: EXTERNAL_SETS[wildcards.set].get("eukcc_table", [])
     output:
         metadata = TAXONOMY_PATHS["metadata"]
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
-        log_path("generate_metadata", "derep", "copies")
+        log_path("generate_metadata", "set", "derep", "copies")
     conda:
         env("taxonomy")
     script:

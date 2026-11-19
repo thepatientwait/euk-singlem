@@ -33,16 +33,30 @@ tree:
   diagnostics_pairs: 2000           # genome pairs sampled per rank in the diagnostics notebook
   diagnostics_multicopy_cases: 400  # Duplicated BUSCO genes evaluated
 
-external:
-  enabled: true
-  group_name: "external"
-  genome_manifest: "inputs/external_genomes.paths"
-  cluster_table: "/work/microbiome/binchicken/DeepOceanEukaryotes/clusters/genome_clusters_95.tsv"
-  cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
-  ncbi_taxid_map: "inputs/external_genome_taxids.tsv"
-  # Also run the metapackage genomes with tax_status "unresolved" (no usable lineage; 263 p10k genomes) through
-  # this route, so the tree takes them as targets. Their sequences are dropped from the metapackage on purpose.
-  include_unresolved: true
+# Genome sets placed among the references: one tree per set (references + that set), written to output/<set>/.
+# BUSCO results are kept per group (output/external/busco/<group>/<genome>/), so genomes several sets share (the unresolved
+# reference genomes, the outgroup) run once, in group "external", where their results already are.
+external_sets:
+  bc-euks:
+    # "external": the folder the 640 Bin Chicken BUSCO results were written to before sets existed
+    group_name: "external"
+    genome_manifest: "inputs/external_genomes.paths"
+    cluster_table: "/work/microbiome/binchicken/DeepOceanEukaryotes/clusters/genome_clusters_95.tsv"
+    cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
+    ncbi_taxid_map: "inputs/external_genome_taxids.tsv"
+    # Also run the metapackage genomes with tax_status "unresolved" (no usable lineage; 263 p10k genomes) through
+    # this route, so the tree takes them as targets. Their sequences are dropped from the metapackage on purpose.
+    include_unresolved: true
+  rumen-euks:
+    group_name: "rumen-euks"
+    # every *.fna here is a candidate (1,930 bins, up to 5.8 Gb)
+    genome_dir: "/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/bins"
+    # EukCC table (MAG_ID = file name, completeness, contamination, ncbi-taxon-ID, NCBI-taxa): ranks the bins for galah and
+    # goes into the tree metadata. Its lineage is not used as a reference label, so the bins stay targets of the novelty calls.
+    eukcc_table: "/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/1930_eukcc_taxa_merged.tsv"
+    # no cluster table: galah dereplicates the bins on whole-genome ANI before BUSCO
+    derep_ani: 95
+    include_unresolved: true
 
 outgroup:
   enabled: false
@@ -104,4 +118,13 @@ resources:
   base_mem_mb: 8000
   base_runtime: "2h"
   total_attempts: 3
-  busco_threads: 8
+  busco_threads: 4
+  # run_external_busco requests per genome: minutes = base + per_mb x genome size, memory likewise, both x attempt.
+  # Measured (BUSCO head-to-head, 1,622 miniprot runs at 4 threads, 2026-11-11): 2.3 Gb took 39 min and <= 30 GB,
+  # 0.9 Gb up to 51 min; the requests are ~2x that and reach ~5.3 h / 97 GB for the 5.8 Gb rumen bin.
+  busco_base_minutes: 30
+  busco_minutes_per_mb: 0.05
+  busco_base_mem_mb: 4000
+  busco_mem_mb_per_mb: 16
+  # galah on whole genomes (rumen-euks: 1,930 bins, 97 Gb)
+  galah_threads: 32

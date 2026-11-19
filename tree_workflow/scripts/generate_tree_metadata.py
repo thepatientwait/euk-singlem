@@ -68,6 +68,20 @@ def read_taxonomy(path: Path, source: str, novelty: str | None = None) -> pl.Dat
     return result
 
 
+def read_eukcc(path: Path) -> pl.DataFrame:
+    """EukCC completeness, contamination, NCBI taxid and lineage per genome (``MAG_ID`` is the file name)."""
+    return (
+        pl.read_csv(path, separator="\t", infer_schema_length=0)
+        .select(
+            pl.col("MAG_ID").str.replace(r"\.(fna|fa|fasta)$", "").alias("genome_id"),
+            pl.col("completeness").cast(pl.Float64).alias("eukcc_completeness"),
+            pl.col("contamination").cast(pl.Float64).alias("eukcc_contamination"),
+            pl.col("ncbi-taxon-ID").alias("eukcc_taxid"),
+            pl.col("NCBI-taxa").alias("eukcc_lineage"),
+        )
+    )
+
+
 def main() -> None:
     reference = read_taxonomy(
         Path(str(snakemake.input.reference_taxonomy)),
@@ -98,6 +112,10 @@ def main() -> None:
     )
     if kingdom is not None:
         metadata = metadata.join(kingdom, on="genome_id", how="left").with_columns(pl.col("kingdom").fill_null(""), pl.col("kingdom_source").fill_null(""))
+
+    # sets with an EukCC table (rumen-euks) get its columns; blank for every other genome
+    if getattr(snakemake.input, "eukcc_table", None):
+        metadata = metadata.join(read_eukcc(Path(str(snakemake.input.eukcc_table))), on="genome_id", how="left")
 
     output_path = Path(str(snakemake.output.metadata))
     output_path.parent.mkdir(parents=True, exist_ok=True)
