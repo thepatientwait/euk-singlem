@@ -199,7 +199,7 @@ def panel_design(
     palette:        dict,
     ) ->            None:
     """a: the genomes on a schematic tree with their size and truth sources, and the tools."""
-    axis.set_xlim(-0.2, 1.05)
+    axis.set_xlim(-0.2, 1.08)
     axis.set_ylim(len(rows) + 2.6, -1.4)
     axis.axis('off')
     leaf_y = {}
@@ -217,9 +217,9 @@ def panel_design(
         axis.text(DOT_X + 0.03, i, ' '.join(row['name'].split('#')[0].split()[:2]), va='center', fontsize=7.5, style='italic')
         axis.barh(i, 0.12 * row['mb'] / max_mb, left=0.72, height=0.55, color='#BBBBBB')
         axis.text(0.72 + 0.12 * row['mb'] / max_mb + 0.01, i, f"{row['mb']:.0f}", va='center', fontsize=6.5)
-        for x, has in ((0.92, row['published']), (1.01, row['rna'])):
+        for x, has in ((0.91, row['published']), (1.03, row['rna'])):
             axis.scatter([x], [i], s=22, facecolor='#222222' if has else 'none', edgecolor='#222222', lw=0.8)
-    for x, label in ((0.78, 'size (Mb)'), (0.92, 'published'), (1.01, 'RNA-seq')):
+    for x, label in ((0.78, 'size (Mb)'), (0.91, 'published'), (1.03, 'RNA-seq')):
         axis.text(x, -0.8, label, ha='center', va='bottom', fontsize=6.5)
     axis.text(0.04, -0.8, 'schematic tree', fontsize=6.5, color='#777777', va='bottom')
     for k, tool in enumerate(TOOLS):
