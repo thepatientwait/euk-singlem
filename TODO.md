@@ -172,3 +172,7 @@ D-list reminder (ask the user to pick from items 8, 9, 13-19 once the A/B/C work
 17. `benchmarking_workflow`: `plan.md` is committed (local, not pushed); the workflow still needs `final.smpkg` and has other uncommitted edits (`config.yaml`, `generate_community.py`, `generate_metadata.py`, `snakefile`) that are the user's.
 19. `metapackage_workflow/sandbox.ipynb` and `tree_workflow/sandbox.ipynb`: kept on purpose (the user still uses them).
 20. `outputs/orchestration/phase1_download.done` was refreshed on Oct 28; delete it whenever phase 1 must rerun.
+
+- [ ] F1. Run the per-phylum benchmark with RNA-seq truth (RUNBOOK 3i step 5b); then look at the figures (`figures/benchmark/`), check the high / low N50 triangles in panels b and e, and read S2 / S5 for what the new genomes show.
+- [ ] F2. Augustus on *Bathycoccus prasinos* (57 models, 0% BUSCO): species model that does not fit, or a failed run? S5 shows it as a failure case with the cause open.
+- [ ] F3. Naegleria and Heterostelium: rerun the reference and comparison jobs with `fix-contigs` (outputs date from 2026-11-12); use `benchmark.figures_extra_runs` to show before and after in S5.

@@ -396,3 +396,12 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 - `build_checkm2_quality_report.py` read the short summaries from a fixed `outputs/busco/`, so in tree_workflow every completeness was 0 (bc-euks report).
   It now follows the manifest's own path (test in `tests/test_external_sets.py`). The existing bc-euks report is not regenerated (mtime triggers).
 - Tree variants: `derep` only (`tree.derep_modes`).
+
+## 30. Benchmark publication figures and the per-phylum run (Nov 20; branch `benchmark-figures`, merged into `annotation`)
+- Figures (plan `phd/BENCHMARK_FIGURES_PLAN.md`): main figure (a design with a schematic phylum tree, major groups, size and contig N50; b accuracy; c cost + projection; d trade-off; e BUSCO on proteomes) and S1-S7, one script and one rule each
+  (`figure_benchmark_*.py`, shared `figure_benchmark_lib.py`), colour (`print`) and two-colour (`duotone`), png + pdf, to `figures/benchmark/`. Group colours come from `taxonomy_analysis/taxa/style.py`. Checked on the test subset (9 genomes, 2026-11-19 outputs).
+- Hollow dots = a tool found none of the markers (contig names that do not match; Augustus on Bathycoccus), left out of the medians. Intronless genomes (published markers with < 0.1 introns per gene) and `benchmark.rna_exclude` genomes are left out of the intron panels.
+- `benchmark_genomes.py select --per-phylum`: highest and lowest contig N50 genome of every phylum (user's idea: tools and intron accuracy across assembly quality; no N50 floor, size not the axis). Trial on the test-subset candidates: 41 genomes, 21 phyla.
+  In this mode the RNA-seq truth is judge-set only and skipped for the `panel_a_exclude_phyla`. The `benchmark_genomes` shell and params of the two older modes are unchanged, so no existing output is flagged for a rerun.
+- Findings: the test-subset miniprot / BUSCO numbers are small-reference artefacts (58-1,469 references; a tool that places 40-100 proteins cannot reach BUSCO > ~7%); ENA scan: only 13 of the 41 selected genomes have a usable RNA-seq run (17 species are not in the scan).
+- NOT run: the per-phylum run (RUNBOOK 3i step 5b), nothing of it has real results. Open: the missing OrthoDB sequence file makes any non-test `run_benchmark` rebuild it (~35 GB).

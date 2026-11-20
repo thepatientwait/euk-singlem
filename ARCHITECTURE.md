@@ -73,6 +73,7 @@ See `annotation_workflow/README.md`. `snakefile` (OrthoDB download/subset/index 
 `export_hmms`, QC notebook) and `rules/benchmark.smk` (annotator benchmark, `--config run_benchmark=true`).
 Scripts: `fetch_file.py`, `orthodb_tables.py` (subset, join-fasta, truncated-gzip-safe reader), `og_candidates.py`, `orthodb_place.py`,
 `build_genome_list.py`, `annotation_qc.py`, `select_markers.py`, `build_marker_hmms.py`, `check_run.py`, `download_summary.py`;
+benchmark figures (rules at the end of `rules/benchmark.smk`): `figure_benchmark_lib.py` (palettes, group tree, genome table, dot strip) and one script per figure, `figure_benchmark_main.py` (a-e) and `figure_benchmark_s1_heatmap.py` ... `s7_references.py`; `benchmark_genomes.py select --per-phylum` (`--config benchmark_per_phylum=true`, folder `benchmark_per_phylum/`).
 benchmark: `scan_truth_sources.py` (truth-source scan for benchmark v2: ENA RNA-seq, RefSeq pairing), `benchmark_genomes.py`, `gff_models.py`, `reference_truth.py`, `compare_models.py`, `collect_benchmark.py`.
 BUSCO predictor head-to-head (`rules/busco_compare.smk`, config block `busco_compare:`, `--config run_busco_compare=true`; plan `annotation_workflow/PLAN_busco_predictor.md`, RUNBOOK 3h):
 `checkpoint bc_panel` (`scripts/busco_panel.py`: one random genome per family + the Bin Chicken genomes; `--test` = spread-out subset of the same panel), `bc_run` (genome x predictor;
