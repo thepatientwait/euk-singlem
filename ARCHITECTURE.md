@@ -111,7 +111,7 @@ Separate nested git repo (gitignored here). Early stage; `plan.md` holds the exp
 - Never rewrite reference database taxonomy names (asserted in `assign_taxonomy`).
 - Docs to keep fresh: `MEMORY.md` (state/decisions), `HISTORY.md` (append per session), `TODO.md`, this file.
 
-## Workflow split (branch `refactor-annotation`; design approved 2026-11-19, steps 1-2 built, step 3 waits for `tree-multiset`)
+## Workflow split (branch `refactor-annotation`; design approved 2026-11-19, steps 1-2 built, step 3 not started)
 
 Target: download -> annotation-main (every genome: references and every external set) -> tree (per set) and metapackage. Benchmarks are their
 own entry points. A rule is defined once; later stages read earlier outputs by path (the pattern the tree already used for the metapackage).
@@ -165,7 +165,7 @@ external metadata) are rewritten in place with their mtime kept. `.snakemake` me
 | metapackage `download_data.smk` | all 15 | stage 1a |
 | metapackage `generate_metapackage.smk` | BUSCO, QC, checkm2-style report, marker CDS, derep (6) | stage 1b |
 | metapackage `generate_metapackage.smk` | the other ~25 (aggregation, packages, windows, off-target, transcripts, genome DB) | metapackage |
-| tree | `build_external_manifest_table`, `init_external_busco_lineage_cache`, `run_external_busco`, `external_busco_results_quality_control`, `external_build_checkm2_quality_report`, `build_external_taxid_manifest`, `rebuild_taxonomy_mapping`, `aggregate_external_busco_sequences` | stage 1b per `{set}` (step 3, after `tree-multiset`) |
+| tree | `build_external_manifest_table`, `init_external_busco_lineage_cache`, `run_external_busco`, `external_busco_results_quality_control`, `external_build_checkm2_quality_report`, `build_external_taxid_manifest`, `rebuild_taxonomy_mapping`, `aggregate_external_busco_sequences` | stage 1b per `{set}` (step 3) |
 | tree | the rest (subset, merge, alignment, tree, RED, taxonomy, notebooks, publish) | tree |
 | annotation `snakefile` + `annotate.smk` | OrthoDB rules (7), `genome_list` ... `annotation_qc_notebook` (11) | stage 2 |
 | annotation `busco_compare.smk` | `bc_*` (8), `busco_predictor_notebook` | busco_predictor benchmark |
@@ -181,5 +181,5 @@ becomes stage 1b's per-set aggregation.
 1. Done: annotation split (commit "annotation: split into annotation-main ..."); dry runs of RUNBOOK 3/3b/3e/3h/3i targets plan the same jobs as before.
 2. Done: stage 1 (download + BUSCO/QC/checkm2/marker CDS/derep) out of the metapackage, data root `annotation_workflow/`; paired dry runs of the
    old and new layouts on the same data (see HISTORY).
-3. After `tree-multiset` is merged: rebase, then the tree's external BUSCO/QC/checkm2/taxonomy/aggregation become stage 1b per `{set}`
+3. Next (`tree-multiset` is merged and this branch rebased on it): the tree's external BUSCO/QC/checkm2/taxonomy/aggregation become stage 1b per `{set}`
    (their results stay in `tree_workflow/output/...`).

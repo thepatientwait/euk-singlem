@@ -142,8 +142,8 @@ Goal: the tool for tier A (fungi + P10K + algae, 6.7k genomes, 0.39 Tbp) and `ma
 
 ## Workflow split (branch `refactor-annotation`; ARCHITECTURE "Workflow split")
 - [ ] W1. **User**: say when to merge (after derep / metapackage / tree for the conference); then run `annotation_workflow/scripts/move_genome_data.sh` (dry, then `--apply`) with nothing queued.
-- [ ] W2. Rebase onto `annotation` once the Errno 7 fix of `dereplicate_genomes` lands (the rule moved to `annotation_workflow/subworkflows/genomes.smk`: port the fix there).
-- [ ] W3. After `tree-multiset` merges: tree external BUSCO / QC / checkm2 / taxonomy / aggregation into stage 1b per `{set}`; dry runs per set.
+- [x] W2. Rebased onto `annotation` (2026-11-20) after the Errno 7 fix and `tree-multiset`; `marker_cds_list` ported to `annotation_workflow/subworkflows/genomes.smk`.
+- [ ] W3. (`tree-multiset` merged 2026-11-20, so this can start) Tree external BUSCO / QC / checkm2 / taxonomy / aggregation into stage 1b per `{set}`; dry runs per set.
 
 ## Next to build
 
