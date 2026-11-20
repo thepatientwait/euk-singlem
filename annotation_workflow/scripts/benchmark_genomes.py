@@ -3,7 +3,8 @@
 
     benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3] [--refseq SUMMARY...]
                                 [--panel panel.tsv --panel-n 28 --panel-max-mb 100 --exclude-phyla Euglenozoa Ciliophora]
-                                [--per-phylum --stats genome_assembly_stats.tsv --taxonomy taxonomy_mapping.tsv]
+                                [--per-phylum --stats genome_assembly_stats.tsv --taxonomy taxonomy_mapping.tsv
+                                 [--rna-seq --species-taxid species_of_taxid.tsv --min-gbp 0.5 --max-gbp-set 10 --max-runs-set 6 --seed 1 --no-rna-phyla Euglenozoa Ciliophora]]
     benchmark_genomes.py contigs GFF GENOME OUT.tsv
     benchmark_genomes.py fix-contigs GFF GENOME OUT.tsv [--report-url URL]
     benchmark_genomes.py filter-refs REFS.faa SPECIES.tab.gz OUT.faa --taxid 5874 --name "Theileria orientalis" [--exclude genus]
@@ -32,7 +33,11 @@ trans-splicing; Ciliophora: introns of 15-25 bp).
 
 ``select --per-phylum`` (`--config benchmark_per_phylum=true`): instead of ``--per-refset`` genomes, two genomes of every phylum that has a candidate: the one with the highest and the one with
 the lowest contig N50 (a phylum with one candidate gives one genome), to see the tools and the intron accuracy on assemblies of different quality. Candidates without a phylum
-(``taxonomy_mapping.tsv``) or a contig N50 (``genome_assembly_stats.tsv``) are left out; the size limits of the config still apply. Extra columns: ``phylum``, ``contig_n50``, ``n50_rank`` (high / low / only).
+(``taxonomy_mapping.tsv``) or a contig N50 (``genome_assembly_stats.tsv``) are left out; the size limits of the config still apply. Extra columns: ``phylum``, ``contig_n50``, ``n50_rank`` (high / low / only), ``rna_seq`` (yes / no).
+
+With ``--rna-seq`` the two genomes are the highest and the lowest contig N50 genome *that has a usable RNA-seq judge set*: ENA is asked live, the same way the ``rt_plan`` rule asks it (``rnaseq_truth.py``: runs
+of the species, at least ``--min-gbp`` Gbp, separable into sets), walking inwards from each end of the phylum's N50 ranking until a genome has one. A phylum with one such genome gives it plus the opposite N50 extreme
+(``rna_seq`` = no); a phylum with none (or in ``--no-rna-phyla``: trans-splicing, introns of 15-25 bp) gives the plain N50 extremes. ENA changes over time: the list is fixed once the table exists.
 
 ``fix-contigs``: ``contigs`` and, when the sequence names of the GFF are not the genome's (a RefSeq GFF, ``NW_003163326.1``, with the GenBank genome,
 ``GG738845.1``: P10K genomes such as *Naegleria gruberi*), the GFF is renamed in place with the NCBI assembly report (``--report-url``, a
@@ -152,8 +157,41 @@ def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0, refseq_ro
     return chosen
 
 
-def phylum_extremes(candidates, stats_rows, taxonomy_rows):
-    """``[row]`` of the highest and the lowest contig N50 genome of every phylum (see the module doc); rows have the columns of ``select`` plus ``phylum``, ``contig_n50``, ``n50_rank``."""
+def rna_checker(species_rows, min_gbp, max_gbp_set, max_runs_set, seed):
+    """``has_rna(row)``: does the genome's species have RNA-seq runs that ``rnaseq_truth.py plan`` separates into a judge set? ENA is asked once per species."""
+    import rnaseq_truth
+    species = {r["taxid"]: r["species_taxid"] for r in species_rows}
+    cache = {}
+
+    def has_rna(row):
+        taxid = species.get(row["taxid"], row["taxid"])
+        if not taxid:
+            return False
+        if taxid not in cache:
+            runs = rnaseq_truth.split_runs(rnaseq_truth.usable_runs(rnaseq_truth.ena_runs(taxid), min_gbp), max_gbp_set, max_runs_set, seed)
+            cache[taxid] = any(r["set"] == "judge" for r in runs)
+        return cache[taxid]
+    return has_rna
+
+
+def extreme_picks(ranked, has_rna=None):
+    """``[(item, n50_rank, rna_seq)]`` of one phylum from ``ranked`` (ascending N50): the two N50 extremes, among the genomes with RNA-seq when ``has_rna`` is given (see the module doc)."""
+    plain_high, plain_low = ("high", "low")
+    if len(ranked) == 1:
+        return [(ranked[0], "only", "yes" if has_rna and has_rna(ranked[0][2]) else "no")]
+    if has_rna:
+        top = next((i for i in reversed(range(len(ranked))) if has_rna(ranked[i][2])), None)
+        bottom = next((i for i in range(len(ranked)) if has_rna(ranked[i][2])), None)
+        if top is not None and top != bottom:
+            return [(ranked[top], plain_high, "yes"), (ranked[bottom], plain_low, "yes")]
+        if top is not None:                                     # one genome has RNA-seq: it, and the N50 extreme on the other side of the phylum's middle
+            upper = top >= len(ranked) / 2
+            return [(ranked[top], plain_high if upper else plain_low, "yes"), (ranked[0] if upper else ranked[-1], plain_low if upper else plain_high, "no")]
+    return [(ranked[-1], plain_high, "no"), (ranked[0], plain_low, "no")]
+
+
+def phylum_extremes(candidates, stats_rows, taxonomy_rows, has_rna=None, no_rna_phyla=()):
+    """``[row]`` of the highest and the lowest contig N50 genome of every phylum (see the module doc); rows have the columns of ``select`` plus ``phylum``, ``contig_n50``, ``n50_rank``, ``rna_seq``."""
     phylum = {r["acc"]: r.get("phylum", "") for r in taxonomy_rows}
     n50 = {r["genome_acc"]: number(r.get("contig_n50")) for r in stats_rows}
     by_phylum = defaultdict(list)
@@ -163,8 +201,8 @@ def phylum_extremes(candidates, stats_rows, taxonomy_rows):
     chosen = []
     for name in sorted(by_phylum):
         ranked = sorted(by_phylum[name], key=lambda item: item[:2])      # the hash breaks ties the same way every time
-        picks = [(ranked[-1], "high"), (ranked[0], "low")] if len(ranked) > 1 else [(ranked[0], "only")]
-        chosen += [{**row, "phylum": name, "contig_n50": int(value), "n50_rank": rank} for (value, _, row), rank in picks]
+        for (value, _, row), rank, rna in extreme_picks(ranked, None if name in no_rna_phyla else has_rna):
+            chosen.append({**row, "phylum": name, "contig_n50": int(value), "n50_rank": rank, "rna_seq": rna})
     return chosen
 
 
@@ -370,6 +408,10 @@ def main(argv=None):
     a.add_argument("--panel-n", type=int, default=28); a.add_argument("--panel-max-mb", type=float, default=100.0)
     a.add_argument("--exclude-phyla", nargs="*", default=[])
     a.add_argument("--per-phylum", action="store_true", help="the highest and the lowest contig N50 genome of every phylum (needs --stats and --taxonomy)")
+    a.add_argument("--rna-seq", action="store_true", help="with --per-phylum: choose among the genomes that have a usable RNA-seq judge set (asks ENA)")
+    a.add_argument("--species-taxid", default=None, help="species_of_taxid.tsv (taxid -> species_taxid; ENA is searched by species)")
+    a.add_argument("--min-gbp", type=float, default=0.5); a.add_argument("--max-gbp-set", type=float, default=10.0); a.add_argument("--max-runs-set", type=int, default=6)
+    a.add_argument("--seed", type=int, default=1); a.add_argument("--no-rna-phyla", nargs="*", default=[])
     a.add_argument("--stats", default=None, help="genome_assembly_stats.tsv (contig_n50)"); a.add_argument("--taxonomy", default=None, help="taxonomy_mapping.tsv (phylum)")
     c = sub.add_parser("contigs")
     c.add_argument("gff"); c.add_argument("genome"); c.add_argument("out")
@@ -401,7 +443,11 @@ def main(argv=None):
                 taxonomy = list(csv.DictReader(h, delimiter="\t"))
             candidates = p10k_candidates(genomes, p10k, float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)))
             candidates.update(refseq_candidates(genomes, refseq, float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150))))
-            rows = phylum_extremes(candidates, stats, taxonomy)
+            has_rna = None
+            if args.rna_seq:
+                with open(args.species_taxid, newline="", encoding="utf-8") as h:
+                    has_rna = rna_checker(list(csv.DictReader(h, delimiter="\t")), args.min_gbp, args.max_gbp_set, args.max_runs_set, args.seed)
+            rows = phylum_extremes(candidates, stats, taxonomy, has_rna, args.no_rna_phyla)
         else:
             rows = select(genomes, p10k, args.per_refset or int(cfg.get("genomes_per_refset", 3)),
                           float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)), refseq)
@@ -409,7 +455,7 @@ def main(argv=None):
         if args.panel:
             columns.append("phylum")
         if args.per_phylum:
-            columns += ["phylum", "contig_n50", "n50_rank"]
+            columns += ["phylum", "contig_n50", "n50_rank", "rna_seq"]
         with open(args.out, "w", newline="", encoding="utf-8") as h:
             w = csv.DictWriter(h, fieldnames=columns, delimiter="\t")
             w.writeheader(); w.writerows(rows)

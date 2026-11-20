@@ -225,8 +225,8 @@ truth failed its checks (`truth_ok = no`: they stay in the marker and BUSCO resu
 (`scripts/figure_benchmark_main.py`, rule `figure_benchmark_main`), colour (`print`) and two-colour (`duotone`), png + pdf. Only reads tables, 1 CPU, seconds.
 Supplementary S1-S7 are the rules `figure_benchmark_s1_heatmap` ... `s7_references` (same folder, `<run>_<name>`); `benchmark.figures_extra_runs` adds runs to S5 and S7.
 
-**Step 5b: the per-phylum run (the full analysis; added 2026-11-20).** Two genomes of every phylum with a published-annotation candidate (5-150 Mb): the highest and the lowest contig N50 (about 41 genomes, 21 phyla,
-~2 Gb, ~30-40 Augustus CPU-h), full marker references, RNA-seq truth (judge set only; Euglenozoa and Ciliophora get none: trans-splicing / 15-25 bp introns; a genome with no usable public runs gets none either, the plan step asks ENA live).
+**Step 5b: the per-phylum run (the full analysis; added 2026-11-20).** Two genomes of every phylum with a published-annotation candidate (5-150 Mb): the highest and the lowest contig N50 **among the genomes that have a usable RNA-seq judge set** (ENA is asked live while the list is made, with the same code as `rt_plan`; a phylum with none gets the plain N50 extremes; column `rna_seq`). About 41 genomes, 21 phyla,
+~2 Gb, ~30-40 Augustus CPU-h; the trial of 2026-11-20 gave 29 genomes with RNA-seq. Full marker references, RNA-seq truth (judge set only; Euglenozoa and Ciliophora get none and no preference: trans-splicing / 15-25 bp introns).
 ```bash
 cd annotation_workflow
 serpent --config run_benchmark=true benchmark_per_phylum=true benchmark_rnaseq_truth=true --resources ena_conn=8 --keep-going
@@ -234,7 +234,7 @@ serpent --config run_benchmark=true benchmark_per_phylum=true benchmark_rnaseq_t
 Expect: `outputs/annotation/benchmark_per_phylum/{genomes,summary,runtime,per_og,busco_proteins}.tsv`, the executed notebook `notebooks/rendered/annotator_benchmark_per_phylum.ipynb`, and the figures `figures/benchmark/{print,duotone}/all_per_phylum_{main,s1_heatmap,...,s7_references}.{png,pdf}`.
 **It also rebuilds the OrthoDB sequence file** (`outputs/orthodb/index/orthodb_2759.faa`, ~35 GB download, then `og_references` and the DIAMOND index): the file was deleted after step 2 (2026-11-13), so a plain `run_benchmark=true` wants it too. `genome_list` is cheap. Look at the genome list first:
 `serpent outputs/annotation/benchmark_per_phylum/genomes.tsv --config run_benchmark=true benchmark_per_phylum=true` then `column -t -s$'\t' outputs/annotation/benchmark_per_phylum/genomes.tsv | cut -c1-200`
-(columns `phylum`, `contig_n50`, `n50_rank` = high / low / only). Re-run the same command after a failure. `benchmark.figures_extra_runs` adds runs to S5 / S7 (e.g. the test subset next to the full references).
+(columns `phylum`, `contig_n50`, `n50_rank` = high / low / only, `rna_seq` = yes / no; this step asks ENA for a few hundred species and takes a few minutes; without `benchmark_rnaseq_truth` the selection ignores RNA-seq). Re-run the same command after a failure. `benchmark.figures_extra_runs` adds runs to S5 / S7 (e.g. the test subset next to the full references).
 
 **What to decide before reading the memo:** `benchmark.decision.budget_cpu_hours` (config; 20,000 is an ASSUMPTION): the CPU-hours you can spend on tiers A + B. The memo shows CPU-hours per size cap for each tool, so the cap can also be read off for another budget.
 Helixer is not in this run (needs a GPU env, no protist model; TODO).

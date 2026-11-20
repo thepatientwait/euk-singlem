@@ -98,6 +98,18 @@ class TestRefseq(unittest.TestCase):
         got = {(r["phylum"], r["n50_rank"]): r["genome_acc"] for r in bg.phylum_extremes(cand, stats, taxonomy)}
         self.assertEqual(got, {("P1", "high"): "B", ("P1", "low"): "C", ("P2", "only"): "D"})      # E has no phylum
 
+    def test_rna_seq_extremes(self):
+        cand = {acc: {"genome_acc": acc, "refset": "r"} for acc in "ABCDEFGH"}
+        taxonomy = [{"acc": a, "phylum": "P1"} for a in "ABCD"] + [{"acc": a, "phylum": "P2"} for a in "EF"] + [{"acc": a, "phylum": "P3"} for a in "GH"]
+        stats = [{"genome_acc": a, "contig_n50": str(10 * (i + 1))} for i, a in enumerate("ABCDEFGH")]       # A < B < C < D, E < F, G < H
+        has = lambda row: row["genome_acc"] in ("B", "C", "F")              # P1: B and C have RNA-seq (not the extremes A, D); P2: only F; P3: none
+        got = {(r["phylum"], r["n50_rank"]): (r["genome_acc"], r["rna_seq"]) for r in bg.phylum_extremes(cand, stats, taxonomy, has)}
+        self.assertEqual(got, {("P1", "high"): ("C", "yes"), ("P1", "low"): ("B", "yes"),
+                               ("P2", "high"): ("F", "yes"), ("P2", "low"): ("E", "no"),
+                               ("P3", "high"): ("H", "no"), ("P3", "low"): ("G", "no")})
+        skipped = {(r["phylum"], r["n50_rank"]): r["genome_acc"] for r in bg.phylum_extremes(cand, stats, taxonomy, has, no_rna_phyla=("P1",))}
+        self.assertEqual((skipped[("P1", "high")], skipped[("P1", "low")]), ("D", "A"))                     # no RNA-seq preference in an excluded phylum
+
     def test_read_refseq_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "s.txt"

@@ -106,7 +106,9 @@ checkpoint benchmark_genomes:
         per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"])),
         panel = lambda w, input: (f"--panel {_first(input.panel)} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
                                   f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else
-                                 (f"--per-phylum --stats {(ROOT / BP['assembly_stats']).resolve()} --taxonomy {(ROOT / GENOME_CFG['taxonomy_mapping']).resolve()}") if PER_PHYLUM else ""
+                                 (f"--per-phylum --stats {(ROOT / BP['assembly_stats']).resolve()} --taxonomy {(ROOT / GENOME_CFG['taxonomy_mapping']).resolve()}"
+                                  + (f" --rna-seq --species-taxid {(ROOT / BP['scan_dir'] / 'species_of_taxid.tsv').resolve()} --min-gbp {RT['min_gbp']} --max-gbp-set {RT['max_gbp_set']} "
+                                     f"--max-runs-set {RT['max_runs_set']} --seed {RT['seed']} --no-rna-phyla {' '.join(BM['panel_a_exclude_phyla'])}" if _flag_bm("rnaseq_truth") else "")) if PER_PHYLUM else ""
     localrule: True
     log:
         log_path("benchmark_genomes")
