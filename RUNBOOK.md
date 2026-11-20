@@ -282,15 +282,15 @@ Two jobs: `genome_assembly_stats` (~4 min, 36 queries to NCBI Datasets, writes `
 `.pixi/envs/notebook/bin/python -m nbconvert --to html notebooks/rendered/genome_database.ipynb`. It is also a target of `rule all`.
 Rerun it after phase 1 changes the manifest or taxonomy (delete `genome_assembly_stats.tsv` to requery NCBI).
 
-## 6. Does low marker occupancy distort novelty calls? (bin-chicken-euks; 3 trees, ~1 h each)
+## 6. Does low marker occupancy distort novelty calls? (taxonomy_analysis/bc-euks, was bin-chicken-euks; 3 trees, ~1 h each)
 
 Bin Chicken genomes have a median marker occupancy of 0.36; the reference genomes used to calibrate the novelty confidence have >= 0.6.
 `occupancy_degradation.py` removes whole genes from reference genomes of random taxa until their occupancy matches a random Bin Chicken genome,
 builds one tree per replicate on the degraded alignment (same steps as the tree workflow: FastTreeMP, midpoint root, PhyloRank decorate + outliers, monotone RED),
 and `analyse_occupancy_degradation.py` compares calls on the degraded and the original tree (paired). Tested on a 260-tip subset (5 min, 2 CPUs).
 ```bash
-cd bin-chicken-euks
-PY=../euk-singlem/tree_workflow/.pixi/envs/taxonomy/bin/python
+cd taxonomy_analysis/bc-euks
+PY=../../euk-singlem/tree_workflow/.pixi/envs/taxonomy/bin/python
 for s in 1 2 3; do $PY scripts/occupancy_degradation.py design --out /work/microbiome/msingle/josh/occ_deg/rep$s --seed $s; done   # ~1 min each
 for s in 1 2 3; do mqsub -t 8 -m 24 --hours 4 -- bash scripts/run_occupancy_degradation.sh /work/microbiome/msingle/josh/occ_deg/rep$s 8; done
 # when all three have red/tree.decorated.red_decorated.tree:
