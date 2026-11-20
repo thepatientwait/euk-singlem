@@ -1,5 +1,7 @@
 """
 Main figure of the annotator benchmark: design (a), accuracy (b), cost (c), accuracy against cost (d) and BUSCO on the predicted proteomes (e).
+Panel a is a schematic tree of the phyla of the benchmark genomes (any number of genomes per phylum, with the contig N50 of each), so the same script draws the
+test subset, the per-phylum run (two genomes per phylum) and any other run.
 
 Reads the tables of one benchmark run (summary, runtime, busco_proteins, genomes) and writes the figure twice, a colour version ('print') and a
 two-colour version ('duotone'), each as png and pdf. The run is only a path, so the same script plots the test subset, panel A or the full references.
@@ -43,48 +45,39 @@ import figure_benchmark_lib     as fl
 # constants
 # ---------
 
-# schematic eukaryote tree over the refsets (not a measured tree): the order of the rows in panel a
-TREE            = ((((('ascomycota', 'basidiomycota'), 'fungi'), 'amoebozoa'), ('chlorophyta', 'rhodophyta')),
-                   (('stramenopiles', 'alveolata'), ('euglenozoa', 'other')))
-TREE_ORDER      = ['ascomycota', 'basidiomycota', 'fungi', 'amoebozoa', 'chlorophyta', 'rhodophyta', 'stramenopiles', 'alveolata', 'euglenozoa', 'other']
-
-# major groups named next to the tree (Amoebozoa and Opisthokonta together are Amorphea); a refset in none of them is simply not labelled
-MAJOR_GROUPS    = {
-    'Opisthokonta':   ('ascomycota', 'basidiomycota', 'fungi'),
-    'Amoebozoa':      ('amoebozoa',),
-    'Archaeplastida': ('chlorophyta', 'rhodophyta'),
-    'SAR':            ('stramenopiles', 'alveolata'),
-    'Discoba':        ('euglenozoa', 'other'),
-    }
+# schematic eukaryote tree over the phyla (not a measured tree; the groups are those of fl.MAJOR_GROUPS): the order of the rows in panel a
+FUNGI           = ((('Ascomycota', 'Basidiomycota'), 'Mucoromycota'), ('Chytridiomycota', 'Microsporidia'))
+SAR             = ((('Bacillariophyta', 'Oomycota'), ('Apicomplexa', 'Ciliophora', 'Perkinsozoa')), ('Cercozoa', 'Endomyxa', 'Foraminifera'))
+TREE            = (((FUNGI, ('Evosea', 'Discosea')), ('Chlorophyta', ('Haptophyta', SAR))), (('Euglenozoa', 'Heterolobosea'), ('Fornicata', 'Parabasalia', 'Preaxostyla')))
 
 # panel a, axes coordinates
-LEAF_X          = 0.30      # where the tree's tips end
-TREE_STEP       = 0.045     # horizontal distance between a node and its children
-DOT_X           = 0.33      # clade dot of each genome
+LEAF_X          = 0.20      # where the tree's tips end
+TREE_STEP       = 0.028     # horizontal distance between a node and its children
+DOT_X           = 0.22      # dot of each genome
+ROW_HEIGHT      = 0.19      # inches per genome row of panel a, which sets the height of the figure
 
 # genome-to-genome spread of a point in panel d: the interquartile range
 SPREAD          = (25, 75)
 
 # functions
 # ---------
+def tree_order(
+    node,
+    ) ->            list:
+    """The phyla of the tree, left to right."""
+    return [node] if isinstance(node, str) else [leaf for part in node for leaf in tree_order(part)]
+
+
 def genome_rows(
-    genomes:        pl.DataFrame,
+    info:           pl.DataFrame,
     summary:        pl.DataFrame,
     ) ->            list:
-    """Benchmark genomes in tree order, with the truth sources that exist for them."""
+    """Benchmark genomes in tree order, with the truth sources that exist for them; a phylum that is not in the tree goes last."""
+    order = tree_order(TREE)
     # RNA-seq truth that failed its checks has no junctions (Synchytrium): it judges nothing
     has_rna = set(summary.filter(pl.col('gw_truth_junctions') > 0)['genome_acc'])
-    rows = []
-    for row in genomes.iter_rows(named=True):
-        rows.append({
-            'acc':       row['genome_acc'],
-            'refset':    row['refset'],
-            'name':      row['name'],
-            'mb':        row['genome_mb'],
-            'published': bool(row['gff_url']),
-            'rna':       row['genome_acc'] in has_rna,
-            })
-    return sorted(rows, key=lambda row: (TREE_ORDER.index(row['refset']) if row['refset'] in TREE_ORDER else len(TREE_ORDER), row['name']))
+    rows = [{**row, 'published': bool(row['gff_url']), 'rna': row['genome_acc'] in has_rna} for row in info.iter_rows(named=True)]
+    return sorted(rows, key=lambda row: (order.index(row['phylum']) if row['phylum'] in order else len(order), -(row['contig_n50'] or 0)))
 
 
 def draw_tree(
@@ -111,51 +104,61 @@ def draw_major_groups(
     rows:           list,
     ) ->            None:
     """Name the major groups: a bracket left of the tree spanning the rows of each group."""
-    for group, refsets in MAJOR_GROUPS.items():
-        members = [i for i, row in enumerate(rows) if row['refset'] in refsets]
+    for group, phyla in fl.MAJOR_GROUPS.items():
+        members = [i for i, row in enumerate(rows) if row['phylum'] in phyla]
         if not members:
             continue
         axis.plot([-0.01, -0.01], [min(members) - 0.35, max(members) + 0.35], color='#333333', lw=1.5)
         axis.text(-0.03, float(np.mean(members)), group, ha='right', va='center', fontsize=7.5, fontweight='bold', color='#333333')
 
 
+def kilobases(
+    bases:          float,
+    ) ->            str:
+    """Contig N50 as a short label."""
+    if not bases:
+        return 'n/a'
+    return f'{bases / 1e6:.1f} Mb' if bases >= 1e6 else f'{bases / 1e3:.0f} kb'
+
+
 def panel_design(
     axis,
     rows:           list,
     palette:        dict,
-    colours:        dict,
     ) ->            None:
-    """a: the genomes on a schematic tree with their size and truth sources."""
-    axis.set_xlim(-0.2, 1.08)
-    axis.set_ylim(len(rows) + 0.5, -1.4)
+    """a: the genomes on a schematic tree of their phyla, with size, contig N50 and truth sources; the triangle marks the lowest N50 genome of a phylum."""
+    axis.set_xlim(-0.30, 1.15)
+    axis.set_ylim(len(rows) + 1.0, -2.2)
     axis.axis('off')
     leaf_y = {}
-    for refset in {row['refset'] for row in rows}:
-        ys = [i for i, row in enumerate(rows) if row['refset'] == refset]
-        leaf_y[refset] = float(np.mean(ys))
+    for phylum in {row['phylum'] for row in rows}:
+        ys = [i for i, row in enumerate(rows) if row['phylum'] == phylum]
+        leaf_y[phylum] = float(np.mean(ys))
         axis.plot([LEAF_X, LEAF_X], [min(ys), max(ys)], color='#555555', lw=1)
+        axis.text(0.61, leaf_y[phylum], phylum, va='center', fontsize=6.3, color='#555555')
     draw_tree(axis, TREE, leaf_y)
     draw_major_groups(axis, rows)
-    max_mb = max(row['mb'] for row in rows)
     for i, row in enumerate(rows):
-        colour = colours[row['refset']] if palette['clade'] else '#555555'
+        colour = row['colour'] if palette['clade'] else '#555555'
         axis.plot([LEAF_X, DOT_X], [i, i], color='#555555', lw=1)
-        axis.scatter([DOT_X], [i], s=45, color=colour, zorder=3)
-        axis.text(DOT_X + 0.03, i, ' '.join(row['name'].split('#')[0].split()[:2]), va='center', fontsize=7.5, style='italic')
-        axis.barh(i, 0.12 * row['mb'] / max_mb, left=0.72, height=0.55, color='#BBBBBB')
-        axis.text(0.72 + 0.12 * row['mb'] / max_mb + 0.01, i, f"{row['mb']:.0f}", va='center', fontsize=6.5)
-        for x, has in ((0.91, row['published']), (1.03, row['rna'])):
-            axis.scatter([x], [i], s=22, facecolor='#222222' if has else 'none', edgecolor='#222222', lw=0.8)
-    for x, label in ((0.78, 'size (Mb)'), (0.91, 'published'), (1.03, 'RNA-seq')):
-        axis.text(x, -0.8, label, ha='center', va='bottom', fontsize=6.5)
-    axis.text(0.04, -0.8, 'schematic tree', fontsize=6.5, color='#777777', va='bottom')
+        axis.scatter([DOT_X], [i], s=34, color=colour, marker=row['marker'], zorder=3)
+        axis.text(DOT_X + 0.025, i, ' '.join(row['name'].split('#')[0].split()[:2]), va='center', fontsize=6.3, style='italic')
+        axis.text(0.85, i, f"{row['genome_mb']:.0f}", va='center', ha='right', fontsize=6)
+        axis.text(0.96, i, kilobases(row['contig_n50']), va='center', ha='right', fontsize=6)
+        for x, has in ((1.03, row['published']), (1.10, row['rna'])):
+            axis.scatter([x], [i], s=16, facecolor='#222222' if has else 'none', edgecolor='#222222', lw=0.7)
+    for x, label in ((0.85, 'Mb'), (0.96, 'N50'), (1.03, 'pub.'), (1.10, 'RNA')):
+        axis.text(x, -0.9, label, ha='right' if x < 1.0 else 'center', va='bottom', fontsize=6.5)
+    axis.text(0.04, -0.9, 'schematic tree', fontsize=6, color='#777777', va='bottom')
+    if any(row['marker'] == 'v' for row in rows):
+        axis.text(0.0, len(rows) + 0.2, '\u25cf highest contig N50 of the phylum    \u25bc lowest', fontsize=6.5, color='#333333', va='center')
 
 
 def panel_accuracy(
     axes:           list,
     table:          pl.DataFrame,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            None:
     """b: four accuracy metrics per tool; the intron metrics leave out the genomes whose introns cannot be judged."""
     facets = [
@@ -166,7 +169,7 @@ def panel_accuracy(
         ]
     for axis, (column, title, is_intron) in zip(axes, facets):
         data = table.filter(~pl.col('no_intron_metrics')) if is_intron else table
-        fl.strip(axis, data.filter(pl.col('tool').is_in(fl.TOOLS)), column, fl.TOOLS, palette, colours)
+        fl.strip(axis, data.filter(pl.col('tool').is_in(fl.TOOLS)), column, fl.TOOLS, palette, info)
         axis.set_title(title, fontsize=8.5)
         axis.set_ylim(-0.04, 1.08)
     axes[0].set_ylabel('fraction', fontsize=8)
@@ -211,9 +214,9 @@ def draw_projection(
         axis.bar(np.arange(len(sets)) + k * width, hours, width, color=palette['tool'][tool])
     axis.set_yscale('log')
     axis.set_xticks(np.arange(len(sets)) + width)
-    axis.set_xticklabels([f'{name}\n{len(sizes):,} genomes' for name, sizes in sets.items()], fontsize=6.5)
+    axis.set_xticklabels([f'{name}\n{len(sizes):,}' for name, sizes in sets.items()], fontsize=7)
     axis.set_ylabel('projected CPU-hours', fontsize=8)
-    axis.set_title('projection', fontsize=8.5)
+    axis.set_title('projection (genomes)', fontsize=8.5)
 
 
 def panel_cost(
@@ -266,12 +269,12 @@ def panel_busco(
     axis,
     table:          pl.DataFrame,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            None:
     """e: BUSCO completeness of each tool's predicted proteome next to the published proteome."""
     # a BUSCO of 0 is a failed run (Augustus on Bathycoccus); the contig-name failures of the marker benchmark do not affect BUSCO
     data = table.with_columns((pl.col('busco_complete') == 0).alias('failed'))
-    fl.strip(axis, data, 'busco_complete', fl.TOOLS + ['published'], palette, colours)
+    fl.strip(axis, data, 'busco_complete', fl.TOOLS + ['published'], palette, info)
     axis.set_ylabel('BUSCO complete (%)', fontsize=8)
     axis.set_ylim(-4, 108)
     if TEST_SUBSET:
@@ -284,24 +287,24 @@ def make_figure(
     table:          pl.DataFrame,
     runtime:        pl.DataFrame,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            plt.Figure:
-    """Lay out the five panels."""
-    fig = plt.figure(figsize=(13, 7.6))
-    grid = GridSpec(2, 12, figure=fig, hspace=0.50, wspace=1.2, left=0.04, right=0.99, top=0.95, bottom=0.10)
-    axis_design = fig.add_subplot(grid[0, 0:5])
-    grid_accuracy = GridSpecFromSubplotSpec(1, 4, subplot_spec=grid[0, 5:12], wspace=0.25)
+    """Lay out the five panels: the tall design panel on the left, the others on the right."""
+    fig = plt.figure(figsize=(17, max(7.6, ROW_HEIGHT * len(rows) + 1.6)))
+    grid = GridSpec(2, 18, figure=fig, hspace=0.35, wspace=1.3, left=0.03, right=0.99, top=0.96, bottom=0.07)
+    axis_design = fig.add_subplot(grid[:, 0:6])
+    grid_accuracy = GridSpecFromSubplotSpec(1, 4, subplot_spec=grid[0, 7:18], wspace=0.25)
     axes_accuracy = [fig.add_subplot(grid_accuracy[0, k]) for k in range(4)]
-    axes_cost = [fig.add_subplot(grid[1, 0:3]), fig.add_subplot(grid[1, 3:5])]
-    axis_tradeoff = fig.add_subplot(grid[1, 5:9])
-    axis_busco = fig.add_subplot(grid[1, 9:12])
-    panel_design(axis_design, rows, palette, colours)
-    panel_accuracy(axes_accuracy, table, palette, colours)
+    axes_cost = [fig.add_subplot(grid[1, 7:10]), fig.add_subplot(grid[1, 10:13])]
+    axis_tradeoff = fig.add_subplot(grid[1, 13:16])
+    axis_busco = fig.add_subplot(grid[1, 16:18])
+    panel_design(axis_design, rows, palette)
+    panel_accuracy(axes_accuracy, table, palette, info)
     panel_cost(axes_cost, runtime, palette)
     panel_tradeoff(axis_tradeoff, table, runtime, palette)
-    panel_busco(axis_busco, table, palette, colours)
+    panel_busco(axis_busco, table, palette, info)
     for axis, letter in zip([axis_design, axes_accuracy[0], axes_cost[0], axis_tradeoff, axis_busco], 'abcde'):
-        axis.text(-0.08, 1.08, letter, transform=axis.transAxes, fontsize=14, fontweight='bold')
+        axis.text(-0.08, 1.04, letter, transform=axis.transAxes, fontsize=14, fontweight='bold')
     return fig
 
 
@@ -311,12 +314,12 @@ def main() -> None:
     runtime     = fl.read_table(RUNTIME)
     busco       = fl.read_table(BUSCO)
     genomes     = fl.read_table(GENOMES)
-    colours     = fl.clade_colours(TAXA_DIR)
+    info        = fl.genome_info(genomes, DB_TAXONOMY, DB_STATS, TAXA_DIR)
     table       = fl.metric_table(summary, busco, NO_INTRON_GENOMES)
-    rows        = genome_rows(genomes, summary)
+    rows        = genome_rows(info, summary)
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
-        fl.save_figure(make_figure(rows, table, runtime, palette, colours), OUTPUT_PATTERN, style)
+        fl.save_figure(make_figure(rows, table, runtime, palette, info), OUTPUT_PATTERN, style)
 
 
 if __name__ == '__main__':

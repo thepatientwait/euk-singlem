@@ -105,14 +105,14 @@ checkpoint benchmark_genomes:
         p10k = str((ROOT / BM["p10k_meta"]).resolve()),
         per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"])),
         panel = lambda w, input: (f"--panel {_first(input.panel)} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
-                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else "",
-        per_phylum = (f"--per-phylum --stats {(ROOT / BP['assembly_stats']).resolve()} --taxonomy {(ROOT / GENOME_CFG['taxonomy_mapping']).resolve()}") if PER_PHYLUM else ""
+                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else
+                                 (f"--per-phylum --stats {(ROOT / BP['assembly_stats']).resolve()} --taxonomy {(ROOT / GENOME_CFG['taxonomy_mapping']).resolve()}") if PER_PHYLUM else ""
     localrule: True
     log:
         log_path("benchmark_genomes")
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} select {params.config} {input.genomes} {params.p10k} {output.table} --per-refset {params.per_refset} "
-        "--refseq {input.refseq} {params.panel} {params.per_phylum}"
+        "--refseq {input.refseq} {params.panel}"
 
 
 checkpoint benchmark_panel:
@@ -477,6 +477,8 @@ for _figure in FIG_SUPPLEMENTARY:
         output:
             [f"figures/benchmark/{style}/{FIG_RUN}_{_figure}.{extension}" for style in FIG_STYLES for extension in ("png", "pdf")]
         params:
+            db_stats = str((ROOT / BP["assembly_stats"]).resolve()),
+            db_taxonomy = str((ROOT / GENOME_CFG["taxonomy_mapping"]).resolve()),
             no_intron_genomes = list(BM_RNA_EXCLUDE),
             run_label = FIG_RUN,
             extra_labels = FIG_EXTRA_LABELS,

@@ -18,17 +18,22 @@ from pathlib                import Path
 TOOLS           = ['augustus', 'metaeuk', 'miniprot']
 ALL_TOOLS       = TOOLS + ['miniprot_sensitive']
 
-# refset -> phylum colour of the tree figures (taxa.style), so a clade has one colour in every figure;
-# 'fungi' (the non-Dikarya fungi) borrows Mucoromycota's, and groups without a phylum colour are grey
-REFSET_GROUP    = {
-    'ascomycota':    'Ascomycota',
-    'basidiomycota': 'Basidiomycota',
-    'fungi':         'Mucoromycota',
-    'chlorophyta':   'Chlorophyta',
-    'stramenopiles': 'Oomycota',
-    'alveolata':     'Ciliophora',
-    'euglenozoa':    'Euglenozoa',
-    'amoebozoa':     'Evosea',
+# major group -> its phyla, in the order of the schematic tree (a phylum in none of them is drawn grey, without a group name)
+MAJOR_GROUPS    = {
+    'Opisthokonta':   ['Ascomycota', 'Basidiomycota', 'Mucoromycota', 'Chytridiomycota', 'Microsporidia'],
+    'Amoebozoa':      ['Evosea', 'Discosea'],
+    'Archaeplastida': ['Chlorophyta'],
+    'Haptista':       ['Haptophyta'],
+    'SAR':            ['Bacillariophyta', 'Oomycota', 'Apicomplexa', 'Ciliophora', 'Perkinsozoa', 'Cercozoa', 'Endomyxa', 'Foraminifera'],
+    'Discoba':        ['Euglenozoa', 'Heterolobosea'],
+    'Metamonada':     ['Fornicata', 'Parabasalia', 'Preaxostyla'],
+    }
+
+# the colour of a major group is the colour that one of its phyla has in the tree figures (taxa.style, one palette for every figure);
+# Haptista and Metamonada have no phylum of the 12 coloured ones, so they borrow the colours of two phyla that this benchmark does not use as such
+GROUP_COLOUR_OF = {
+    'Opisthokonta': 'Ascomycota', 'Amoebozoa': 'Evosea', 'Archaeplastida': 'Chlorophyta', 'SAR': 'Ciliophora', 'Discoba': 'Euglenozoa',
+    'Haptista': 'Bacillariophyta', 'Metamonada': 'Mortierellomycota',
     }
 
 # one colour per tool in the colour version; the duotone version is grey plus one accent for the tool the benchmark picks
@@ -52,14 +57,32 @@ def read_table(
     return pl.read_csv(path, separator='\t', infer_schema_length=10000)
 
 
-def clade_colours(
+def genome_info(
+    genomes:        pl.DataFrame,
+    taxonomy_path:  str,
+    stats_path:     str,
     taxa_dir:       str,
-    ) ->            dict:
-    """refset -> colour of the same clade in the tree figures (grey when the clade has none)."""
+    ) ->            pl.DataFrame:
+    """Benchmark genomes with their phylum, major group, group colour, contig N50 and the marker of their N50 rank (circle: highest or not ranked, triangle: lowest)."""
     sys.path.insert(0, taxa_dir)
     from taxa import style
-    refsets = list(REFSET_GROUP) + ['rhodophyta', 'other']
-    return {refset: style.group_colour(REFSET_GROUP.get(refset)) for refset in refsets}
+    group_of = {phylum: group for group, phyla in MAJOR_GROUPS.items() for phylum in phyla}
+    taxonomy = read_table(taxonomy_path).select(genome_acc=pl.col('acc'), phylum=pl.col('phylum'))
+    stats = read_table(stats_path).select('genome_acc', 'contig_n50')
+    ranked = 'n50_rank' in genomes.columns
+    info = (
+        genomes
+        .select('genome_acc', 'name', 'refset', 'genome_mb', 'gff_url', *(['n50_rank'] if ranked else []))
+        .join(taxonomy, on='genome_acc', how='left')
+        .join(stats, on='genome_acc', how='left')
+        )
+    return info.with_columns(
+        pl.col('phylum').replace_strict(group_of, default=None).alias('major'),
+        (pl.col('n50_rank') if ranked else pl.lit('only')).alias('n50_rank'),
+        ).with_columns(
+        pl.col('major').map_elements(lambda g: style.group_colour(GROUP_COLOUR_OF.get(g)), return_dtype=pl.String).alias('colour'),
+        pl.when(pl.col('n50_rank') == 'low').then(pl.lit('v')).otherwise(pl.lit('o')).alias('marker'),
+        )
 
 
 def failed_pairs(
@@ -102,9 +125,11 @@ def strip(
     column:         str,
     categories:     list,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            None:
-    """One dot per genome at each category (coloured by clade), failed ones hollow, and the median of the others as a bar."""
+    """One dot per genome at each category (its group colour and N50 marker), failed ones hollow, and the median of the others as a bar."""
+    colour_of = dict(zip(info['genome_acc'], info['colour']))
+    marker_of = dict(zip(info['genome_acc'], info['marker']))
     genomes = sorted(table['genome_acc'].unique())
     offsets = dict(zip(genomes, np.linspace(-0.27, 0.27, len(genomes))))
     for i, category in enumerate(categories):
@@ -113,8 +138,8 @@ def strip(
             value = row[column]
             if value is None or np.isnan(value):
                 continue
-            colour = colours[row['refset']] if palette['clade'] else '#555555'
-            axis.scatter(i + offsets[row['genome_acc']], value, s=22, zorder=3,
+            colour = colour_of[row['genome_acc']] if palette['clade'] else '#555555'
+            axis.scatter(i + offsets[row['genome_acc']], value, s=22, zorder=3, marker=marker_of[row['genome_acc']],
                          facecolor='none' if row['failed'] else colour, edgecolor=colour if row['failed'] else 'white', lw=0.8 if row['failed'] else 0.4)
         valid = mine.filter(~pl.col('failed'))[column].drop_nulls().drop_nans()
         if len(valid):

@@ -20,6 +20,9 @@ logger = logging.getLogger('figure_benchmark_s2_rnaseq')
 # --------------------
 SUMMARY             = snakemake.input['summary']
 BUSCO               = snakemake.input['busco']
+GENOMES             = snakemake.input['genomes']
+DB_STATS            = snakemake.params['db_stats']
+DB_TAXONOMY         = snakemake.params['db_taxonomy']
 NO_INTRON_GENOMES   = snakemake.params['no_intron_genomes']
 SCRIPTS_DIR         = snakemake.params['scripts_dir']
 TAXA_DIR            = snakemake.params['taxa_dir']
@@ -55,14 +58,15 @@ def panel_bins(
     axes:           list,
     table:          pl.DataFrame,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            None:
     """a: one panel per tool, each genome a line over the three expression bins."""
+    colour_of = dict(zip(info['genome_acc'], info['colour']))
     for axis, tool in zip(axes, fl.TOOLS):
         mine = table.filter(pl.col('tool') == tool)
         for row in mine.iter_rows(named=True):
             values = [row[column] for column, _ in BINS]
-            colour = colours[row['refset']] if palette['clade'] else '#555555'
+            colour = colour_of[row['genome_acc']] if palette['clade'] else '#555555'
             axis.plot(range(len(BINS)), [np.nan if v is None else v for v in values], '-o', color=colour, ms=4, lw=1, alpha=0.9)
         medians = [mine[column].drop_nulls().median() for column, _ in BINS]
         axis.plot(range(len(BINS)), medians, color='#111111', lw=2.5, zorder=4)
@@ -80,13 +84,13 @@ def panel_bins(
 def make_figure(
     table:          pl.DataFrame,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            plt.Figure:
     """Lay out a (three tools) and b (intron precision against the RNA-seq junctions)."""
     fig, axes = plt.subplots(1, 4, figsize=(13, 3.6), gridspec_kw={'width_ratios': [1, 1, 1, 1.2], 'wspace': 0.12})
     data = rna_genomes(table)
-    panel_bins(axes[:3], data, palette, colours)
-    fl.strip(axes[3], data.filter(pl.col('tool').is_in(fl.TOOLS)), 'gw_intron_precision', fl.TOOLS, palette, colours)
+    panel_bins(axes[:3], data, palette, info)
+    fl.strip(axes[3], data.filter(pl.col('tool').is_in(fl.TOOLS)), 'gw_intron_precision', fl.TOOLS, palette, info)
     axes[3].set_title('intron precision vs RNA-seq', fontsize=8.5)
     axes[3].set_ylim(-0.04, 1.04)
     for axis, letter in zip([axes[0], axes[3]], 'ab'):
@@ -98,11 +102,11 @@ def main() -> None:
     logger.info('Reading the benchmark tables...')
     summary     = fl.read_table(SUMMARY)
     busco       = fl.read_table(BUSCO)
-    colours     = fl.clade_colours(TAXA_DIR)
+    info        = fl.genome_info(fl.read_table(GENOMES), DB_TAXONOMY, DB_STATS, TAXA_DIR)
     table       = fl.metric_table(summary, busco, NO_INTRON_GENOMES)
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
-        fl.save_figure(make_figure(table, palette, colours), OUTPUT_PATTERN, style)
+        fl.save_figure(make_figure(table, palette, info), OUTPUT_PATTERN, style)
 
 
 if __name__ == '__main__':

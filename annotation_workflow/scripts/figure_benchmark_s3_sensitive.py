@@ -19,6 +19,9 @@ logger = logging.getLogger('figure_benchmark_s3_sensitive')
 # --------------------
 SUMMARY             = snakemake.input['summary']
 RUNTIME             = snakemake.input['runtime']
+GENOMES             = snakemake.input['genomes']
+DB_STATS            = snakemake.params['db_stats']
+DB_TAXONOMY         = snakemake.params['db_taxonomy']
 SCRIPTS_DIR         = snakemake.params['scripts_dir']
 TAXA_DIR            = snakemake.params['taxa_dir']
 OUTPUT_PATTERN      = snakemake.params['output_pattern']
@@ -62,12 +65,13 @@ def paired_table(
 def make_figure(
     paired:         pl.DataFrame,
     palette:        dict,
-    colours:        dict,
+    info:           pl.DataFrame,
     ) ->            plt.Figure:
     """a: recall of both settings per genome; b: recall gain against the extra cost."""
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
+    colour_of = dict(zip(info['genome_acc'], info['colour']))
     for row in paired.iter_rows(named=True):
-        colour = colours[row['refset']] if palette['clade'] else '#555555'
+        colour = colour_of[row['genome_acc']] if palette['clade'] else '#555555'
         axes[0].plot([0, 1], [row['recall_base'], row['recall_sensitive']], '-o', color=colour, ms=4)
         axes[1].scatter(100 * row['recall_gain'], row['cpu_ratio'], color=colour, s=30, zorder=3)
         axes[1].annotate(' '.join(row['name'].split('#')[0].split()[:2]), (100 * row['recall_gain'], row['cpu_ratio']),
@@ -92,11 +96,11 @@ def main() -> None:
     logger.info('Reading the benchmark tables...')
     summary     = fl.read_table(SUMMARY)
     runtime     = fl.read_table(RUNTIME)
-    colours     = fl.clade_colours(TAXA_DIR)
+    info        = fl.genome_info(fl.read_table(GENOMES), DB_TAXONOMY, DB_STATS, TAXA_DIR)
     paired      = paired_table(summary, runtime)
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
-        fl.save_figure(make_figure(paired, palette, colours), OUTPUT_PATTERN, style)
+        fl.save_figure(make_figure(paired, palette, info), OUTPUT_PATTERN, style)
 
 
 if __name__ == '__main__':
