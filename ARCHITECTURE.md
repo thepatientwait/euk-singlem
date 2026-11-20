@@ -178,7 +178,7 @@ becomes stage 1b's per-set aggregation.
 
 ### Steps
 
-1. Done: annotation split (commit `af84a8d`); dry runs of RUNBOOK 3/3b/3e/3h/3i targets plan the same jobs as before.
+1. Done: annotation split (commit "annotation: split into annotation-main ..."); dry runs of RUNBOOK 3/3b/3e/3h/3i targets plan the same jobs as before.
 2. Done: stage 1 (download + BUSCO/QC/checkm2/marker CDS/derep) out of the metapackage, data root `annotation_workflow/`; paired dry runs of the
    old and new layouts on the same data (see HISTORY).
 3. After `tree-multiset` is merged: rebase, then the tree's external BUSCO/QC/checkm2/taxonomy/aggregation become stage 1b per `{set}`
