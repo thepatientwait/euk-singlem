@@ -8,8 +8,11 @@ small trials). Each step says what to expect and what to paste back if something
 
 Download, BUSCO, QC, marker CDS and derep are annotation-main's (`annotation_workflow/subworkflows/`), with `annotation_workflow/` as the data root;
 the benchmarks are their own entry points (`annotation_workflow/benchmarks/*.smk`); the metapackage and the tree read annotation-main's outputs by path.
-After the merge, with no metapackage / annotation / tree job running or queued, move the data once (instant `mv`, mtimes kept, absolute genome paths in the
-annotation and tree tables rewritten; the first command only prints):
+The external sets' BUSCO / QC / galah / taxonomy / aggregation rules are annotation-main's too (`annotation_workflow/rules/external_sets.smk`, config
+`annotation_workflow/config/external_sets.yaml`, data in `annotation_workflow/outputs/external_sets/`); the tree includes them, so one tree command still
+runs a set end to end, and stage 1b runs them alone with `serpent -s subworkflows/genomes.smk external_sets --rerun-triggers mtime --keep-going`.
+After the merge, with no metapackage / annotation / tree job running or queued, move the data once (instant `mv`, mtimes kept; absolute paths in the
+annotation and external-set tables and the relative BUSCO rows of the external QC manifests rewritten; the first command only prints):
 ```bash
 bash annotation_workflow/scripts/move_genome_data.sh            # from the repo root: prints every mv / rewrite
 bash annotation_workflow/scripts/move_genome_data.sh --apply
@@ -22,9 +25,8 @@ Then the dry runs of step 1 A should say "Nothing to be done" and the metapackag
 cd annotation_workflow
 ../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py outputs/busco                       # report only
 ../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py outputs/busco --apply --threads 8   # do it
-cd ../tree_workflow
-../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py output/external/busco --apply --threads 8
-xargs -a output/external/metadata/stale_busco_dirs.txt rm -rf                      # the 108 stale external BUSCO dirs (list is in that file)
+../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py outputs/external_sets/external/busco --apply --threads 8
+xargs -a outputs/external_sets/bc-euks/metadata/stale_busco_dirs.txt rm -rf   # the 108 stale external BUSCO dirs (absolute paths; the move rewrote them)
 ```
 Expect: `{'condensed_now': ~9000}; freed ~3000 GB`-sized numbers; nothing downstream reruns.
 
@@ -267,8 +269,10 @@ Packages, windows and transcripts are written to `outputs/orthodb_markers/` (not
 
 ## 4. Tree workflow: one tree per external set (after phase 2)
 
-One tree per set of `external_sets` in `tree_workflow/config.yaml` (references + that set), outputs in `output/<set>/`; BUSCO results stay in
-`output/external/busco/<group>/` (bc-euks and the 263 unresolved references: group `external`, rumen-euks: `rumen-euks`). Branch `tree-multiset`.
+One tree per set of `external.sets` in `annotation_workflow/config/external_sets.yaml` (references + that set), trees in `output/<set>/`; the set's
+BUSCO results are in `../annotation_workflow/outputs/external_sets/external/busco/<group>/` (bc-euks and the 263 unresolved references: group `external`,
+rumen-euks: `rumen-euks`), its QC / galah / aggregation in `../annotation_workflow/outputs/external_sets/<set>/` (since the workflow split; the tree
+includes those rules). Branch `tree-multiset`.
 
 **Once, after merging the branch** (nothing of the tree or annotation workflow running): move the old single-set outputs, then check that
 nothing reruns (expect only the tree jobs, which have never run on the full data: ~1,585, and zero `run_external_busco`):
@@ -284,7 +288,7 @@ representatives (2026-08-27); run derep and the metapackage aggregation first, o
 
 ```bash
 # rumen-euks, BUSCO part: independent of the reference refresh, can run now. BUSCO on all 1,930 bins, candidate QC, then galah (1 job, 32 CPUs)
-serpent output/rumen-euks/metadata/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going
+serpent ../annotation_workflow/outputs/external_sets/rumen-euks/metadata/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going
 # rumen-euks end to end (tree, taxonomy, notebooks, publish to ~/trees/rumen-euks/<date_time>/)
 serpent output/rumen-euks/published_to.txt --rerun-triggers mtime --keep-going
 # bc-euks end to end; or plain `serpent --rerun-triggers mtime --keep-going` for every set

@@ -143,7 +143,8 @@ Goal: the tool for tier A (fungi + P10K + algae, 6.7k genomes, 0.39 Tbp) and `ma
 ## Workflow split (branch `refactor-annotation`; ARCHITECTURE "Workflow split")
 - [ ] W1. **User**: say when to merge (after derep / metapackage / tree for the conference); then run `annotation_workflow/scripts/move_genome_data.sh` (dry, then `--apply`) with nothing queued.
 - [x] W2. Rebased onto `annotation` (2026-11-20) after the Errno 7 fix and `tree-multiset`; `marker_cds_list` ported to `annotation_workflow/subworkflows/genomes.smk`.
-- [ ] W3. (`tree-multiset` merged 2026-11-20, so this can start) Tree external BUSCO / QC / checkm2 / taxonomy / aggregation into stage 1b per `{set}`; dry runs per set.
+- [x] W3. Tree external BUSCO / QC / checkm2 / galah / taxonomy / aggregation -> `annotation_workflow/rules/external_sets.smk` (shared by stage 1b and the tree), data to `annotation_workflow/outputs/external_sets/` with the W1 move (2026-11-20).
+- [ ] W4. **User**: rumen-euks: no bin passes the BUSCO QC (> 20 complete markers; the bins have <= 9, EukCC 10-19% complete for 1,648 of 1,930), so `galah_genome_info` stops. Lower the threshold for this set, rank by EukCC, or drop the set?
 
 ## Next to build
 

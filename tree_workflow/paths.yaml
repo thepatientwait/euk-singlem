@@ -11,26 +11,10 @@ paths:
     extracted_dir: "db/eukcc/eukcc2_db_ver_1.2"
     ready_marker: "db/eukcc/eukcc_db_ready.flag"
 
-  # one folder per external set (output/<set>/); BUSCO results per group, shared by the sets (see config external_sets)
+  # the external sets' paths are in ../annotation_workflow/config/external_sets.yaml; only the disabled EukCC rules' remain
   external:
     metadata:
-      manifest_table: "output/{set}/metadata/external_genomes.tsv"
-      busco_qc: "output/{set}/metadata/busco_quality_control_results.tsv"
-      checkm2: "output/{set}/metadata/checkm2_quality_report.tsv"
-      # galah sets: QC of every candidate bin, before dereplication (busco_qc / checkm2 then cover the representatives)
-      busco_qc_candidates: "output/{set}/metadata/busco_quality_control_candidates.tsv"
-      checkm2_candidates: "output/{set}/metadata/checkm2_quality_report_candidates.tsv"
-      galah_genomes: "output/{set}/metadata/galah_genomes.txt"
-      galah_genome_info: "output/{set}/metadata/galah_genome_info.csv"
-      galah_clusters: "output/{set}/metadata/galah_clusters.tsv"
       eukcc_summary: "output/external/metadata/eukcc_summary.tsv"
-    busco:
-      full_table: "output/external/busco/{group}/{genome_acc}/run_eukaryota_odb12/full_table.tsv"
-      outdir: "output/external/busco/{group}"
-    aggregate:
-      sequences_dir: "output/{set}/singlem_input"
-      genome_protein_files: "output/{set}/singlem_genome_input/genome_protein_files.txt"
-      hmms_and_names: "output/{set}/singlem_genome_input/hmms_and_names_busco.tsv"
     eukcc:
       per_genome_dir: "output/external/eukcc/{genome_acc}"
       per_genome_done: "output/external/eukcc/{genome_acc}/.done"
@@ -38,10 +22,8 @@ paths:
   merged:
     gene_faa: "output/{set}/{derep}/{copies}/merged_input/{gene}.faa"
 
-  # shared by every set: the references' taxonomy
+  # shared by every set: the references' taxonomy (taxid manifest and NCBI rebuild: ../annotation_workflow/config/external_sets.yaml)
   taxonomy:
-    taxid_manifest: "output/taxonomy/taxid_manifest.tsv"
-    ncbi_rebuilt_taxonomy: "output/taxonomy/taxonomy_mapping_rebuilt.tsv"
     prepared: "output/taxonomy/taxonomy.tsv"
     conservative: "output/taxonomy/conservative_taxonomy.tsv"
     trusted_taxa: "output/taxonomy/trusted_taxa.txt"

@@ -50,8 +50,8 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 
 | Path | What |
 |---|---|
-| `snakefile` | All rules, one tree per external set (`{set}` wildcard): external genomes BUSCO (per `{group}`), candidate QC + `galah_genome_info` + `galah_dereplicate` (sets without a cluster table, after BUSCO of every bin), `aggregate_*`, `merge_gene_fastas`, `famsa`, `bmge`, `generate_alignment`, `build_tree`, `reroot_tree`, `phylorank_decorate`, `phylorank_red`, `prepare_taxonomy`, `assign_taxonomy`, `generate_metadata`, `label_masking`, notebook rules, `publish_trees` |
-| `config.yaml`, `paths.yaml` | `external_sets` (bc-euks, rumen-euks); tree settings (`tree.derep_modes`, `copy_modes`, `fasttree_args`, `outgroup`, `subset`); paths incl. notebook dir |
+| `snakefile` | One tree per external set (`{set}` wildcard); includes `../annotation_workflow/rules/external_sets.smk` (external genomes BUSCO per `{group}`, candidate QC + `galah_genome_info` + `galah_dereplicate`, QC, checkm2, taxonomy, `aggregate_external_busco_sequences`); own rules: `aggregate_subset_*`, `merge_gene_fastas`, `famsa`, `bmge`, `generate_alignment`, `build_tree`, `reroot_tree`, `phylorank_decorate`, `phylorank_red`, `prepare_taxonomy`, `assign_taxonomy`, `generate_metadata`, `label_masking`, notebook rules, `publish_trees` |
+| `config.yaml`, `paths.yaml` | tree settings (`tree.derep_modes`, `copy_modes`, `fasttree_args`, `subset`); paths incl. notebook dir. The sets, outgroup, BUSCO and aggregation settings: `annotation_workflow/config/external_sets.yaml` |
 | `scripts/assign_taxonomy_v5.py` | RED-based naming; pure tree logic separate from I/O. MIXED-node majority naming, name-change assertion |
 | `scripts/monotone_red_tree.py` | Makes RED non-decreasing root to tip, checks cutoff clearance; raw trees kept as `*.phylorank_raw.tree` |
 | `scripts/label_masking.py` | Hide 15% of reference labels, re-assign, report recovery |
@@ -60,7 +60,7 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 | `scripts/source_groups.py` | genome -> download source (from the BUSCO QC manifests); `source_group` column, by-source notebook tables |
 | `scripts/publish_trees.py` | Copies finals to `~/trees/<date>/` with MANIFEST/RUN_INFO |
 | `notebooks/` | `tree_diagnostics`, `tree_accuracy`, `copy_selection` templates; `rendered/` executed copies |
-| `output/<set>/{derep}/{copies}/`, `output_subset_<name>/<set>/` | Results; four trees per set = `{all,derep}` x `{single,multi}`; `output/<set>/metadata/` set QC; `output/taxonomy/` shared reference taxonomy; `output/external/busco/<group>/` BUSCO results |
+| `output/<set>/{derep}/{copies}/`, `output_subset_<name>/<set>/` | Results; four trees per set = `{all,derep}` x `{single,multi}`; `output/taxonomy/` shared reference taxonomy (prepared); set QC, galah, aggregation, taxid manifest and NCBI rebuild in `../annotation_workflow/outputs/external_sets/` |
 | `scripts/move_to_external_sets.sh` | One-off move of the single-set outputs to the per-set layout (keeps time stamps) |
 | `helpers.py` | includes `unresolved_genome_paths` (unresolved metapackage genomes -> external genomes), `load_external_genome_map` (a set's genomes) |
 | `tests/` | source groups, unresolved genomes, assign_taxonomy, monotone RED, label masking, copy selection, alignment, diagnostics, accuracy, publish, subset, narrative |
@@ -111,7 +111,7 @@ Separate nested git repo (gitignored here). Early stage; `plan.md` holds the exp
 - Never rewrite reference database taxonomy names (asserted in `assign_taxonomy`).
 - Docs to keep fresh: `MEMORY.md` (state/decisions), `HISTORY.md` (append per session), `TODO.md`, this file.
 
-## Workflow split (branch `refactor-annotation`; design approved 2026-11-19, steps 1-2 built, step 3 not started)
+## Workflow split (branch `refactor-annotation`; design approved 2026-11-19, steps 1-3 built, not merged)
 
 Target: download -> annotation-main (every genome: references and every external set) -> tree (per set) and metapackage. Benchmarks are their
 own entry points. A rule is defined once; later stages read earlier outputs by path (the pattern the tree already used for the metapackage).
@@ -133,7 +133,8 @@ default predictor, already in use). Nothing new is built for this: it is the pre
 | `benchmarks/discovery.smk` | `disc_*` (`rules/discover.smk`; includes the annotator files for its genome list and panel settings) |
 | `metapackage_workflow/subworkflows/generate_metapackage.smk` | packages, windows, off-target, transcripts, metapackage, genome DB overview (`genome_assembly_stats`, notebook) |
 | `metapackage_workflow/snakefile` | orchestrator: phase 1 = stage 1a, phase 2 = stage 1b then the metapackage |
-| `tree_workflow/snakefile` | per-set tree, taxonomy, notebooks, publish; external BUSCO/QC/checkm2/aggregation still here until step 3 |
+| `rules/external_sets.smk` (stage 1b, target `external_sets` of `subworkflows/genomes.smk`) | the external sets: `build_external_manifest_table`, BUSCO, QC, checkm2-style report, candidate QC + galah, taxid manifest + NCBI rebuild, `aggregate_external_busco_sequences` (config `config/external_sets.yaml`) |
+| `tree_workflow/snakefile` | per-set tree, taxonomy, notebooks, publish; includes `rules/external_sets.smk` (its checkpoints are part of the tree DAG) |
 
 `rules/common.smk` is the shared prelude of stage 2 and the benchmarks (config, `_flag`, `env`, `log_path`); the benchmark entry points
 include annotation-main's rule files, so a benchmark run still builds the refsets it needs. The `run_benchmark` / `run_busco_compare` switches
@@ -153,9 +154,11 @@ The manifests store paths relative to the data root (`outputs/busco/<group>/<acc
 - CLI scripts: `select_phase2_genomes.py`, `download_summary.py`, `snapshot_intron_survey.py` read the data under `annotation_workflow/`.
 
 The move itself is `annotation_workflow/scripts/move_genome_data.sh` (RUNBOOK, top): `mv` of `outputs/{genomes,busco,derep}`,
-`outputs/metadata/{source,manifests,taxonomy}`, the moved QC / download-report files, `busco_downloads/` and `config/secrets.yaml`; mtimes are
-kept, so with `--rerun-triggers mtime` nothing reruns. The annotation and tree tables that hold ABSOLUTE genome paths (genome lists, panels,
-external metadata) are rewritten in place with their mtime kept. `.snakemake` metadata of the moved outputs stays behind in
+`outputs/metadata/{source,manifests,taxonomy}`, the moved QC / download-report files, `busco_downloads/` and `config/secrets.yaml`, and of the
+external sets' data (`tree_workflow/output/{external/busco,<set>/{metadata,singlem_input,singlem_genome_input},taxonomy/{taxid_manifest,
+taxonomy_mapping_rebuilt}.tsv}` -> `outputs/external_sets/`); mtimes are kept, so with `--rerun-triggers mtime` nothing reruns. Tables that hold
+ABSOLUTE paths (genome lists, panels, external-set metadata) and the relative BUSCO rows of the external QC manifests are rewritten in place with
+their mtime kept. `tree_workflow/busco_downloads/` stays: the external aggregation's `hmms_and_names_busco.tsv` points into it. `.snakemake` metadata of the moved outputs stays behind in
 `metapackage_workflow/`, so params/code triggers have no record for them: use `--rerun-triggers mtime`, as the RUNBOOK already does.
 
 ### Every rule -> its home
@@ -165,7 +168,7 @@ external metadata) are rewritten in place with their mtime kept. `.snakemake` me
 | metapackage `download_data.smk` | all 15 | stage 1a |
 | metapackage `generate_metapackage.smk` | BUSCO, QC, checkm2-style report, marker CDS, derep (6) | stage 1b |
 | metapackage `generate_metapackage.smk` | the other ~25 (aggregation, packages, windows, off-target, transcripts, genome DB) | metapackage |
-| tree | `build_external_manifest_table`, `init_external_busco_lineage_cache`, `run_external_busco`, `external_busco_results_quality_control`, `external_build_checkm2_quality_report`, `build_external_taxid_manifest`, `rebuild_taxonomy_mapping`, `aggregate_external_busco_sequences` | stage 1b per `{set}` (step 3) |
+| tree | `build_external_manifest_table`, `init_external_busco_lineage_cache`, `run_external_busco`, `external_busco_results_quality_control`, `external_build_checkm2_quality_report`, `build_external_taxid_manifest`, `rebuild_taxonomy_mapping`, `external_busco_candidates_quality_control`, `external_candidates_checkm2_quality_report`, `galah_genome_info`, `galah_dereplicate`, `aggregate_external_busco_sequences` | stage 1b per `{set}` (`rules/external_sets.smk`, step 3) |
 | tree | the rest (subset, merge, alignment, tree, RED, taxonomy, notebooks, publish) | tree |
 | annotation `snakefile` + `annotate.smk` | OrthoDB rules (7), `genome_list` ... `annotation_qc_notebook` (11) | stage 2 |
 | annotation `busco_compare.smk` | `bc_*` (8), `busco_predictor_notebook` | busco_predictor benchmark |
@@ -181,5 +184,8 @@ becomes stage 1b's per-set aggregation.
 1. Done: annotation split (commit "annotation: split into annotation-main ..."); dry runs of RUNBOOK 3/3b/3e/3h/3i targets plan the same jobs as before.
 2. Done: stage 1 (download + BUSCO/QC/checkm2/marker CDS/derep) out of the metapackage, data root `annotation_workflow/`; paired dry runs of the
    old and new layouts on the same data (see HISTORY).
-3. Next (`tree-multiset` is merged and this branch rebased on it): the tree's external BUSCO/QC/checkm2/taxonomy/aggregation become stage 1b per `{set}`
-   (their results stay in `tree_workflow/output/...`).
+3. Done (2026-11-20): the tree's external BUSCO/QC/checkm2/galah/taxonomy/aggregation are `rules/external_sets.smk` (config `config/external_sets.yaml`),
+   included by stage 1b (target `external_sets`) and by the tree, whose DAG needs the two checkpoints (user decision: one shared rule file rather than a
+   separate stage read by path). Their data moves too (user decision), `tree_workflow/output/X` -> `annotation_workflow/outputs/external_sets/X`; every
+   path in the config starts with `../`, so it means the same file from both workflow folders, and so do the rewritten relative manifest rows. Paired dry
+   runs: tree 822 jobs in both, the external targets the same 6 jobs (+ the `external_sets` target rule), BUSCO head-to-head and stage 1b `all` nothing to do.

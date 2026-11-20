@@ -72,18 +72,18 @@ genomes:
   metapackage_root: "."           # folder the genome manifest's relative paths start from: this one (stage 1, subworkflows/, writes it)
   metapackage_manifest: "outputs/metadata/manifests/genomes_to_process.paths"
   taxonomy_mapping: "outputs/metadata/taxonomy/taxonomy_mapping.tsv"
-  external_taxonomy: "../tree_workflow/output/external/metadata/taxonomy_mapping_rebuilt.tsv"
-  external:                       # same settings as `external:` in tree_workflow/config.yaml
+  external_taxonomy: "outputs/external_sets/taxonomy/taxonomy_mapping_rebuilt.tsv"
+  external:                       # same settings as `external.sets.bc-euks` in config/external_sets.yaml
     group_name: "external"
     cluster_table: "/work/microbiome/binchicken/DeepOceanEukaryotes/clusters/genome_clusters_95.tsv"
     cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
     manifest: "../tree_workflow/inputs/external_genomes.paths"
-  # BUSCO results to compare with (stage 1, subworkflows/genomes.smk, for the references; the tree workflow for its external genomes)
+  # BUSCO results to compare with (stage 1, subworkflows/genomes.smk: the references, and target external_sets: the bc-euks genomes)
   busco_qc:                       # manifest + the folder its relative busco_result paths are relative to
     - manifest: "outputs/metadata/qc/busco_quality_control_results.tsv"
       base: "."
-    - manifest: "../tree_workflow/output/external/metadata/busco_quality_control_results.tsv"
-      base: "../tree_workflow"
+    - manifest: "outputs/external_sets/bc-euks/metadata/busco_quality_control_results.tsv"
+      base: "."
 
 # --- annotator benchmark (benchmarks/annotator.smk) ----------------------------------------------------------------------------------
 # Which annotator recovers the most marker genes, and with the right exon structure? Genomes with a published annotation (P10K
@@ -239,7 +239,7 @@ busco_compare:
   min_genome_mb: 5
   max_genome_mb: 0                                 # 0 = no upper size cap in the selection (arms below can have one)
   min_contig_n50: 0                                # 0 = no filter (user, 2026-11-11: include the families with only fragmented assemblies); the plan had 20000. Unknown N50 (JGI metadata) is always kept
-  external_genomes: "../tree_workflow/output/external/metadata/external_genomes.tsv"   # Bin Chicken genomes (cluster representatives)
+  external_genomes: "outputs/external_sets/bc-euks/metadata/external_genomes.tsv"   # Bin Chicken genomes (cluster representatives)
   external_n: 0                                    # 0 = all; else a seeded random subset of this size
   include_unresolved: true                         # also the 263 unresolved P10K genomes (they reach the tree through the external route; user, 2026-11-11)
   # test subset: 12 families spread over the major groups and sizes (nearest to a size quantile of the clade; up to test_max_genome_mb) + 6 Bin Chicken genomes spread over size

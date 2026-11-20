@@ -1,0 +1,100 @@
+# External genome sets (bc-euks, rumen-euks): BUSCO, QC, checkm2-style report, galah, taxonomy and aggregation of every set.
+# The rules are annotation-main's (rules/external_sets.smk); stage 1b (subworkflows/genomes.smk, target `external_sets`) and the
+# tree (tree_workflow/snakefile) both include them. Every path here starts with "../": it resolves the same from annotation_workflow/
+# and from tree_workflow/, so both runs mean the same files (and the manifest rows written from either work in both).
+external:
+  # Genome sets placed among the references: one tree per set (references + that set).
+  # BUSCO results are kept per group (outputs/external_sets/external/busco/<group>/<genome>/), so genomes several sets share
+  # (the unresolved reference genomes, the outgroup) run once, in group "external", where their results already are.
+  sets:
+    bc-euks:
+      # "external": the folder the 640 Bin Chicken BUSCO results were written to before sets existed
+      group_name: "external"
+      genome_manifest: "../tree_workflow/inputs/external_genomes.paths"
+      cluster_table: "/work/microbiome/binchicken/DeepOceanEukaryotes/clusters/genome_clusters_95.tsv"
+      cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
+      ncbi_taxid_map: "../tree_workflow/inputs/external_genome_taxids.tsv"
+      # Also run the metapackage genomes with tax_status "unresolved" (no usable lineage; 263 p10k genomes) through
+      # this route, so the tree takes them as targets. Their sequences are dropped from the metapackage on purpose.
+      include_unresolved: true
+    rumen-euks:
+      group_name: "rumen-euks"
+      # every *.fna here is a candidate (1,930 bins, up to 5.8 Gb)
+      genome_dir: "/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/bins"
+      # EukCC table (MAG_ID = file name, completeness, contamination, ncbi-taxon-ID, NCBI-taxa): goes into the tree metadata only.
+      # Its lineage is not used as a reference label (not trusted), so the bins stay targets of the novelty calls.
+      eukcc_table: "/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/1930_eukcc_taxa_merged.tsv"
+      # no cluster table: BUSCO + QC run on every bin, then galah clusters the bins that passed on whole-genome ANI and takes
+      # the member with the highest marker occupancy (as the metapackage does)
+      derep_ani: 95
+      include_unresolved: true
+
+  outgroup:
+    enabled: false
+    name: "outgroup"
+    genome_manifest: "../tree_workflow/metadata/asgard_genomes.csv"
+
+  # the reference genomes (stage 1b): their taxonomy (tax IDs, unresolved genomes) and manifest (paths relative to annotation_workflow/)
+  references:
+    taxonomy_mapping: "../annotation_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv"
+    genome_manifest: "../annotation_workflow/outputs/metadata/manifests/genomes_to_process.paths"
+
+  busco:
+    lineage: "eukaryota_odb12"
+    mode: "genome"
+    condense: true   # keep full_table + 3 condensed files per genome (see metapackage_workflow/scripts/busco_run.py)
+    min_complete_markers: 20
+    # Include Duplicated BUSCO genes, each represented by its top-scoring copy (one sequence per
+    # gene per genome). Keep equal to busco.quality_control.use_multi_copy of config/genomes.yaml,
+    # which produces the base genomes' sequences.
+    use_multi_copy: true
+    # Which copy represents a Duplicated gene: "peer" (highest mean identity to Complete copies of
+    # the same gene from the same taxon) or "top_score" (best BUSCO score). Applies to the external
+    # and subset aggregations, where peers are only the genomes of that aggregation; the base
+    # genomes' choice is busco.quality_control.multi_copy_selection in config/genomes.yaml.
+    multi_copy_selection: peer
+    multi_copy_min_gain: 0.02   # see config/genomes.yaml
+
+  aggregation:
+    min_sequences_per_gene: 20
+    allow_missing_taxonomy: true  # keep genomes/sequences without taxonomy (needed for tree building)
+
+  ncbi:
+    email: "mitcheja@qut.edu.au"
+    strict_requery: false
+
+  resources:
+    busco_threads: 4
+    # run_external_busco requests per genome: minutes = base + per_mb x genome size, memory likewise, both x attempt.
+    # Measured (BUSCO head-to-head, 1,622 miniprot runs at 4 threads, 2026-11-11): 2.3 Gb took 39 min and <= 30 GB,
+    # 0.9 Gb up to 51 min; the requests are ~2x that and reach ~5.3 h / 97 GB for the 5.8 Gb rumen bin.
+    busco_base_minutes: 30
+    busco_minutes_per_mb: 0.05
+    busco_base_mem_mb: 4000
+    busco_mem_mb_per_mb: 16
+    # galah on whole genomes (rumen-euks: 1,930 bins, 97 Gb)
+    galah_threads: 32
+
+  # one folder per set (outputs/external_sets/<set>/); BUSCO results per group, shared by the sets
+  paths:
+    metadata:
+      manifest_table: "../annotation_workflow/outputs/external_sets/{set}/metadata/external_genomes.tsv"
+      busco_qc: "../annotation_workflow/outputs/external_sets/{set}/metadata/busco_quality_control_results.tsv"
+      checkm2: "../annotation_workflow/outputs/external_sets/{set}/metadata/checkm2_quality_report.tsv"
+      # galah sets: QC of every candidate bin, before dereplication (busco_qc / checkm2 then cover the representatives)
+      busco_qc_candidates: "../annotation_workflow/outputs/external_sets/{set}/metadata/busco_quality_control_candidates.tsv"
+      checkm2_candidates: "../annotation_workflow/outputs/external_sets/{set}/metadata/checkm2_quality_report_candidates.tsv"
+      galah_genomes: "../annotation_workflow/outputs/external_sets/{set}/metadata/galah_genomes.txt"
+      galah_genome_info: "../annotation_workflow/outputs/external_sets/{set}/metadata/galah_genome_info.csv"
+      galah_clusters: "../annotation_workflow/outputs/external_sets/{set}/metadata/galah_clusters.tsv"
+    busco:
+      full_table: "../annotation_workflow/outputs/external_sets/external/busco/{group}/{genome_acc}/run_eukaryota_odb12/full_table.tsv"
+      outdir: "../annotation_workflow/outputs/external_sets/external/busco/{group}"
+    aggregate:
+      sequences_dir: "../annotation_workflow/outputs/external_sets/{set}/singlem_input"
+      genome_protein_files: "../annotation_workflow/outputs/external_sets/{set}/singlem_genome_input/genome_protein_files.txt"
+      hmms_and_names: "../annotation_workflow/outputs/external_sets/{set}/singlem_genome_input/hmms_and_names_busco.tsv"
+    # shared by every set, so every tree has the same reference labels and no set re-queries NCBI
+    taxonomy:
+      taxid_manifest: "../annotation_workflow/outputs/external_sets/taxonomy/taxid_manifest.tsv"
+      ncbi_rebuilt_taxonomy: "../annotation_workflow/outputs/external_sets/taxonomy/taxonomy_mapping_rebuilt.tsv"

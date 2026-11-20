@@ -2,6 +2,7 @@
 
 Run from annotation_workflow/ (the data root: every path here and in the manifests is relative to it), after stage 1a (download):
     serpent -s subworkflows/genomes.smk --rerun-triggers mtime --keep-going
+    serpent -s subworkflows/genomes.smk external_sets --rerun-triggers mtime --keep-going   # the external genome sets
 The metapackage and the tree read these outputs by path. Scripts, helpers and pixi envs are still metapackage_workflow's.
 """
 import sys
@@ -251,3 +252,11 @@ checkpoint dereplicate_genomes:
         env("galah")
     script:
         str(SCRIPTS_DIR / "dereplicate_genomes.py")
+
+# The external genome sets (bc-euks, rumen-euks), per set; the tree includes the same rules. Included last, so its
+# globals cannot shadow the ones above.
+include: "../rules/external_sets.smk"
+
+rule external_sets:
+    input:
+        EXTERNAL_SET_TARGETS
