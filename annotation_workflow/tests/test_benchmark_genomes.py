@@ -90,6 +90,14 @@ class TestRefseq(unittest.TestCase):
         self.assertEqual((by["A1"]["source"], by["GCA_1.1"]["source"]), ("p10k", "refseq"))
         self.assertEqual(sorted({r["refset"] for r in rows}), ["alveolata", "ascomycota"])
 
+    def test_phylum_extremes_take_the_highest_and_lowest_n50(self):
+        cand = {acc: {"genome_acc": acc, "refset": "ascomycota"} for acc in ("A", "B", "C", "D", "E")}
+        taxonomy = [{"acc": "A", "phylum": "P1"}, {"acc": "B", "phylum": "P1"}, {"acc": "C", "phylum": "P1"}, {"acc": "D", "phylum": "P2"}, {"acc": "E", "phylum": ""}]
+        stats = [{"genome_acc": "A", "contig_n50": "500"}, {"genome_acc": "B", "contig_n50": "9000"}, {"genome_acc": "C", "contig_n50": "40"},
+                 {"genome_acc": "D", "contig_n50": "70"}, {"genome_acc": "E", "contig_n50": "10"}]
+        got = {(r["phylum"], r["n50_rank"]): r["genome_acc"] for r in bg.phylum_extremes(cand, stats, taxonomy)}
+        self.assertEqual(got, {("P1", "high"): "B", ("P1", "low"): "C", ("P2", "only"): "D"})      # E has no phylum
+
     def test_read_refseq_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "s.txt"

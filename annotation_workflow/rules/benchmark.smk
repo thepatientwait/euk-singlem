@@ -14,7 +14,10 @@ def _flag_bm(name):
 # `--config benchmark_panel_a=true`: the genomes are panel A of benchmark v2 (RNA-seq truth families, small genomes first) instead of `genomes_per_refset` per refset;
 # its own folder, so the results of the two modes never mix
 PANEL_A = _flag_bm("panel_a")
-BM_DIR = f"{ANN}/benchmark" + ("_panel_a" if PANEL_A else "")
+# `--config benchmark_per_phylum=true`: two genomes of every phylum with a candidate, the highest and the lowest contig N50 (assemblies of different quality); its own folder too
+PER_PHYLUM = _flag_bm("per_phylum")
+BM_MODE = "_panel_a" if PANEL_A else "_per_phylum" if PER_PHYLUM else ""
+BM_DIR = f"{ANN}/benchmark{BM_MODE}"
 
 
 def _first(files):
@@ -102,13 +105,14 @@ checkpoint benchmark_genomes:
         p10k = str((ROOT / BM["p10k_meta"]).resolve()),
         per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"])),
         panel = lambda w, input: (f"--panel {_first(input.panel)} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
-                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else ""
+                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else "",
+        per_phylum = (f"--per-phylum --stats {(ROOT / BP['assembly_stats']).resolve()} --taxonomy {(ROOT / GENOME_CFG['taxonomy_mapping']).resolve()}") if PER_PHYLUM else ""
     localrule: True
     log:
         log_path("benchmark_genomes")
     shell:
         "exec > {log} 2>&1; {PYTHON} {params.script} select {params.config} {input.genomes} {params.p10k} {output.table} --per-refset {params.per_refset} "
-        "--refseq {input.refseq} {params.panel}"
+        "--refseq {input.refseq} {params.panel} {params.per_phylum}"
 
 
 checkpoint benchmark_panel:
@@ -362,7 +366,7 @@ rule bm_collect:
         "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.results} {output.summary} {output.per_og} {output.runtime} {output.per_model} {output.busco}"
 
 
-BM_NB = "annotator_benchmark" + ("_panel_a" if PANEL_A else "")
+BM_NB = f"annotator_benchmark{BM_MODE}"
 
 
 rule annotator_benchmark_notebook:
@@ -380,7 +384,7 @@ rule annotator_benchmark_notebook:
     params:
         notebook = str(ROOT / "notebooks" / "annotator_benchmark.ipynb"),
         nb_params = lambda w, input: {
-            "label": ("test subset" if TEST else "all benchmark genomes") + (", panel A" if PANEL_A else ""),
+            "label": ("test subset" if TEST else "all benchmark genomes") + (", panel A" if PANEL_A else ", per phylum" if PER_PHYLUM else ""),
             "benchmark_dir": str((ROOT / BM_DIR).resolve()),
             "out_dir": str((ROOT / NOTEBOOK_DIR / "tables" / BM_NB).resolve()),
             "narrative_dir": str(TREE_SCRIPTS),
@@ -408,7 +412,7 @@ rule annotator_benchmark_notebook:
 
 
 # Publication figures of the benchmark: the same code plots any run (test subset, panel A, full references); only BM_DIR changes
-FIG_RUN = ("test_subset" if TEST else "all") + ("_panel_a" if PANEL_A else "")
+FIG_RUN = ("test_subset" if TEST else "all") + BM_MODE
 FIG_STYLES = ["print", "duotone"]
 
 
