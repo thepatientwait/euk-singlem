@@ -140,6 +140,11 @@ Goal: the tool for tier A (fungi + P10K + algae, 6.7k genomes, 0.39 Tbp) and `ma
 - [ ] D5. Proteins without an OrthoDB hit are ignored; if the share is large, cluster them (MMseqs2) across the discovery genomes to find families OrthoDB lacks.
 - [ ] D6. Compare the two candidate sets on the same genomes (OrthoDB-table candidates vs discovery candidates): overlap, and coverage after placement (greedy curves).
 
+## Workflow split (branch `refactor-annotation`; ARCHITECTURE "Workflow split")
+- [ ] W1. **User**: say when to merge (after derep / metapackage / tree for the conference); then run `annotation_workflow/scripts/move_genome_data.sh` (dry, then `--apply`) with nothing queued.
+- [ ] W2. Rebase onto `annotation` once the Errno 7 fix of `dereplicate_genomes` lands (the rule moved to `annotation_workflow/subworkflows/genomes.smk`: port the fix there).
+- [ ] W3. After `tree-multiset` merges: tree external BUSCO / QC / checkm2 / taxonomy / aggregation into stage 1b per `{set}`; dry runs per set.
+
 ## Next to build
 
 5. **TSA transcriptomes** (branch `transcripts`; code done, runs pending).

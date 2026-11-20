@@ -4,12 +4,24 @@ Everything here is run by you from your login shell (the assistant's sandbox onl
 small trials). Each step says what to expect and what to paste back if something looks wrong.
 `serpent` is the user's alias for `snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua` (the profile sets `use-conda` and the `snakemake_mqsub` submitter; it does NOT add `--keep-going`, so add it for multi-job runs); run it from inside the workflow directory.
 
+## Layout since the workflow split (branch `refactor-annotation`): move the genome data once
+
+Download, BUSCO, QC, marker CDS and derep are annotation-main's (`annotation_workflow/subworkflows/`), with `annotation_workflow/` as the data root;
+the benchmarks are their own entry points (`annotation_workflow/benchmarks/*.smk`); the metapackage and the tree read annotation-main's outputs by path.
+After the merge, with no metapackage / annotation / tree job running or queued, move the data once (instant `mv`, mtimes kept, absolute genome paths in the
+annotation and tree tables rewritten; the first command only prints):
+```bash
+bash annotation_workflow/scripts/move_genome_data.sh            # from the repo root: prints every mv / rewrite
+bash annotation_workflow/scripts/move_genome_data.sh --apply
+```
+Then the dry runs of step 1 A should say "Nothing to be done" and the metapackage / tree dry runs plan what they planned before.
+
 ## 0. Free disk space first (BUSCO results are ~340 MB each)
 
 ```bash
-cd metapackage_workflow
-pixi run python scripts/condense_busco_runs.py outputs/busco                       # report only: how much would be freed
-pixi run python scripts/condense_busco_runs.py outputs/busco --apply --threads 8   # do it (or: mqsub -t 8 -m 8 --hours 4 -- ...)
+cd annotation_workflow
+../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py outputs/busco                       # report only
+../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py outputs/busco --apply --threads 8   # do it
 cd ../tree_workflow
 ../metapackage_workflow/.pixi/envs/default/bin/python ../metapackage_workflow/scripts/condense_busco_runs.py output/external/busco --apply --threads 8
 xargs -a output/external/metadata/stale_busco_dirs.txt rm -rf                      # the 108 stale external BUSCO dirs (list is in that file)
@@ -19,20 +31,20 @@ Expect: `{'condensed_now': ~9000}; freed ~3000 GB`-sized numbers; nothing downst
 ## 1. Phase 2 (BUSCO etc.), scoped 2026-11-17: no animals / land plants except one genome per family
 
 Predictor: BUSCO's default miniprot (decided 2026-11-17 from the head-to-head, `annotation_workflow/PLAN_busco_predictor.md`; the 9,830 existing results stay).
-`busco.selection_file` (config) lists the genomes phase 2 works on; `scripts/select_phase2_genomes.py` writes it (in scope = phylum not in the annotation
+`busco.selection_file` (`annotation_workflow/config/genomes.yaml`) lists the genomes phase 2 works on; `scripts/select_phase2_genomes.py` writes it (in scope = phylum not in the annotation
 config's `skip_phyla`; of skipped phyla one genome per family: an already-done one, else the smallest assembly with N50 >= 20 kb, families with only genomes > 3 Gb get none; `--rank class` = 104 instead of 2,315 representatives).
 `run_busco` takes the genome as `ancient()` because the genome files are newer than the old results (otherwise all 9.8k finished genomes would rerun).
 ```bash
-cd metapackage_workflow
-python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt     # ~10 s; 23,087 genomes, 9,805 done, 13,282 to run (~5.6k CPU-h estimated)
+cd annotation_workflow
+python ../metapackage_workflow/scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt     # ~10 s; 23,087 genomes, 9,805 done, 13,282 to run (~5.6k CPU-h estimated)
 grep -c /tsa/ outputs/metadata/manifests/genomes_to_process.paths                                  # expect 377
 # A. BUSCO + QC only. --forcerun is needed: the old QC manifest (2026-10-20) exists, and Snakemake does not regenerate missing upstream files for an up-to-date target
 #    ("Nothing to be done"). Target FIRST: --forcerun / --configfile swallow every word after them.
-serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going --forcerun busco_results_quality_control
-# B. then the dereplicated species set (marker CDS + galah/skani; the config file switches singlem.derep.preserve_all_species on for this run only)
-serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/dereplicated_genome_representatives.txt --configfile config/derep_all_species.yaml --rerun-triggers mtime --keep-going --forcerun dereplicate_genomes
+serpent -s subworkflows/genomes.smk outputs/metadata/qc/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going --forcerun busco_results_quality_control
+# B. then the dereplicated species set (marker CDS + galah/skani; the config file switches derep.preserve_all_species on for this run only)
+serpent -s subworkflows/genomes.smk outputs/metadata/qc/dereplicated_genome_representatives.txt --configfile config/derep_all_species.yaml --rerun-triggers mtime --keep-going --forcerun dereplicate_genomes
 ```
-Dry run 2026-11-17 of the whole file with this config: 13,282 `run_busco` (+ 8,928 `extract_transcripts` of the full DAG). `config/derep_all_species.yaml` sets `singlem.derep.preserve_all_species: true` (every species keeps a representative = the reference species set) for run B only; the shared default stays false (the tree's derep variants read it).
+Dry run 2026-11-17 of the whole file with this config: 13,282 `run_busco` (+ 8,928 `extract_transcripts` of the full DAG). `config/derep_all_species.yaml` sets `derep.preserve_all_species: true` (every species keeps a representative = the reference species set) for run B only; the shared default stays false (the tree's derep variants read it).
 
 ## 2. Annotation workflow, test subset (a few genomes per group, ~10-20 min plus ~5 GB of downloads)
 
@@ -62,9 +74,9 @@ submitting, e.g. run `check_run.py` on the test subset first and look at the pla
 
 ```bash
 cd annotation_workflow
-serpent --config test_subset=true run_benchmark=true      # one benchmark genome per refset, ~20 min; needs the test subset's refsets
+serpent -s benchmarks/annotator.smk --config test_subset=true      # one benchmark genome per refset, ~20 min; needs the test subset's refsets
 pixi run python scripts/check_run.py --test-subset
-serpent --config run_benchmark=true                       # 3 genomes per refset (config benchmark.*); 4 tools each, hours; or put on the queue
+serpent -s benchmarks/annotator.smk                       # 3 genomes per refset (config benchmark.*); 4 tools each, hours; or put on the queue
 ```
 Results: `outputs/annotation/benchmark/{summary,per_og,per_model,runtime}.tsv` (`per_model` = where each predicted gene sits in the published
 annotation; `truth.tsv` per genome has the evidence tier of each marker OG: look at `weak_reason` to see why an OG was not strong; `benchmark.truth_tier: any` scores all) and the notebook `notebooks/rendered/annotator_benchmark.ipynb`
@@ -76,7 +88,7 @@ can be put there by hand and Snakemake will use them. The genome's own species a
 
 ```bash
 cd annotation_workflow
-serpent benchmark_panel                      # panel A (60 truth-rich families) + panel B (250 random): outputs/benchmark_panel/panel.tsv
+serpent -s benchmarks/annotator.smk benchmark_panel                      # panel A (60 truth-rich families) + panel B (250 random): outputs/benchmark_panel/panel.tsv
 python scripts/benchmark_panel.py provenance outputs/benchmark_panel/panel.tsv outputs/benchmark_panel/panel_provenance.tsv --only-panel A   # needs NCBI
 ```
 Uses the truth-source scan in `outputs/benchmark_panel/scan/` (rerun `scripts/scan_truth_sources.py` to refresh it). Settings: `benchmark_panel:` in the config.
@@ -86,7 +98,7 @@ Uses the truth-source scan in `outputs/benchmark_panel/scan/` (rerun `scripts/sc
 ```bash
 cd annotation_workflow
 pixi install --all
-serpent outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv      # Cryptococcus depauperatus, 16 Mb: plan, HISAT2 index, align the judge runs, truth
+serpent -s benchmarks/annotator.smk outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv      # Cryptococcus depauperatus, 16 Mb: plan, HISAT2 index, align the judge runs, truth
 cut -f1-3 outputs/benchmark_panel/truth/GCF_001720195.1/runs.tsv | head     # which runs went to evidence / judge (never the same study or sample)
 awk -F'\t' 'NR>1{n++; c+=($NF=="yes")} END{print n, "junctions,", c/n, "canonical"}' outputs/benchmark_panel/truth/GCF_001720195.1/judge_truth.tsv
 ```
@@ -97,9 +109,9 @@ Expect ~10-30k junctions and mostly canonical (GT-AG) motifs for a fungus. Each 
 
 ```bash
 cd annotation_workflow
-serpent outputs/annotation/test_subset/discovery/candidates.tsv --config test_subset=true   # 200 families, 365 genomes (discovery.test_families): Augustus ~400-650 CPU-h, DIAMOND, candidates
+serpent -s benchmarks/discovery.smk outputs/annotation/test_subset/discovery/candidates.tsv --config test_subset=true   # 200 families, 365 genomes (discovery.test_families): Augustus ~400-650 CPU-h, DIAMOND, candidates
 cat outputs/annotation/test_subset/discovery/candidates_summary.txt                       # genomes, families, multi-genus families, candidates and conservation per clade
-serpent outputs/annotation/discovery/candidates.tsv                                       # all 643 families / 1,083 genomes (~600 CPU-h of Augustus, DIAMOND not measured yet)
+serpent -s benchmarks/discovery.smk outputs/annotation/discovery/candidates.tsv                                       # all 643 families / 1,083 genomes (~600 CPU-h of Augustus, DIAMOND not measured yet)
 ```
 Then set `markers.candidate_source: discovery` in `config/config.yaml` (the rule `og_candidates_from_discovery` takes over from `og_candidates`) and run steps 2-3 as usual. Needs the
 OrthoDB sequences and DIAMOND index of step 2 (`orthodb_diamond_index`). Look first at the share of proteins that got an OG (`assign_stats.tsv` of a genome) and at the median conservation.
@@ -108,8 +120,8 @@ OrthoDB sequences and DIAMOND index of step 2 (`orthodb_diamond_index`). Look fi
 
 ```bash
 cd annotation_workflow
-serpent -n outputs/annotation/discovery/candidates.tsv          # dry run first: expect ONE fetch_orthodb_file (the 35 GB og_aa_fasta), orthodb_fasta, orthodb_diamond_index, 178 x (disc_augustus, disc_proteins, disc_diamond, disc_assign)
-serpent outputs/annotation/discovery/candidates.tsv --keep-going
+serpent -s benchmarks/discovery.smk -n outputs/annotation/discovery/candidates.tsv          # dry run first: expect ONE fetch_orthodb_file (the 35 GB og_aa_fasta), orthodb_fasta, orthodb_diamond_index, 178 x (disc_augustus, disc_proteins, disc_diamond, disc_assign)
+serpent -s benchmarks/discovery.smk outputs/annotation/discovery/candidates.tsv --keep-going
 cat outputs/annotation/discovery/candidates_summary.txt
 ```
 `discovery.max_families: 100` (178 genomes, 7.8 Gbp, 47 families with several genera). The chain: download the 35 GB sequence file -> `orthodb_fasta` (joins it with the eukaryote OG table into `>gene|og`; 24 GB, hours) ->
@@ -130,9 +142,9 @@ Paste the summary back: the DIAMOND memory / time against the full database are 
 ```bash
 cd annotation_workflow
 pixi install --all                                                      # once: env `rnaseq` (hisat2)
-serpent outputs/benchmark_panel/truth/truth_reports.tsv --config test_subset=true --resources ena_conn=8    # the 9 test-subset benchmark genomes: plan the runs, align the EVIDENCE and JUDGE sets, truth, quality report
+serpent -s benchmarks/annotator.smk outputs/benchmark_panel/truth/truth_reports.tsv --config test_subset=true --resources ena_conn=8    # the 9 test-subset benchmark genomes: plan the runs, align the EVIDENCE and JUDGE sets, truth, quality report
 column -t outputs/benchmark_panel/truth/truth_reports.tsv | cut -c1-200                # junctions, canonical share, evidence/judge reproducibility, agreement with the published annotation
-serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true        # every tool scored against the RNA-seq junctions (gw_* columns, notebook section 2c)
+serpent -s benchmarks/annotator.smk --config test_subset=true benchmark_rnaseq_truth=true        # every tool scored against the RNA-seq junctions (gw_* columns, notebook section 2c)
 ```
 Per genome the alignment budget is `rnaseq_truth.max_gbp_set` Gbp for each of the evidence and judge sets (20 + 20 Gbp in a full run; the test subset uses `test_max_gbp_set` = 6 Gbp and 2 runs per set). `ena_conn` limits simultaneous ENA downloads. Look first at `truth_reports.tsv`: `evidence_confirmed` / `judge_found_10plus`
 tell how reproducible the truth is (they cap what any tool can agree on), `canonical_share` should be > 0.9 for most genomes, and `published_introns_supported` shows how well the published annotation agrees with the RNA-seq.
@@ -152,8 +164,8 @@ Measured cost (CPU-s = a + b x Mb): miniprot 922 + 4.4, MetaEuk 333 + 37, August
 **Stage 2: the full panel (4,866 BUSCO jobs, 4,830 after reusing the 36 pilot runs that are in it; projected ~1,500 CPU-h: miniprot ~500, MetaEuk ~800, Augustus ~160; a few hours to a day of wall time depending on the queue).**
 ```bash
 cd annotation_workflow
-serpent -n outputs/annotation/busco_compare/summary.tsv --config run_busco_compare=true          # only bc_panel + bc_collect: the panel is a checkpoint
-serpent outputs/annotation/busco_compare/summary.tsv --config run_busco_compare=true busco_retries=1 --keep-going --rerun-triggers mtime
+serpent -s benchmarks/busco_predictor.smk -n outputs/annotation/busco_compare/summary.tsv          # only bc_panel + bc_collect: the panel is a checkpoint
+serpent -s benchmarks/busco_predictor.smk outputs/annotation/busco_compare/summary.tsv --config busco_retries=1 --keep-going --rerun-triggers mtime
 python scripts/busco_compare.py report --panel outputs/annotation/busco_compare/panel.tsv --runs outputs/annotation/busco_compare/runs --predictors miniprot metaeuk augustus
 head -n 30 outputs/annotation/busco_compare/panel_summary.txt                                    # expect 719 reference + 903 Bin Chicken genomes
 ```
@@ -163,11 +175,11 @@ the last 30 lines of `logs/bc_run/<arm>/<acc>.log`; to redo a failed genome dele
 
 Then the comparison, the phase-2 projection and the notebook (the ceiling is optional and needs network):
 ```bash
-serpent notebooks/rendered/busco_predictor/busco_predictor.ipynb --config run_busco_compare=true          # bc_compare + bc_phase2_sizes (~2 min) + notebook
+serpent -s benchmarks/busco_predictor.smk notebooks/rendered/busco_predictor/busco_predictor.ipynb          # bc_compare + bc_phase2_sizes (~2 min) + notebook
 # ceiling: panel genomes with a published proteome (P10K protein URL, RefSeq twin), BUSCO -m proteins on each
-serpent outputs/annotation/busco_compare/ceiling_list.tsv --config run_busco_compare=true busco_ceiling=true
+serpent -s benchmarks/busco_predictor.smk outputs/annotation/busco_compare/ceiling_list.tsv --config busco_ceiling=true
 wc -l outputs/annotation/busco_compare/ceiling_list.tsv                                          # check before the downloads start
-serpent notebooks/rendered/busco_predictor/busco_predictor.ipynb --config run_busco_compare=true busco_ceiling=true --resources orthodb_conn=2 --keep-going
+serpent -s benchmarks/busco_predictor.smk notebooks/rendered/busco_predictor/busco_predictor.ipynb --config busco_ceiling=true --resources orthodb_conn=2 --keep-going
 ```
 The executed notebook, with every table (CSV) and figure (PNG + SVG), is in `notebooks/rendered/busco_predictor/` (gitignored like the other rendered notebooks: copy the folder to keep it with the verdict); the key
 findings and the decision-rule verdict are its first cells. **Paste back** the verdict cell and `tables/decision_ranking.csv`. If the verdict is a switch: edit `metapackage_workflow/scripts/run_busco.py` (add the
@@ -190,7 +202,7 @@ assembly report (`benchmark_genomes.py fix-contigs`), a panel A genome list (`--
 **Step 1 (day 0, any time, no merge needed; code of `annotation` as it is): the first scored run of the 9 test genomes.** Needs the RNA-seq truth of 2026-11-09 (it is on disk) and the test subset's marker references.
 ```bash
 cd annotation_workflow
-serpent --config test_subset=true run_benchmark=true benchmark_rnaseq_truth=true --keep-going        # 102 jobs before the merge, 121 after (adds bm_proteome, bm_busco): 9 x (reference, truth, 4 tools, 4 comparisons) + collect + notebook; Augustus on 41-82 Mb ~ 1 h each
+serpent -s benchmarks/annotator.smk --config test_subset=true benchmark_rnaseq_truth=true --keep-going        # 102 jobs before the merge, 121 after (adds bm_proteome, bm_busco): 9 x (reference, truth, 4 tools, 4 comparisons) + collect + notebook; Augustus on 41-82 Mb ~ 1 h each
 ```
 Expect `outputs/annotation/test_subset/benchmark/{summary,runtime,per_og,per_model}.tsv` and `notebooks/rendered/test_subset/annotator_benchmark.ipynb`. Tell the agent it finished (the files are readable from the sandbox; nothing to paste).
 Known and intended with this code version: *Naegleria* still has contig names that do not fit (fixed on the branch), the *Trypanosoma* and *Blepharisma* RNA numbers are to be ignored (excluded on the branch); the test-subset marker references are tiny
@@ -208,13 +220,13 @@ grep -c ">" outputs/annotation/markers/refsets/*.faa                       # exp
 **Step 4 (day 1 after the merge, ~10 min): look at the genome list before anything expensive runs.**
 ```bash
 cd annotation_workflow
-serpent outputs/annotation/benchmark_panel_a/genomes.tsv --config benchmark_panel_a=true
+serpent -s benchmarks/annotator.smk outputs/annotation/benchmark_panel_a/genomes.tsv --config benchmark_panel_a=true
 column -t -s$'\t' outputs/annotation/benchmark_panel_a/genomes.tsv | cut -c1-200      # 28 genomes: 10 RefSeq, 5 P10K, 13 with no published annotation (source panel_rna), 849 Mb in total
 ```
 **Step 5 (day 1-2): the panel A run** (RNA-seq truth of the judge set only, 10 Gbp per genome; 4 tools; BUSCO on 4 proteomes + the published one; cost scaling on one genome). Needs `pixi install --all` once (env `rnaseq` and `busco` exist already).
 ```bash
 cd annotation_workflow
-serpent notebooks/rendered/annotator_benchmark_panel_a.ipynb --config run_benchmark=true benchmark_panel_a=true benchmark_rnaseq_truth=true benchmark_scaling=true --resources ena_conn=8 --keep-going
+serpent -s benchmarks/annotator.smk notebooks/rendered/annotator_benchmark_panel_a.ipynb --config benchmark_panel_a=true benchmark_rnaseq_truth=true benchmark_scaling=true --resources ena_conn=8 --keep-going
 ```
 ~560 jobs. Cost estimate: RNA alignment 28 x <= 10 Gbp (8-34 wall-min per Gbp, mostly download; CPU a third of it), Augustus ~850 Mb x ~1-1.7 CPU-min per Mb = 15-24 CPU-h, MetaEuk ~ 40 s per Mb, miniprot minutes, BUSCO
 proteins ~1 CPU-min each. Reads `outputs/annotation/benchmark_panel_a/` and writes the executed notebook `notebooks/rendered/annotator_benchmark_panel_a.ipynb` (decision memo = section 8, tables in

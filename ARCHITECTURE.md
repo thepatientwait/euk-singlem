@@ -22,8 +22,8 @@ JGI / NCBI / P10K  --download_data.smk-->  outputs/genomes/{fungi,algae,ncbi,p10
 | Path | What |
 |---|---|
 | `snakefile` | Orchestrator: runs phase 1 then phase 2 as nested snakemake calls; done-flags in `outputs/orchestration/*.done` (delete a flag to force a phase) |
-| `subworkflows/download_data.smk` | Phase 1. Rules: `download_jgi_metadata`, `jgi_request_restore`, `download_jgi_genome`, `download_p10k_metadata`, `discover_ncbi_genomes`, `build_unified_manifest`, `download_ncbi_genome`, `fetch_ncbi_taxonomy`, `cleanup_failed_genomes`, `write_genome_manifest`, plus `discover_tsa` (checkpoint) and `download_tsa` (NCBI TSA transcriptomes). `onsuccess/onerror` print the download summary |
-| `subworkflows/generate_metapackage.smk` | Phase 2 (~25 rules): `run_busco`, `busco_results_quality_control`, `extract_marker_cds`, `dereplicate_genomes` (galah on marker CDS), `aggregate_busco_sequences`, `graftm_create`, `intron_window`, `window_intron_summary`, `intron_survey_notebook`, `singlem_create`, off-target rules, `create_draft_metapackage`, `extract_transcripts`, `eukaryotic_transcripts`, `aggregate_transcript_taxonomy`, `make_nucleotide_sdb`, `create_final_metapackage` |
+| `subworkflows/download_data.smk` | Moved to `annotation_workflow/subworkflows/download_data.smk` (annotation-main stage 1a; see "Workflow split" below). Rules: `download_jgi_metadata`, `jgi_request_restore`, `download_jgi_genome`, `download_p10k_metadata`, `discover_ncbi_genomes`, `build_unified_manifest`, `download_ncbi_genome`, `fetch_ncbi_taxonomy`, `cleanup_failed_genomes`, `write_genome_manifest`, `discover_tsa`, `download_tsa` |
+| `subworkflows/generate_metapackage.smk` | Phase 2 (~25 rules; `run_busco`, QC, checkm2-style report, `extract_marker_cds`, `dereplicate_genomes` moved to `annotation_workflow/subworkflows/genomes.smk`): `aggregate_busco_sequences`, `graftm_create`, `intron_window`, `window_intron_summary`, `intron_survey_notebook`, `singlem_create`, off-target rules, `create_draft_metapackage`, `extract_transcripts`, `eukaryotic_transcripts`, `aggregate_transcript_taxonomy`, `make_nucleotide_sdb`, `create_final_metapackage` |
 | `config/config.yaml` | Behaviour (multicopy: `busco.quality_control.multi_copy_selection`/`multi_copy_min_gain`, `singlem.introns.*`, BUSCO, derep, download limits). `paths.yaml` = every output path. `secrets.yaml` = JGI token (gitignored). `dryrun.yaml` |
 | `helpers.py` | Config/paths loading, DAG filters (skip PURGED, present genomes), `get_genomes_with_transcripts_factory`, bool parsing of `--config` overrides |
 | `scripts/` | One script per rule. Key ones below. `marker_source: orthodb` (config or `--config`) builds from the annotation workflow's markers into `outputs/orthodb_markers/` |
@@ -111,101 +111,75 @@ Separate nested git repo (gitignored here). Early stage; `plan.md` holds the exp
 - Never rewrite reference database taxonomy names (asserted in `assign_taxonomy`).
 - Docs to keep fresh: `MEMORY.md` (state/decisions), `HISTORY.md` (append per session), `TODO.md`, this file.
 
-## Workflow split (DESIGN, 2026-11-19, awaiting the user's approval; branch `refactor-annotation`)
+## Workflow split (branch `refactor-annotation`; design approved 2026-11-19, steps 1-2 built, step 3 waits for `tree-multiset`)
 
-Target: download -> annotation-main (all genomes: references and every external set) -> tree (per set) and metapackage. Benchmarks are
-their own workflows. A rule is defined once; later stages read earlier outputs by path (the pattern the tree already uses for the metapackage).
+Target: download -> annotation-main (every genome: references and every external set) -> tree (per set) and metapackage. Benchmarks are their
+own entry points. A rule is defined once; later stages read earlier outputs by path (the pattern the tree already used for the metapackage).
 
-### Entry points after the split
+User decisions (2026-11-19): download lives in annotation-main; the genome data MOVES to `annotation_workflow/` (the new data root); discovery
+is a benchmark; `rt_*` stays with `bm_*` in one annotator benchmark. Gene prediction (2026-11-20, from the annotator benchmark): miniprot
+is accurate and ~480x cheaper than Augustus, so annotation-main uses miniprot for the broader gene prediction as well as for BUSCO (BUSCO's
+default predictor, already in use). Nothing new is built for this: it is the predictor choice the rules already make.
 
-| Entry point (run from) | Contents | Working directory |
+### Entry points (all run from `annotation_workflow/` unless noted)
+
+| Entry point | Contents |
+|---|---|
+| `subworkflows/download_data.smk` (stage 1a) | download, moved unchanged from the metapackage (config `config/genomes.yaml`, `config/genomes_paths.yaml`, `config/secrets.yaml`) |
+| `subworkflows/genomes.smk` (stage 1b) | `init_busco_lineage_cache`, `run_busco`, `busco_results_quality_control`, `build_checkm2_quality_report`, `extract_marker_cds`, `dereplicate_genomes` (moved verbatim) |
+| `snakefile` (stage 2) | OrthoDB download/subset/index (`rules/orthodb.smk`), own marker set (`rules/annotate.smk`, incl. `og_candidates_from_discovery`) |
+| `benchmarks/busco_predictor.smk` | `bc_*` (`rules/busco_compare.smk`) |
+| `benchmarks/annotator.smk` | `bm_*`, `benchmark_panel`, `rt_*` (`rules/benchmark.smk`, `benchmark_v2.smk`, `rnaseq_truth.smk`) |
+| `benchmarks/discovery.smk` | `disc_*` (`rules/discover.smk`; includes the annotator files for its genome list and panel settings) |
+| `metapackage_workflow/subworkflows/generate_metapackage.smk` | packages, windows, off-target, transcripts, metapackage, genome DB overview (`genome_assembly_stats`, notebook) |
+| `metapackage_workflow/snakefile` | orchestrator: phase 1 = stage 1a, phase 2 = stage 1b then the metapackage |
+| `tree_workflow/snakefile` | per-set tree, taxonomy, notebooks, publish; external BUSCO/QC/checkm2/aggregation still here until step 3 |
+
+`rules/common.smk` is the shared prelude of stage 2 and the benchmarks (config, `_flag`, `env`, `log_path`); the benchmark entry points
+include annotation-main's rule files, so a benchmark run still builds the refsets it needs. The `run_benchmark` / `run_busco_compare` switches
+are gone (the entry point replaces them); other `--config` switches are unchanged. Stage 1 still uses metapackage_workflow's scripts,
+`helpers.py` and pixi envs (`busco`, `galah`), which the tree shares; moving them would only change paths.
+
+### Data root and how consumers read it
+
+The manifests store paths relative to the data root (`outputs/busco/<group>/<acc>/...`, `outputs/genomes/...`); stage 1 runs in
+`annotation_workflow/`, so they stay as they are. Consumers:
+- metapackage: `config/paths.yaml` entries of annotation-main outputs start with `../annotation_workflow/`; `config/genomes.yaml` is loaded
+  first (one copy of the BUSCO QC switches the aggregation must agree with); `aggregate_busco_sequences.py` and `intron_window.py` take
+  `busco_base` (relative manifest rows resolve there, absolute ones stay); the derep manifest is read by path instead of from the checkpoint.
+- tree: `config.yaml` `metapackage:` paths of the genome manifest, taxonomy, QC and derep point to `../annotation_workflow/`; `ANNOTATION_ROOT`
+  is the base for manifest rows (unresolved genomes, subset, source groups).
+- annotation stage 2 / benchmarks: `genomes.metapackage_root: "."`, QC base `"."`, `busco_downloads`, `p10k_meta` now local.
+- CLI scripts: `select_phase2_genomes.py`, `download_summary.py`, `snapshot_intron_survey.py` read the data under `annotation_workflow/`.
+
+The move itself is `annotation_workflow/scripts/move_genome_data.sh` (RUNBOOK, top): `mv` of `outputs/{genomes,busco,derep}`,
+`outputs/metadata/{source,manifests,taxonomy}`, the moved QC / download-report files, `busco_downloads/` and `config/secrets.yaml`; mtimes are
+kept, so with `--rerun-triggers mtime` nothing reruns. The annotation and tree tables that hold ABSOLUTE genome paths (genome lists, panels,
+external metadata) are rewritten in place with their mtime kept. `.snakemake` metadata of the moved outputs stays behind in
+`metapackage_workflow/`, so params/code triggers have no record for them: use `--rerun-triggers mtime`, as the RUNBOOK already does.
+
+### Every rule -> its home
+
+| Now | Rules | Home |
 |---|---|---|
-| `annotation_workflow/genomes.smk` (annotation-main, stage 1) | download (all of `download_data.smk`), BUSCO, QC, checkm2-style report, marker CDS, derep, genome DB stats/notebook | `metapackage_workflow/` (set by `workdir:`; see "Outputs stay valid") |
-| `annotation_workflow/snakefile` (annotation-main, stage 2) | OrthoDB download/subset/index, own marker set (`annotate.smk`) | `annotation_workflow/` (unchanged) |
-| `annotation_workflow/benchmarks/busco_predictor.smk` | `busco_compare.smk` | `annotation_workflow/` |
-| `annotation_workflow/benchmarks/annotator.smk` | `benchmark.smk` + `benchmark_v2.smk` + `rnaseq_truth.smk` | `annotation_workflow/` |
-| `annotation_workflow/benchmarks/discovery.smk` (if discovery is a benchmark) | `discover.smk` | `annotation_workflow/` |
-| `metapackage_workflow/subworkflows/generate_metapackage.smk` | packages, windows, off-target, transcripts, metapackage | `metapackage_workflow/` (unchanged) |
-| `tree_workflow/snakefile` | per-set tree, taxonomy, notebooks, publish | `tree_workflow/` (unchanged) |
+| metapackage `download_data.smk` | all 15 | stage 1a |
+| metapackage `generate_metapackage.smk` | BUSCO, QC, checkm2-style report, marker CDS, derep (6) | stage 1b |
+| metapackage `generate_metapackage.smk` | the other ~25 (aggregation, packages, windows, off-target, transcripts, genome DB) | metapackage |
+| tree | `build_external_manifest_table`, `init_external_busco_lineage_cache`, `run_external_busco`, `external_busco_results_quality_control`, `external_build_checkm2_quality_report`, `build_external_taxid_manifest`, `rebuild_taxonomy_mapping`, `aggregate_external_busco_sequences` | stage 1b per `{set}` (step 3, after `tree-multiset`) |
+| tree | the rest (subset, merge, alignment, tree, RED, taxonomy, notebooks, publish) | tree |
+| annotation `snakefile` + `annotate.smk` | OrthoDB rules (7), `genome_list` ... `annotation_qc_notebook` (11) | stage 2 |
+| annotation `busco_compare.smk` | `bc_*` (8), `busco_predictor_notebook` | busco_predictor benchmark |
+| annotation `benchmark*.smk`, `rnaseq_truth.smk` | `benchmark_candidates`, `bm_*`, `benchmark_genomes`, `benchmark_panel`, notebook, `rt_*` | annotator benchmark |
+| annotation `discover.smk` | `discovery_panel`, `disc_*`, `discovery_candidates` | discovery benchmark |
 
-The benchmark entry points and annotation-main stage 2 share one prelude (`rules/common.smk` = the current top of `snakefile`: config, `_flag`,
-`env`, `log_path`, env check), the same `config/config.yaml`, scripts, pixi envs and `outputs/`. So every output path stays the same. The
-`run_benchmark` / `run_busco_compare` switches only add targets to `rule all`; the entry point replaces them (`--config` overrides such as
-`test_subset`, `benchmark_panel_a`, `busco_ceiling` stay).
+Marker extraction: `extract_marker_cds` moved (step 2). The per-gene FASTAs (`aggregate_busco_sequences`) stay in the metapackage for the
+references (its subset / `marker_source: orthodb` / derep modes are metapackage-only); in step 3 the tree's `aggregate_external_busco_sequences`
+becomes stage 1b's per-set aggregation.
 
-### Every current rule -> new home
+### Steps
 
-| Now | Rules | New home |
-|---|---|---|
-| `metapackage_workflow/subworkflows/download_data.smk` | all 15 (`download_jgi_metadata` ... `write_genome_manifest`, `discover_tsa`, `download_tsa`) | annotation-main stage 1 (`annotation_workflow/rules/download.smk`, moved unchanged) |
-| `metapackage_workflow/snakefile` (orchestrator) | `run_download_subworkflow`, `run_generate_subworkflow` | stays; phase 1 points at `genomes.smk` (one path) |
-| `generate_metapackage.smk` | `init_busco_lineage_cache`, `run_busco`, `busco_results_quality_control`, `build_checkm2_quality_report`, `extract_marker_cds`, `dereplicate_genomes` | annotation-main stage 1 (`annotation_workflow/rules/busco.smk`) |
-| `generate_metapackage.smk` | `genome_assembly_stats`, `genome_database_notebook` | annotation-main stage 1 (genome DB overview; the benchmarks read `genome_assembly_stats.tsv`) |
-| `generate_metapackage.smk` | `make_subset_manifest`, `aggregate_busco_sequences`, `graftm_create`, `intron_window`, `window_intron_summary`, `intron_survey_notebook`, `singlem_create`, `singlem_chainsaw`, `acquire_and_concat_hmms`, off-target rules (4), `singlem_regenerate`, `filter_invalid_singlem_packages`, `create_draft_metapackage`, `extract_transcripts`, `eukaryotic_transcripts`, `assign_eukaryotic_taxonomy`, `aggregate_transcript_taxonomy`, `make_nucleotide_sdb`, `create_final_metapackage` | metapackage (stay) |
-| `tree_workflow/snakefile` | `build_external_manifest_table`, `init_external_busco_lineage_cache`, `run_external_busco`, `external_busco_results_quality_control`, `external_build_checkm2_quality_report` | annotation-main stage 1, per `{set}`: the same rules as the references (`run_busco` etc.); **after `tree-multiset` is merged** |
-| `tree_workflow/snakefile` | `build_external_taxid_manifest`, `rebuild_taxonomy_mapping`, `aggregate_external_busco_sequences` | annotation-main stage 1 per `{set}` (taxonomy of a set, marker extraction); after `tree-multiset` |
-| `tree_workflow/snakefile` | `make_subset_list`, `aggregate_subset_busco_sequences`, `merge_gene_fastas` ... `publish_trees` (all other rules) | tree (stay) |
-| `annotation_workflow/snakefile` | `link_orthodb_file`, `head_orthodb_sequences`, `fetch_orthodb_file`, `fetch_orthodb_sequence_head`, `orthodb_subset`, `orthodb_fasta`, `orthodb_diamond_index` | annotation-main stage 2 (the DIAMOND index is only read by discovery; it stays with the other OrthoDB files) |
-| `rules/annotate.smk` | `genome_list`, `og_stats`, `og_candidates`, `og_references`, `og_refsets`, `orthodb_place`, `annotation_qc`, `select_markers`, `export_markers`, `export_hmms`, `annotation_qc_notebook` | annotation-main stage 2 |
-| `rules/busco_compare.smk` | `bc_*` (8), `busco_predictor_notebook` | benchmark: BUSCO predictor |
-| `rules/benchmark.smk`, `benchmark_v2.smk` | `benchmark_candidates`, `bm_*` (12), `benchmark_genomes`, `benchmark_panel`, `annotator_benchmark_notebook`, `bm_proteome`, `bm_busco`, `bm_scaling` | benchmark: annotator |
-| `rules/rnaseq_truth.smk` | `rt_*` (7) | benchmark: annotator (see below) |
-| `rules/discover.smk` | `discovery_panel`, `disc_*` (4), `discovery_candidates`, `og_candidates_from_discovery` | benchmark: discovery, except `og_candidates_from_discovery`, which annotation-main keeps (it reads `discovery/candidates.tsv` by path when `markers.candidate_source: discovery`) |
-
-Why `rt_*` goes with `bm_*`: they are coupled both ways. `rt_*` builds the truth for the genomes of the `benchmark_genomes` /
-`benchmark_panel` checkpoints and reads `benchmark.rna_exclude` / panel A mode, and `bm_compare` reads the truth. As two workflows, one of
-the checkpoints would have to be duplicated, or every run would become two runs. They stay two rule files in one entry point.
-
-Discovery's inputs: `benchmark_candidates` output (`benchmark/all_genomes.tsv`, on disk), the truth-source scan, and stage 2's OrthoDB
-index and refsets, all read by path.
-
-### Shared rules (one definition each)
-
-- **BUSCO** (`run_busco` + `init_busco_lineage_cache`): one rule for references and external sets. Today the tree has a copy
-  (`run_external_busco`, own lineage cache in `tree_workflow/busco_downloads`); after `tree-multiset` the copy goes and the tree's external
-  genomes become `{group}` = the set name in the same rule, writing to the paths they have now.
-- **QC** (`busco_results_quality_control`) and the **checkm2-style report**: one rule each, per set (references = the current manifest).
-- **Marker extraction**: `extract_marker_cds` (for derep) moves now. The per-gene FASTAs (`aggregate_busco_sequences`) stay in the
-  metapackage for now: its subset / `marker_source: orthodb` / derep modes are metapackage-only. After `tree-multiset`, the tree's
-  `aggregate_external_busco_sequences` becomes annotation-main's per-set aggregation. The tree's subset aggregation stays a tree-only quick check.
-- Scripts stay where they are (`metapackage_workflow/scripts/`, already used by the tree), as do the pixi envs (`busco`, `galah`).
-  Moving them would change every `script:` path and the `busco_run` imports for no gain.
-
-### Outputs stay valid without rerunning BUSCO (recommended: keep every path)
-
-The manifests hold paths relative to `metapackage_workflow/` (`outputs/busco/algae/X/...`, `outputs/genomes/...`), and ~20 config entries
-and scripts in the metapackage, tree and annotation workflows resolve them against that folder. So stage 1 runs with `metapackage_workflow/`
-as its working directory (`workdir:` in `genomes.smk`, the same thing the orchestrator does with `--directory`):
-
-- no file moves, no manifest is rewritten, no consumer changes;
-- Snakemake's metadata (`metapackage_workflow/.snakemake/`) is the same, so the BUSCO, QC, marker CDS and derep jobs plan as they do now;
-- logs keep going to `metapackage_workflow/logs/<rule>/`;
-- the existing `ancient()` on the genome and lineage inputs of `run_busco` stays; nothing new is needed.
-
-The alternative is to move `outputs/{genomes,busco,derep}` and part of `outputs/metadata` into `annotation_workflow/outputs/` with `mv`
-(instant, keeps mtimes) plus `--rerun-triggers mtime`. It also needs a base directory in every consumer of the manifests (scripts
-`aggregate_busco_sequences`, `intron_window`, `prepare_off_target_*`, `snapshot_intron_survey`, `subset_genomes`, the tree's
-`source_groups` / unresolved route, and the annotation config). It's a larger change, and the payoff is only a cleaner folder name, so I'd
-leave it for later.
-
-External sets (step after `tree-multiset`): their BUSCO results stay in `tree_workflow/output/...`. From `metapackage_workflow/`, the
-path `../tree_workflow/output/...` is also valid from `tree_workflow/`, so manifests written by the shared QC rule resolve from both.
-
-### How the tree and metapackage consume annotation-main
-
-By path, with no producing rule (an absent file is a MissingInputException that says to run annotation-main):
-- metapackage: `busco_quality_control_results.tsv`, `checkm2_quality_report.tsv`, `full_table.tsv` per genome (introns, transcripts), derep
-  outputs (when `singlem.derep.enabled`), `genomes_to_process.paths`, `taxonomy_mapping.tsv`, genome files: the same path strings as now.
-- tree: unchanged for the references (it reads the metapackage's `outputs/singlem/input` and annotation-main's QC/derep paths, as now).
-  External sets (after `tree-multiset`): annotation-main's per-set QC manifest, checkm2 report, taxonomy and per-gene FASTAs.
-
-### Order of work on the branch
-
-1. Split the annotation workflow: `rules/common.smk`, main `snakefile`, `benchmarks/*.smk`. Equivalence: dry runs of each target used in RUNBOOK
-   3/3a-3i plan the same jobs as before.
-2. Stage 1 `genomes.smk`: move download + BUSCO/QC/checkm2/marker CDS/derep (+ genome DB) out of the metapackage. Equivalence: from
-   `genomes.smk` the phase-2 BUSCO, QC and derep targets plan as up to date (same command as RUNBOOK 1 A/B without `--forcerun`), and the
-   metapackage's full dry run plans the same jobs minus the moved rules.
-3. After `tree-multiset` is merged: rebase, then move the tree's external BUSCO/QC/checkm2/taxonomy/aggregation into stage 1 per `{set}`.
-   Equivalence: tree dry run per set "Nothing to be done" or the same jobs as before.
-4. Update the docs and RUNBOOK commands, run all unit tests.
+1. Done: annotation split (commit `af84a8d`); dry runs of RUNBOOK 3/3b/3e/3h/3i targets plan the same jobs as before.
+2. Done: stage 1 (download + BUSCO/QC/checkm2/marker CDS/derep) out of the metapackage, data root `annotation_workflow/`; paired dry runs of the
+   old and new layouts on the same data (see HISTORY).
+3. After `tree-multiset` is merged: rebase, then the tree's external BUSCO/QC/checkm2/taxonomy/aggregation become stage 1b per `{set}`
+   (their results stay in `tree_workflow/output/...`).
