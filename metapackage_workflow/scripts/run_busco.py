@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import csv
 import os
 import subprocess
 import shutil
@@ -31,6 +32,54 @@ def finalize(result_dir: Path, final_dir: Path, condense: bool = True) -> dict:
     final_dir.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(result_dir), str(final_dir))
     return removed
+
+
+def genetic_code(
+    genome_acc:     str,
+    code_config:    dict,
+    ) ->            int:
+    """NCBI genetic code of the genome's taxid (config busco.genetic_code), 1 when the genome or its taxid is unknown."""
+    taxid = None
+    for path, acc_column, taxid_column in code_config.get("taxid_tables", []):
+        if not Path(path).exists():
+            logger.warning("Genetic code: taxid table %s does not exist, skipped", path)
+            continue
+        with open(path, newline="") as handle:
+            for row in csv.DictReader(handle, delimiter="\t"):
+                # the rumen EukCC table names bins by file name (MAG1.fna), the workflows by stem
+                if row[acc_column].removesuffix(".fna") == genome_acc:
+                    taxid = row[taxid_column].strip()
+                    break
+        if taxid:
+            break
+    if not taxid or not taxid.isdigit():
+        return 1
+
+    # nodes.dmp: tax_id | parent | rank | embl | division | inherited div | genetic code | ...
+    prefix = f"{taxid}\t|"
+    with open(Path(code_config["nodes_dmp"]).expanduser()) as handle:
+        for line in handle:
+            if line.startswith(prefix):
+                return int(line.split("\t|\t")[6])
+    return 1
+
+
+def miniprot_env(
+    bin_dir:    Path,
+    code:       int,
+    ) ->        dict:
+    """Environment whose PATH starts with a miniprot that adds -T <code> when BUSCO builds the index.
+
+    BUSCO 6.1 never passes a genetic code, and miniprot reads it only when indexing (-d): giving it to the alignment step
+    changes nothing. With code 1, a ciliate (code 6: TAA/TAG = Gln) gets an in-frame stop at every Gln codon.
+    """
+    real_miniprot = shutil.which("miniprot")
+    bin_dir.mkdir(parents=True)
+    wrapper = bin_dir / "miniprot"
+    wrapper.write_text(f'#!/bin/sh\ncase " $* " in *" -d "*) exec "{real_miniprot}" -T {code} "$@";; esac\n'
+                       f'exec "{real_miniprot}" "$@"\n')
+    wrapper.chmod(0o755)
+    return {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
 
 
 def main() -> None:
@@ -90,9 +139,13 @@ def main() -> None:
     if offline:
         cmd.append("--offline")
 
-    logger.info("Running BUSCO for %s/%s in %s", group, genome_acc, scratch)
+    # from the config, not a rule param: a new param would mark every finished BUSCO result for rerun
+    code = genetic_code(genome_acc, snakemake.config.get("busco", {}).get("genetic_code", {}))
+    env = miniprot_env(scratch / "_miniprot_bin", code) if code != 1 else None
+
+    logger.info("Running BUSCO for %s/%s in %s (genetic code %d)", group, genome_acc, scratch, code)
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, env=env)
 
         if result.returncode != 0:
             logger.error("BUSCO failed for %s/%s", group, genome_acc)

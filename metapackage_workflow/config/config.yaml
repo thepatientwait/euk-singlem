@@ -43,6 +43,13 @@ busco:
   # Run BUSCO in the job's scratch dir and keep only full_table, summaries and three condensed files per genome
   # (proteins.faa.gz, models.gff.gz, cds.fna.gz; scripts/busco_run.py) instead of ~540 files / 170 MB. See busco_run.py.
   condense: true
+  # NCBI genetic code of each genome, given to miniprot (BUSCO never passes one): ciliates use code 6 (TAA/TAG = Gln) or 10
+  # (Euplotes). Read by scripts/run_busco.py, so it is not a rerun trigger: rerun the affected genomes as RUNBOOK says.
+  genetic_code:
+    nodes_dmp: "~/.taxonkit/nodes.dmp"
+    # [table, genome column, NCBI taxid column]; the first table that lists the genome wins
+    taxid_tables:
+      - ["outputs/metadata/taxonomy/taxonomy_mapping.tsv", "acc", "ncbi_id"]
   quality_control:
     min_complete_markers: 40
     # Include Duplicated BUSCO genes, represented by their top-scoring copy (one sequence per

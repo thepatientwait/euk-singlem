@@ -84,6 +84,9 @@ submit via `snakemake_mqsub`, the user starts big runs.
 
 ## Gotchas
 
+- BUSCO 6.1 never passes a genetic code to miniprot, and miniprot reads `-T` only when indexing. `scripts/run_busco.py` adds it from NCBI
+  `nodes.dmp` (config `busco.genetic_code`) since 2026-11-20. Before that, ciliates (code 6) had an in-frame stop at every Gln: all 59
+  Oligohymenophorea failed QC (Tetrahymena: 128,860 stops with code 1, 711 with code 6). The config is not a rerun trigger: RUNBOOK 1b.
 - The assistant's PBS job has a wall time (12 h) and `/tmp` scratch disappears when it ends; tool calls time out at ~2 min, so full-DAG dry runs of the metapackage (5-10+ min) go in the background (`setsid nohup`).
 - `--config benchmark=...` would overwrite the `benchmark:` settings block of the annotation config: the flag is `run_benchmark`.
 - OrthoDB ids look like BUSCO ids (`12345at2759`) but name other genes: builds from the two sets never share output paths (`outputs/orthodb_markers/`).

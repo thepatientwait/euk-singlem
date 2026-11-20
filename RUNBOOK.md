@@ -253,6 +253,17 @@ Packages, windows and transcripts are written to `outputs/orthodb_markers/` (not
 `notebooks/rendered/orthodb_markers/`. The tree workflow still reads `outputs/singlem/input` (BUSCO genes) unless its
 `metapackage.singlem_input_dir` is changed.
 
+## 1b. Genetic-code reruns (2026-11-20): BUSCO again for genomes whose NCBI code reassigns a stop codon
+
+`run_busco.py` now gives miniprot each genome's NCBI genetic code (config `busco.genetic_code`). The config is not a rerun trigger, so the affected
+results are forced. `outputs/metadata/qc/genetic_code_reruns.txt` lists 159: ciliates (codes 6, 10, 28, 29), Blastocrithidia (31) and a few others.
+`genetic_code_reruns_sense_only.txt` lists 1,007 Ascomycota on codes 12/26 (CTG = Ser/Ala, no stop reassigned): optional.
+```bash
+cd metapackage_workflow
+serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/dereplicated_genome_representatives.txt \
+    --configfile config/derep_all_species.yaml --rerun-triggers mtime --keep-going --forcerun $(cat outputs/metadata/qc/genetic_code_reruns.txt)
+```
+
 ## 4. Tree workflow: one tree per external set (after phase 2)
 
 One tree per set of `external_sets` in `tree_workflow/config.yaml` (references + that set), outputs in `output/<set>/`; BUSCO results stay in

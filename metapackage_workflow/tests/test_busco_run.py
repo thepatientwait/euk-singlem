@@ -1,6 +1,7 @@
 """BUSCO run directories: the original per-gene layout and the condensed one read identically."""
 import builtins
 import gzip
+import subprocess
 import sys
 import tempfile
 import types
@@ -215,6 +216,44 @@ class TestCondenseScript(unittest.TestCase):
             self.assertFalse((run / "miniprot_output").exists())
             self.assertEqual(br.BuscoRun(run).layout, "condensed")
             self.assertEqual(cb.process(run, True)[1], "condensed")   # a second pass changes nothing
+
+
+
+class GeneticCodeTest(unittest.TestCase):
+    """The genome's NCBI code reaches miniprot's index step, and only that step."""
+
+    def test_lookup_and_wrapper(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            (tmp / "nodes.dmp").write_text("5911\t|\t5910\t|\tspecies\t|\t\t|\t3\t|\t1\t|\t6\t|\t1\t|\n"
+                                          "9606\t|\t9605\t|\tspecies\t|\t\t|\t2\t|\t1\t|\t1\t|\t1\t|\n")
+            (tmp / "taxa.tsv").write_text("acc\tncbi_id\nTET\t5911\nHUM\t9606\nNOID\t\n")
+            (tmp / "eukcc.tsv").write_text("MAG_ID\tncbi-taxon-ID\nMAG1.fna\t5911\n")
+            config = {"nodes_dmp": str(tmp / "nodes.dmp"),
+                      "taxid_tables": [[str(tmp / "missing.tsv"), "acc", "ncbi_id"],
+                                       [str(tmp / "taxa.tsv"), "acc", "ncbi_id"],
+                                       [str(tmp / "eukcc.tsv"), "MAG_ID", "ncbi-taxon-ID"]]}
+            self.assertEqual(run_busco.genetic_code("TET", config), 6)
+            self.assertEqual(run_busco.genetic_code("MAG1", config), 6)
+            self.assertEqual(run_busco.genetic_code("HUM", config), 1)
+            self.assertEqual(run_busco.genetic_code("NOID", config), 1)
+            self.assertEqual(run_busco.genetic_code("UNKNOWN", config), 1)
+            self.assertEqual(run_busco.genetic_code("TET", {}), 1)
+
+            # a fake miniprot that prints its arguments stands in for the real one
+            real = tmp / "real_bin"
+            real.mkdir()
+            (real / "miniprot").write_text('#!/bin/sh\necho "$@"\n')
+            (real / "miniprot").chmod(0o755)
+            old_path = run_busco.os.environ["PATH"]
+            run_busco.os.environ["PATH"] = f"{real}:{old_path}"
+            try:
+                env = run_busco.miniprot_env(tmp / "wrap", 6)
+            finally:
+                run_busco.os.environ["PATH"] = old_path
+            run = lambda *args: subprocess.run(["miniprot", *args], env=env, capture_output=True, text=True).stdout.split()
+            self.assertEqual(run("-t", "4", "-d", "ref.mpi", "g.fa"), ["-T", "6", "-t", "4", "-d", "ref.mpi", "g.fa"])
+            self.assertEqual(run("--trans", "-t", "4", "ref.mpi", "q.faa"), ["--trans", "-t", "4", "ref.mpi", "q.faa"])
 
 
 if __name__ == "__main__":
