@@ -30,6 +30,9 @@ external:
       # BUSCO QC threshold for this set (more Complete markers than this; default busco.min_complete_markers = 20): the bins are
       # 10-19% complete (EukCC) and have <= 9 Complete markers of 129, so at 20 none pass (2026-11-20 run)
       min_complete_markers: 5
+      # genes a genome needs in this set's supermatrix (default alignment.min_genes_per_genome = 20 in tree_workflow/config.yaml);
+      # applies to every genome of the rumen-euks tree. Accuracy with so few markers: TODO (marker-occupancy benchmark)
+      min_genes_per_genome: 5
       include_unresolved: true
 
   outgroup:

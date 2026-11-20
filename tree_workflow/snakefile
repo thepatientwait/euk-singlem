@@ -370,7 +370,9 @@ rule generate_alignment:
         partitions = TREE_PATHS["partitions"]
     params:
         exclude = sorted(OUTGROUP_EXCLUDE),
-        min_genes_per_genome = int(ALIGNMENT_CONFIG.get("min_genes_per_genome", 1))
+        # a set's own minimum (rumen-euks: its bins have <= 9 BUSCO markers) applies to every genome of that set's tree
+        min_genes_per_genome = lambda wildcards: int(EXTERNAL_SETS[wildcards.set].get("min_genes_per_genome",
+                                                                                     ALIGNMENT_CONFIG.get("min_genes_per_genome", 1)))
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:
