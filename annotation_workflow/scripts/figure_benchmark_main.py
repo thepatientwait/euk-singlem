@@ -52,6 +52,15 @@ TOOLS           = ['augustus', 'metaeuk', 'miniprot']
 TREE            = ((((('ascomycota', 'basidiomycota'), 'fungi'), 'amoebozoa'), ('chlorophyta', 'rhodophyta')),
                    (('stramenopiles', 'alveolata'), ('euglenozoa', 'other')))
 
+# major groups named next to the tree (Amoebozoa and Opisthokonta together are Amorphea); a refset in none of them is simply not labelled
+MAJOR_GROUPS    = {
+    'Opisthokonta':   ('ascomycota', 'basidiomycota', 'fungi'),
+    'Amoebozoa':      ('amoebozoa',),
+    'Archaeplastida': ('chlorophyta', 'rhodophyta'),
+    'SAR':            ('stramenopiles', 'alveolata'),
+    'Discoba':        ('euglenozoa', 'other'),
+    }
+
 # refset -> phylum colour of the tree figures (taxa.style), so a clade has one colour in every figure;
 # 'fungi' (the non-Dikarya fungi) borrows Mucoromycota's, and groups without a phylum colour are grey
 REFSET_GROUP    = {
@@ -171,13 +180,26 @@ TREE_STEP   = 0.045     # panel a: horizontal distance between a node and its ch
 DOT_X       = 0.33      # panel a: clade dot of each genome
 
 
+def draw_major_groups(
+    axis,
+    rows:           list,
+    ) ->            None:
+    """Name the major groups: a bracket left of the tree spanning the rows of each group."""
+    for group, refsets in MAJOR_GROUPS.items():
+        members = [i for i, row in enumerate(rows) if row['refset'] in refsets]
+        if not members:
+            continue
+        axis.plot([-0.01, -0.01], [min(members) - 0.35, max(members) + 0.35], color='#333333', lw=1.5)
+        axis.text(-0.03, float(np.mean(members)), group, ha='right', va='center', fontsize=7.5, fontweight='bold', color='#333333')
+
+
 def panel_design(
     axis,
     rows:           list,
     palette:        dict,
     ) ->            None:
     """a: the genomes on a schematic tree with their size and truth sources, and the tools."""
-    axis.set_xlim(0, 1)
+    axis.set_xlim(-0.2, 1)
     axis.set_ylim(len(rows) + 2.6, -1.4)
     axis.axis('off')
     leaf_y = {}
@@ -186,6 +208,7 @@ def panel_design(
         leaf_y[refset] = float(np.mean(ys))
         axis.plot([LEAF_X, LEAF_X], [min(ys), max(ys)], color='#555555', lw=1)
     draw_tree(axis, TREE, leaf_y)
+    draw_major_groups(axis, rows)
     max_mb = max(row['mb'] for row in rows)
     for i, row in enumerate(rows):
         colour = clade_colour(row['refset']) if palette['clade'] else '#555555'
@@ -198,7 +221,7 @@ def panel_design(
             axis.scatter([x], [i], s=22, facecolor='#222222' if has else 'none', edgecolor='#222222', lw=0.8)
     for x, label in ((0.74, 'size (Mb)'), (0.89, 'published'), (0.98, 'RNA-seq')):
         axis.text(x, -0.8, label, ha='center', va='bottom', fontsize=6.5)
-    axis.text(0.0, -0.8, 'schematic tree', fontsize=6.5, color='#777777', va='bottom')
+    axis.text(0.04, -0.8, 'schematic tree', fontsize=6.5, color='#777777', va='bottom')
     for k, tool in enumerate(TOOLS):
         axis.scatter([0.02 + 0.33 * k], [len(rows) + 1.2], s=45, marker='s', color=palette['tool'][tool])
         axis.text(0.05 + 0.33 * k, len(rows) + 1.2, tool, va='center', fontsize=7.5)
