@@ -27,6 +27,9 @@ external:
       # no cluster table: BUSCO + QC run on every bin, then galah clusters the bins that passed on whole-genome ANI and takes
       # the member with the highest marker occupancy (as the metapackage does)
       derep_ani: 95
+      # BUSCO QC threshold for this set (more Complete markers than this; default busco.min_complete_markers = 20): the bins are
+      # 10-19% complete (EukCC) and have <= 9 Complete markers of 129, so at 20 none pass (2026-11-20 run)
+      min_complete_markers: 5
       include_unresolved: true
 
   outgroup:

@@ -91,6 +91,11 @@ def set_accessions(set_name):
 GALAH_SETS = [name for name, set_config in EXTERNAL_SETS.items() if "derep_ani" in set_config]
 
 
+def set_min_complete_markers(wildcards):
+    """BUSCO QC threshold of a set (a genome passes with more Complete markers): the set's own, else busco.min_complete_markers."""
+    return int(EXTERNAL_SETS[wildcards.set].get("min_complete_markers", BUSCO_CONFIG["min_complete_markers"]))
+
+
 def candidate_busco_tables(wildcards):
     """BUSCO full tables of every candidate bin of a galah set: all are run, then ranked by marker occupancy."""
     full_table = EXTERNAL_PATHS["busco"]["full_table"]
@@ -211,7 +216,7 @@ rule external_busco_results_quality_control:
     output:
         manifest = EXTERNAL_PATHS["metadata"]["busco_qc"]
     params:
-        min_complete_markers = int(BUSCO_CONFIG["min_complete_markers"]),
+        min_complete_markers = set_min_complete_markers,
         use_multi_copy = bool(BUSCO_CONFIG.get("use_multi_copy", False)),
         multi_copy_selection = str(BUSCO_CONFIG.get("multi_copy_selection", "top_score")),
         multi_copy_min_gain = float(BUSCO_CONFIG.get("multi_copy_min_gain", 0.02))
@@ -287,7 +292,7 @@ rule external_busco_candidates_quality_control:
     output:
         manifest = EXTERNAL_PATHS["metadata"]["busco_qc_candidates"]
     params:
-        min_complete_markers = int(BUSCO_CONFIG["min_complete_markers"]),
+        min_complete_markers = set_min_complete_markers,
         use_multi_copy = bool(BUSCO_CONFIG.get("use_multi_copy", False)),
         multi_copy_selection = str(BUSCO_CONFIG.get("multi_copy_selection", "top_score")),
         multi_copy_min_gain = float(BUSCO_CONFIG.get("multi_copy_min_gain", 0.02))
