@@ -95,7 +95,7 @@ rule all:
         f"{ANN}/export/hmm/markers_with_hmm.txt",
         f"{NOTEBOOK_DIR}/annotation_qc.ipynb",
         # annotator benchmark (only with --config benchmark=true)
-        [f"{BM_DIR}/summary.tsv", f"{NOTEBOOK_DIR}/{BM_NB}.ipynb"] if BENCH else [],
+        [f"{BM_DIR}/summary.tsv", f"{NOTEBOOK_DIR}/{BM_NB}.ipynb"] + FIG_TARGETS if BENCH else [],
         # BUSCO predictor head-to-head (only with --config run_busco_compare=true)
         [f"{BC_DIR}/summary.tsv", f"{BC_NOTEBOOK_DIR}/busco_predictor.ipynb"] if BCOMP else [],
 

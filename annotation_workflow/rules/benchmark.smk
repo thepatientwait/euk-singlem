@@ -14,7 +14,10 @@ def _flag_bm(name):
 # `--config benchmark_panel_a=true`: the genomes are panel A of benchmark v2 (RNA-seq truth families, small genomes first) instead of `genomes_per_refset` per refset;
 # its own folder, so the results of the two modes never mix
 PANEL_A = _flag_bm("panel_a")
-BM_DIR = f"{ANN}/benchmark" + ("_panel_a" if PANEL_A else "")
+# `--config benchmark_per_phylum=true`: two genomes of every phylum with a candidate, the highest and the lowest contig N50 (assemblies of different quality); its own folder too
+PER_PHYLUM = _flag_bm("per_phylum")
+BM_MODE = "_panel_a" if PANEL_A else "_per_phylum" if PER_PHYLUM else ""
+BM_DIR = f"{ANN}/benchmark{BM_MODE}"
 
 
 def _first(files):
@@ -102,7 +105,8 @@ checkpoint benchmark_genomes:
         p10k = str((ROOT / BM["p10k_meta"]).resolve()),
         per_refset = (int(BM.get("test_genomes_per_refset", 1)) if TEST else int(BM["genomes_per_refset"])),
         panel = lambda w, input: (f"--panel {_first(input.panel)} --panel-n {BM['panel_a_n']} --panel-max-mb {BM['panel_a_max_mb']} "
-                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else ""
+                                  f"--exclude-phyla {' '.join(BM['panel_a_exclude_phyla'])}") if PANEL_A else
+                                 (f"--per-phylum --stats {(ROOT / BP['assembly_stats']).resolve()} --taxonomy {(ROOT / GENOME_CFG['taxonomy_mapping']).resolve()}") if PER_PHYLUM else ""
     localrule: True
     log:
         log_path("benchmark_genomes")
@@ -362,7 +366,7 @@ rule bm_collect:
         "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.results} {output.summary} {output.per_og} {output.runtime} {output.per_model} {output.busco}"
 
 
-BM_NB = "annotator_benchmark" + ("_panel_a" if PANEL_A else "")
+BM_NB = f"annotator_benchmark{BM_MODE}"
 
 
 rule annotator_benchmark_notebook:
@@ -380,7 +384,7 @@ rule annotator_benchmark_notebook:
     params:
         notebook = str(ROOT / "notebooks" / "annotator_benchmark.ipynb"),
         nb_params = lambda w, input: {
-            "label": ("test subset" if TEST else "all benchmark genomes") + (", panel A" if PANEL_A else ""),
+            "label": ("test subset" if TEST else "all benchmark genomes") + (", panel A" if PANEL_A else ", per phylum" if PER_PHYLUM else ""),
             "benchmark_dir": str((ROOT / BM_DIR).resolve()),
             "out_dir": str((ROOT / NOTEBOOK_DIR / "tables" / BM_NB).resolve()),
             "narrative_dir": str(TREE_SCRIPTS),
@@ -405,3 +409,89 @@ rule annotator_benchmark_notebook:
         env("notebook")
     script:
         str(TREE_SCRIPTS / "run_notebook.py")
+
+
+# Publication figures of the benchmark: the same code plots any run (test subset, panel A, full references); only BM_DIR changes
+FIG_RUN = ("test_subset" if TEST else "all") + BM_MODE
+FIG_STYLES = ["print", "duotone"]
+
+
+rule figure_benchmark_main:
+    """Main figure of the annotator benchmark (design, accuracy, cost, trade-off, BUSCO), in colour ('print') and two colours ('duotone')."""
+    input:
+        summary = f"{BM_DIR}/summary.tsv",
+        runtime = f"{BM_DIR}/runtime.tsv",
+        busco = f"{BM_DIR}/busco_proteins.tsv",
+        genomes = f"{BM_DIR}/genomes.tsv"
+    output:
+        expand("figures/benchmark/{style}/{run}_main.{extension}", style=FIG_STYLES, run=FIG_RUN, extension=["png", "pdf"])
+    params:
+        db_stats = str((ROOT / BP["assembly_stats"]).resolve()),
+        db_taxonomy = str((ROOT / GENOME_CFG["taxonomy_mapping"]).resolve()),
+        skip_phyla = list(config["skip_phyla"]),
+        no_intron_genomes = list(BM_RNA_EXCLUDE),
+        scripts_dir = str(SCRIPTS_DIR),
+        taxa_dir = BM["figures_taxa_dir"],
+        test_subset = TEST,
+        output_pattern = lambda w: f"figures/benchmark/{{style}}/{FIG_RUN}_main.{{extension}}"
+    threads: 1
+    resources:
+        mem_mb = 4000,
+        runtime = "15m"
+    log:
+        log_path("figure_benchmark_main")
+    conda:
+        env("notebook")
+    script:
+        str(SCRIPTS_DIR / "figure_benchmark_main.py")
+
+
+# Supplementary figures S1-S7 (scripts/figure_benchmark_<name>.py); every script reads the tables it needs from the same inputs.
+# `benchmark.figures_extra_runs` lists more benchmark folders (e.g. the full-reference run, or the run before the contig fix) that S5 and S7 draw next to this one.
+FIG_SUPPLEMENTARY = ["s1_heatmap", "s2_rnaseq", "s3_sensitive", "s4_per_og", "s5_failures", "s6_memory", "s7_references"]
+FIG_EXTRA_RUNS = list(BM.get("figures_extra_runs") or [])
+FIG_EXTRA_LABELS = ["/".join(Path(run).parts[-2:]) for run in FIG_EXTRA_RUNS]
+FIG_TARGETS = (
+    rules.figure_benchmark_main.output
+    + [f"figures/benchmark/{style}/{FIG_RUN}_{figure}.{extension}" for figure in FIG_SUPPLEMENTARY for style in FIG_STYLES for extension in ("png", "pdf")]
+)
+
+
+def _fig_pattern(figure):
+    """The `{style}` / `{extension}` template the script fills in (a function, so Snakemake does not read the braces as wildcards)."""
+    return lambda w: f"figures/benchmark/{{style}}/{FIG_RUN}_{figure}.{{extension}}"
+
+
+for _figure in FIG_SUPPLEMENTARY:
+
+    rule:
+        name: f"figure_benchmark_{_figure}"
+        input:
+            summary = f"{BM_DIR}/summary.tsv",
+            runtime = f"{BM_DIR}/runtime.tsv",
+            busco = f"{BM_DIR}/busco_proteins.tsv",
+            genomes = f"{BM_DIR}/genomes.tsv",
+            per_og = f"{BM_DIR}/per_og.tsv",
+            extra_summaries = [f"{run}/summary.tsv" for run in FIG_EXTRA_RUNS],
+            extra_runtimes = [f"{run}/runtime.tsv" for run in FIG_EXTRA_RUNS]
+        output:
+            [f"figures/benchmark/{style}/{FIG_RUN}_{_figure}.{extension}" for style in FIG_STYLES for extension in ("png", "pdf")]
+        params:
+            db_stats = str((ROOT / BP["assembly_stats"]).resolve()),
+            db_taxonomy = str((ROOT / GENOME_CFG["taxonomy_mapping"]).resolve()),
+            no_intron_genomes = list(BM_RNA_EXCLUDE),
+            run_label = FIG_RUN,
+            extra_labels = FIG_EXTRA_LABELS,
+            scripts_dir = str(SCRIPTS_DIR),
+            taxa_dir = BM["figures_taxa_dir"],
+            output_pattern = _fig_pattern(_figure)
+        threads: 1
+        resources:
+            mem_mb = 4000,
+            runtime = "15m"
+        log:
+            log_path(f"figure_benchmark_{_figure}")
+        conda:
+            env("notebook")
+        script:
+            str(SCRIPTS_DIR / f"figure_benchmark_{_figure}.py")

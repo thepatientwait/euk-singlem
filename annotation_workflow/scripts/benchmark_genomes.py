@@ -3,6 +3,7 @@
 
     benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3] [--refseq SUMMARY...]
                                 [--panel panel.tsv --panel-n 28 --panel-max-mb 100 --exclude-phyla Euglenozoa Ciliophora]
+                                [--per-phylum --stats genome_assembly_stats.tsv --taxonomy taxonomy_mapping.tsv]
     benchmark_genomes.py contigs GFF GENOME OUT.tsv
     benchmark_genomes.py fix-contigs GFF GENOME OUT.tsv [--report-url URL]
     benchmark_genomes.py filter-refs REFS.faa SPECIES.tab.gz OUT.faa --taxid 5874 --name "Theileria orientalis" [--exclude genus]
@@ -29,6 +30,10 @@ annotation in the two sources above stays in the table with empty ``gff_url`` / 
 (genome-wide metrics) and BUSCO only, not against marker truth. ``--exclude-phyla`` drops clades whose introns the RNA-seq truth cannot judge (Euglenozoa:
 trans-splicing; Ciliophora: introns of 15-25 bp).
 
+``select --per-phylum`` (`--config benchmark_per_phylum=true`): instead of ``--per-refset`` genomes, two genomes of every phylum that has a candidate: the one with the highest and the one with
+the lowest contig N50 (a phylum with one candidate gives one genome), to see the tools and the intron accuracy on assemblies of different quality. Candidates without a phylum
+(``taxonomy_mapping.tsv``) or a contig N50 (``genome_assembly_stats.tsv``) are left out; the size limits of the config still apply. Extra columns: ``phylum``, ``contig_n50``, ``n50_rank`` (high / low / only).
+
 ``fix-contigs``: ``contigs`` and, when the sequence names of the GFF are not the genome's (a RefSeq GFF, ``NW_003163326.1``, with the GenBank genome,
 ``GG738845.1``: P10K genomes such as *Naegleria gruberi*), the GFF is renamed in place with the NCBI assembly report (``--report-url``, a
 ``<assembly>_assembly_report.txt``; every alias of a sequence, name / GenBank / RefSeq / UCSC, is mapped to the one the genome file uses). The table then has
@@ -50,6 +55,8 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
+
+from benchmark_cost import number
 
 
 def is_url(value):
@@ -142,6 +149,22 @@ def select(genomes, p10k_rows, per_refset=3, min_mb=5.0, max_mb=150.0, refseq_ro
     for refset in sorted(by_refset):
         ordered = sorted(by_refset[refset], key=lambda r: hashlib.md5(r["genome_acc"].encode()).hexdigest())
         chosen += ordered[:per_refset]
+    return chosen
+
+
+def phylum_extremes(candidates, stats_rows, taxonomy_rows):
+    """``[row]`` of the highest and the lowest contig N50 genome of every phylum (see the module doc); rows have the columns of ``select`` plus ``phylum``, ``contig_n50``, ``n50_rank``."""
+    phylum = {r["acc"]: r.get("phylum", "") for r in taxonomy_rows}
+    n50 = {r["genome_acc"]: number(r.get("contig_n50")) for r in stats_rows}
+    by_phylum = defaultdict(list)
+    for acc, row in candidates.items():
+        if phylum.get(acc) and n50.get(acc):
+            by_phylum[phylum[acc]].append((n50[acc], hashlib.md5(acc.encode()).hexdigest(), row))
+    chosen = []
+    for name in sorted(by_phylum):
+        ranked = sorted(by_phylum[name], key=lambda item: item[:2])      # the hash breaks ties the same way every time
+        picks = [(ranked[-1], "high"), (ranked[0], "low")] if len(ranked) > 1 else [(ranked[0], "only")]
+        chosen += [{**row, "phylum": name, "contig_n50": int(value), "n50_rank": rank} for (value, _, row), rank in picks]
     return chosen
 
 
@@ -346,6 +369,8 @@ def main(argv=None):
     a.add_argument("--panel", default=None, help="outputs/benchmark_panel/panel.tsv: take the genomes from panel A instead of --per-refset per refset")
     a.add_argument("--panel-n", type=int, default=28); a.add_argument("--panel-max-mb", type=float, default=100.0)
     a.add_argument("--exclude-phyla", nargs="*", default=[])
+    a.add_argument("--per-phylum", action="store_true", help="the highest and the lowest contig N50 genome of every phylum (needs --stats and --taxonomy)")
+    a.add_argument("--stats", default=None, help="genome_assembly_stats.tsv (contig_n50)"); a.add_argument("--taxonomy", default=None, help="taxonomy_mapping.tsv (phylum)")
     c = sub.add_parser("contigs")
     c.add_argument("gff"); c.add_argument("genome"); c.add_argument("out")
     x = sub.add_parser("fix-contigs")
@@ -369,12 +394,22 @@ def main(argv=None):
             candidates = p10k_candidates(genomes, p10k, 0.0, 1e9)
             candidates.update(refseq_candidates(genomes, refseq, 0.0, 1e9))
             rows = panel_genomes(candidates, panel, args.panel_n, args.panel_max_mb, args.exclude_phyla)
+        elif args.per_phylum:
+            with open(args.stats, newline="", encoding="utf-8") as h:
+                stats = list(csv.DictReader(h, delimiter="\t"))
+            with open(args.taxonomy, newline="", encoding="utf-8") as h:
+                taxonomy = list(csv.DictReader(h, delimiter="\t"))
+            candidates = p10k_candidates(genomes, p10k, float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)))
+            candidates.update(refseq_candidates(genomes, refseq, float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150))))
+            rows = phylum_extremes(candidates, stats, taxonomy)
         else:
             rows = select(genomes, p10k, args.per_refset or int(cfg.get("genomes_per_refset", 3)),
                           float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)), refseq)
         columns = ["genome_acc", "group", "refset", "genome_path", "name", "taxid", "genus", "genome_mb", "gff_url", "protein_url", *PROVENANCE]
         if args.panel:
             columns.append("phylum")
+        if args.per_phylum:
+            columns += ["phylum", "contig_n50", "n50_rank"]
         with open(args.out, "w", newline="", encoding="utf-8") as h:
             w = csv.DictWriter(h, fieldnames=columns, delimiter="\t")
             w.writeheader(); w.writerows(rows)

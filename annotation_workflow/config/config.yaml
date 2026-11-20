@@ -114,6 +114,8 @@ benchmark:
   rna_exclude:
     GCA_003177105.1: "Trypanosoma cruzi: spliced-leader trans-splicing gives thousands of spurious long junctions; the published annotation has no introns"
     GCA_965603825.1: "Blepharisma stoltei: introns of 15 bp, below the aligner's minimum of 20 bp"
+  figures_extra_runs: []        # more benchmark folders that supplementary figures S5 and S7 draw next to this run, e.g. [outputs/annotation/benchmark]
+  figures_taxa_dir: /mnt/hpccs01/home/n9985158/phd/taxonomy_analysis    # shared palette of the tree figures (taxa/style.py)
   busco_proteins: true         # BUSCO (-m proteins) on every tool's predicted proteome and on the published proteome: completeness without any truth
   # `--config benchmark_panel_a=true`: the genomes are taken from panel A of outputs/benchmark_panel/panel.tsv instead of genomes_per_refset per refset
   panel_a_n: 28
