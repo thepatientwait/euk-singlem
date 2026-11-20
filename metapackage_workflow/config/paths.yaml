@@ -60,6 +60,8 @@ generate:
     representatives: "outputs/metadata/qc/dereplicated_genome_representatives.txt"
     # spliced CDS of each genome's marker genes; the file stem matches the quality report (<acc>.fasta)
     marker_cds: "outputs/derep/marker_cds/{group}/{genome_acc}.fasta.gz"
+    # one file listing every marker CDS, so dereplicate_genomes has a short input list
+    marker_cds_list: "outputs/derep/marker_cds_list.txt"
 
   singlem:
     config:

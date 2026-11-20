@@ -366,12 +366,28 @@ rule extract_marker_cds:
         str(SCRIPTS_DIR / "extract_marker_cds.py")
 
 
+# Local and trivial: waits for the ~23k marker CDS and lists them in one file, so dereplicate_genomes can go to the cluster
+# (a 23k-path input list overflows the cluster submit command: Errno 7).
+localrules: marker_cds_list
+
+rule marker_cds_list:
+    """List the marker CDS of every genome in the QC manifest, once they all exist."""
+    input:
+        MARKER_CDS_FROM_MANIFEST
+    output:
+        config["generate"]["derep"]["marker_cds_list"]
+    run:
+        with open(output[0], "w") as handle:
+            handle.write("\n".join(input) + "\n")
+
+
 checkpoint dereplicate_genomes:
     """Dereplicate genomes and transcriptomes with galah on marker CDS and emit a filtered BUSCO manifest."""
     input:
         quality_report = config["generate"]["quality_report"]["checkm2_style"],
         busco_manifest = BUSCO["quality_control_results"],
-        marker_cds = MARKER_CDS_FROM_MANIFEST,
+        # the script rebuilds the CDS paths from the manifest; this input only orders the jobs
+        marker_cds = config["generate"]["derep"]["marker_cds_list"],
         taxonomy = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
     output:
         clusters = config["generate"]["derep"]["cluster_definitions"],
