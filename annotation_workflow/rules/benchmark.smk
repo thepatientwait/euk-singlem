@@ -440,3 +440,52 @@ rule figure_benchmark_main:
         env("notebook")
     script:
         str(SCRIPTS_DIR / "figure_benchmark_main.py")
+
+
+# Supplementary figures S1-S7 (scripts/figure_benchmark_<name>.py); every script reads the tables it needs from the same inputs.
+# `benchmark.figures_extra_runs` lists more benchmark folders (e.g. the full-reference run, or the run before the contig fix) that S5 and S7 draw next to this one.
+FIG_SUPPLEMENTARY = ["s1_heatmap", "s2_rnaseq", "s3_sensitive", "s4_per_og", "s5_failures", "s6_memory", "s7_references"]
+FIG_EXTRA_RUNS = list(BM.get("figures_extra_runs") or [])
+FIG_EXTRA_LABELS = ["/".join(Path(run).parts[-2:]) for run in FIG_EXTRA_RUNS]
+FIG_TARGETS = (
+    rules.figure_benchmark_main.output
+    + [f"figures/benchmark/{style}/{FIG_RUN}_{figure}.{extension}" for figure in FIG_SUPPLEMENTARY for style in FIG_STYLES for extension in ("png", "pdf")]
+)
+
+
+def _fig_pattern(figure):
+    """The `{style}` / `{extension}` template the script fills in (a function, so Snakemake does not read the braces as wildcards)."""
+    return lambda w: f"figures/benchmark/{{style}}/{FIG_RUN}_{figure}.{{extension}}"
+
+
+for _figure in FIG_SUPPLEMENTARY:
+
+    rule:
+        name: f"figure_benchmark_{_figure}"
+        input:
+            summary = f"{BM_DIR}/summary.tsv",
+            runtime = f"{BM_DIR}/runtime.tsv",
+            busco = f"{BM_DIR}/busco_proteins.tsv",
+            genomes = f"{BM_DIR}/genomes.tsv",
+            per_og = f"{BM_DIR}/per_og.tsv",
+            extra_summaries = [f"{run}/summary.tsv" for run in FIG_EXTRA_RUNS],
+            extra_runtimes = [f"{run}/runtime.tsv" for run in FIG_EXTRA_RUNS]
+        output:
+            [f"figures/benchmark/{style}/{FIG_RUN}_{_figure}.{extension}" for style in FIG_STYLES for extension in ("png", "pdf")]
+        params:
+            no_intron_genomes = list(BM_RNA_EXCLUDE),
+            run_label = FIG_RUN,
+            extra_labels = FIG_EXTRA_LABELS,
+            scripts_dir = str(SCRIPTS_DIR),
+            taxa_dir = BM["figures_taxa_dir"],
+            output_pattern = _fig_pattern(_figure)
+        threads: 1
+        resources:
+            mem_mb = 4000,
+            runtime = "15m"
+        log:
+            log_path(f"figure_benchmark_{_figure}")
+        conda:
+            env("notebook")
+        script:
+            str(SCRIPTS_DIR / f"figure_benchmark_{_figure}.py")

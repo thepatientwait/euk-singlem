@@ -223,6 +223,7 @@ truth failed its checks (`truth_ok = no`: they stay in the marker and BUSCO resu
 
 **Publication figures** (branch `benchmark-figures`, plan `phd/BENCHMARK_FIGURES_PLAN.md`): `serpent figures/benchmark/print/test_subset_main.pdf --config test_subset=true run_benchmark=true` (add `benchmark_panel_a=true` for the panel A run) draws the main figure from the run's tables
 (`scripts/figure_benchmark_main.py`, rule `figure_benchmark_main`), colour (`print`) and two-colour (`duotone`), png + pdf. Only reads tables, 1 CPU, seconds.
+Supplementary S1-S7 are the rules `figure_benchmark_s1_heatmap` ... `s7_references` (same folder, `<run>_<name>`); `benchmark.figures_extra_runs` adds runs to S5 and S7.
 
 **What to decide before reading the memo:** `benchmark.decision.budget_cpu_hours` (config; 20,000 is an ASSUMPTION): the CPU-hours you can spend on tiers A + B. The memo shows CPU-hours per size cap for each tool, so the cap can also be read off for another budget.
 Helixer is not in this run (needs a GPU env, no protist model; TODO).
