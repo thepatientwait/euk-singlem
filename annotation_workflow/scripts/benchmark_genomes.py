@@ -4,7 +4,7 @@
     benchmark_genomes.py select CONFIG.yaml GENOMES.tsv P10K_META.csv OUT.tsv [--per-refset 3] [--refseq SUMMARY...]
                                 [--panel panel.tsv --panel-n 28 --panel-max-mb 100 --exclude-phyla Euglenozoa Ciliophora]
                                 [--per-phylum --stats genome_assembly_stats.tsv --taxonomy taxonomy_mapping.tsv
-                                 [--rna-seq --species-taxid species_of_taxid.tsv --min-gbp 0.5 --max-gbp-set 10 --max-runs-set 6 --seed 1 --no-rna-phyla Euglenozoa Ciliophora]]
+                                 [--species-taxid species_of_taxid.tsv --rna-seq --min-gbp 0.5 --max-gbp-set 10 --max-runs-set 6 --seed 1 --no-rna-phyla Euglenozoa Ciliophora]]
     benchmark_genomes.py contigs GFF GENOME OUT.tsv
     benchmark_genomes.py fix-contigs GFF GENOME OUT.tsv [--report-url URL]
     benchmark_genomes.py filter-refs REFS.faa SPECIES.tab.gz OUT.faa --taxid 5874 --name "Theileria orientalis" [--exclude genus]
@@ -38,6 +38,9 @@ the lowest contig N50 (a phylum with one candidate gives one genome), to see the
 With ``--rna-seq`` the two genomes are the highest and the lowest contig N50 genome *that has a usable RNA-seq judge set*: ENA is asked live, the same way the ``rt_plan`` rule asks it (``rnaseq_truth.py``: runs
 of the species, at least ``--min-gbp`` Gbp, separable into sets), walking inwards from each end of the phylum's N50 ranking until a genome has one. A phylum with one such genome gives it plus the opposite N50 extreme
 (``rna_seq`` = no); a phylum with none (or in ``--no-rna-phyla``: trans-splicing, introns of 15-25 bp) gives the plain N50 extremes. ENA changes over time: the list is fixed once the table exists.
+
+The two genomes of a phylum are always different species when the phylum has two (the same species twice, e.g. two assemblies of *Giardia*, adds assembly quality but no taxa and shares one RNA-seq set): the second
+is the N50 extreme of another species, with RNA-seq if one has it, otherwise without (``rna_seq`` = no). Species are the same when their species tax ids are (``--species-taxid``) or their binomial names are.
 
 ``fix-contigs``: ``contigs`` and, when the sequence names of the GFF are not the genome's (a RefSeq GFF, ``NW_003163326.1``, with the GenBank genome,
 ``GG738845.1``: P10K genomes such as *Naegleria gruberi*), the GFF is renamed in place with the NCBI assembly report (``--report-url``, a
@@ -174,23 +177,46 @@ def rna_checker(species_rows, min_gbp, max_gbp_set, max_runs_set, seed):
     return has_rna
 
 
-def extreme_picks(ranked, has_rna=None):
-    """``[(item, n50_rank, rna_seq)]`` of one phylum from ``ranked`` (ascending N50): the two N50 extremes, among the genomes with RNA-seq when ``has_rna`` is given (see the module doc)."""
-    plain_high, plain_low = ("high", "low")
-    if len(ranked) == 1:
+def same_species(a, b, species=None):
+    """Are two genome rows the same species? Same species tax id (``species``: taxid -> species_taxid) or same binomial name; an ``sp.`` name is only the same as itself."""
+    def key(row):
+        taxid = row.get("taxid", "")
+        return (species or {}).get(taxid, taxid)
+    def binomial(row):
+        words = row.get("name", "").lower().split()
+        return " ".join(words[:2]) if len(words) > 1 and not words[1].startswith("sp") else row.get("name", "").lower()
+    return (bool(key(a)) and key(a) == key(b)) or (bool(binomial(a)) and binomial(a) == binomial(b))
+
+
+def extreme_picks(ranked, has_rna=None, species=None):
+    """``[(item, n50_rank, rna_seq)]`` of one phylum from ``ranked`` (ascending N50): the two N50 extremes, of two different species where the phylum has two, among the genomes with RNA-seq when ``has_rna`` is given (module doc)."""
+    n = len(ranked)
+    if n == 1:
         return [(ranked[0], "only", "yes" if has_rna and has_rna(ranked[0][2]) else "no")]
-    if has_rna:
-        top = next((i for i in reversed(range(len(ranked))) if has_rna(ranked[i][2])), None)
-        bottom = next((i for i in range(len(ranked)) if has_rna(ranked[i][2])), None)
-        if top is not None and top != bottom:
-            return [(ranked[top], plain_high, "yes"), (ranked[bottom], plain_low, "yes")]
-        if top is not None:                                     # one genome has RNA-seq: it, and the N50 extreme on the other side of the phylum's middle
-            upper = top >= len(ranked) / 2
-            return [(ranked[top], plain_high if upper else plain_low, "yes"), (ranked[0] if upper else ranked[-1], plain_low if upper else plain_high, "no")]
-    return [(ranked[-1], plain_high, "no"), (ranked[0], plain_low, "no")]
+    other = lambda i, j: i != j and not same_species(ranked[i][2], ranked[j][2], species)
+    from_top, from_bottom = list(reversed(range(n))), list(range(n))
+    top = next((i for i in from_top if has_rna(ranked[i][2])), None) if has_rna else None
+    if top is None:                                                     # no RNA-seq to prefer: the highest, and the lowest of another species
+        first = n - 1
+        second, rna = next((i for i in from_bottom if other(i, first)), 0), "no"
+        firstrna = "no"
+    else:
+        first, firstrna = top, "yes"
+        second = next((i for i in from_bottom if has_rna(ranked[i][2]) and other(i, first)), None)           # the lowest other species with RNA-seq ...
+        rna = "yes"
+        if second is None:                                              # ... else the N50 extreme of another species on the far side of the phylum's middle, without RNA-seq ...
+            order = from_bottom if first >= n / 2 else from_top
+            second, rna = next((i for i in order if other(i, first)), None), "no"
+        if second is None:                                              # ... else (one species only) the lowest genome with RNA-seq, or the plain extreme
+            second = next((i for i in from_bottom if has_rna(ranked[i][2]) and i != first), None)
+            rna = "yes"
+            if second is None:
+                second, rna = (0 if first >= n / 2 else n - 1), "no"
+    picks = sorted([(first, firstrna), (second, rna)])
+    return [(ranked[picks[1][0]], "high", picks[1][1]), (ranked[picks[0][0]], "low", picks[0][1])]
 
 
-def phylum_extremes(candidates, stats_rows, taxonomy_rows, has_rna=None, no_rna_phyla=()):
+def phylum_extremes(candidates, stats_rows, taxonomy_rows, has_rna=None, no_rna_phyla=(), species=None):
     """``[row]`` of the highest and the lowest contig N50 genome of every phylum (see the module doc); rows have the columns of ``select`` plus ``phylum``, ``contig_n50``, ``n50_rank``, ``rna_seq``."""
     phylum = {r["acc"]: r.get("phylum", "") for r in taxonomy_rows}
     n50 = {r["genome_acc"]: number(r.get("contig_n50")) for r in stats_rows}
@@ -201,7 +227,7 @@ def phylum_extremes(candidates, stats_rows, taxonomy_rows, has_rna=None, no_rna_
     chosen = []
     for name in sorted(by_phylum):
         ranked = sorted(by_phylum[name], key=lambda item: item[:2])      # the hash breaks ties the same way every time
-        for (value, _, row), rank, rna in extreme_picks(ranked, None if name in no_rna_phyla else has_rna):
+        for (value, _, row), rank, rna in extreme_picks(ranked, None if name in no_rna_phyla else has_rna, species):
             chosen.append({**row, "phylum": name, "contig_n50": int(value), "n50_rank": rank, "rna_seq": rna})
     return chosen
 
@@ -443,11 +469,13 @@ def main(argv=None):
                 taxonomy = list(csv.DictReader(h, delimiter="\t"))
             candidates = p10k_candidates(genomes, p10k, float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)))
             candidates.update(refseq_candidates(genomes, refseq, float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150))))
-            has_rna = None
-            if args.rna_seq:
+            species_rows, has_rna = [], None
+            if args.species_taxid:
                 with open(args.species_taxid, newline="", encoding="utf-8") as h:
-                    has_rna = rna_checker(list(csv.DictReader(h, delimiter="\t")), args.min_gbp, args.max_gbp_set, args.max_runs_set, args.seed)
-            rows = phylum_extremes(candidates, stats, taxonomy, has_rna, args.no_rna_phyla)
+                    species_rows = list(csv.DictReader(h, delimiter="\t"))
+            if args.rna_seq:
+                has_rna = rna_checker(species_rows, args.min_gbp, args.max_gbp_set, args.max_runs_set, args.seed)
+            rows = phylum_extremes(candidates, stats, taxonomy, has_rna, args.no_rna_phyla, {r["taxid"]: r["species_taxid"] for r in species_rows})
         else:
             rows = select(genomes, p10k, args.per_refset or int(cfg.get("genomes_per_refset", 3)),
                           float(cfg.get("min_genome_mb", 5)), float(cfg.get("max_genome_mb", 150)), refseq)

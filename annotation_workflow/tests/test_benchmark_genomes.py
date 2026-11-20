@@ -110,6 +110,19 @@ class TestRefseq(unittest.TestCase):
         skipped = {(r["phylum"], r["n50_rank"]): r["genome_acc"] for r in bg.phylum_extremes(cand, stats, taxonomy, has, no_rna_phyla=("P1",))}
         self.assertEqual((skipped[("P1", "high")], skipped[("P1", "low")]), ("D", "A"))                     # no RNA-seq preference in an excluded phylum
 
+    def test_the_two_picks_of_a_phylum_are_different_species(self):
+        names = {"A": "Giardia duodenalis", "B": "Giardia intestinalis", "C": "Giardia lamblia X", "D": "Giardia duodenalis", "E": "Cercozoa sp. M6", "F": "Cercozoa sp. M7"}
+        cand = {acc: {"genome_acc": acc, "refset": "r", "name": name, "taxid": {"B": "9"}.get(acc, "") or ("1" if "duodenalis" in name else "2" if "lamblia" in name else "")} for acc, name in names.items()}
+        taxonomy = [{"acc": a, "phylum": "P1"} for a in "ABCD"] + [{"acc": a, "phylum": "P2"} for a in "EF"]
+        stats = [{"genome_acc": a, "contig_n50": str(10 * (i + 1))} for i, a in enumerate("ABCDEF")]       # A < B < C < D
+        species = {"9": "1"}                                                                      # B is G. duodenalis under another name (same species taxid)
+        got = {(r["phylum"], r["n50_rank"]): r["genome_acc"] for r in bg.phylum_extremes(cand, stats, taxonomy, species=species)}
+        self.assertEqual((got[("P1", "high")], got[("P1", "low")]), ("D", "C"))      # A, B, D are one species: the lowest other species is C
+        self.assertEqual((got[("P2", "high")], got[("P2", "low")]), ("F", "E"))      # two "sp." names are two species
+        rna = lambda row: row["genome_acc"] in ("A", "D")                           # RNA-seq only in the one species: another species without RNA-seq beats a same-species partner with it
+        got = {(r["phylum"], r["n50_rank"]): (r["genome_acc"], r["rna_seq"]) for r in bg.phylum_extremes(cand, stats, taxonomy, rna, species=species)}
+        self.assertEqual((got[("P1", "high")], got[("P1", "low")]), (("D", "yes"), ("C", "no")))
+
     def test_read_refseq_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "s.txt"

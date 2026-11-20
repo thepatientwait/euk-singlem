@@ -226,7 +226,7 @@ truth failed its checks (`truth_ok = no`: they stay in the marker and BUSCO resu
 Supplementary S1-S7 are the rules `figure_benchmark_s1_heatmap` ... `s7_references` (same folder, `<run>_<name>`); `benchmark.figures_extra_runs` adds runs to S5 and S7.
 
 **Step 5b: the per-phylum run (the full analysis; added 2026-11-20).** Two genomes of every phylum with a published-annotation candidate (5-150 Mb): the highest and the lowest contig N50 **among the genomes that have a usable RNA-seq judge set** (ENA is asked live while the list is made, with the same code as `rt_plan`; a phylum with none gets the plain N50 extremes; column `rna_seq`). About 41 genomes, 21 phyla,
-~2 Gb, ~30-40 Augustus CPU-h; the trial of 2026-11-20 gave 29 genomes with RNA-seq. Full marker references, RNA-seq truth (judge set only; Euglenozoa and Ciliophora get none and no preference: trans-splicing / 15-25 bp introns).
+~2 Gb, ~30-40 Augustus CPU-h; the two genomes of a phylum are always different species (a second pick of another species without RNA-seq beats a same-species one with it); the trial of 2026-11-20 gave 41 distinct species, 28 with RNA-seq. Full marker references, RNA-seq truth (judge set only; Euglenozoa and Ciliophora get none and no preference: trans-splicing / 15-25 bp introns).
 ```bash
 cd annotation_workflow
 serpent --config run_benchmark=true benchmark_per_phylum=true benchmark_rnaseq_truth=true --resources ena_conn=8 --keep-going
