@@ -56,8 +56,10 @@ done
 # -----------------------------------------------------------------------------
 OLD_PATTERN='/metapackage_workflow/outputs/genomes/'
 NEW_PATTERN='/annotation_workflow/outputs/genomes/'
-tables=$(find $A/outputs/annotation $A/outputs/benchmark_panel tree_workflow/output/external/metadata -maxdepth 3 -name '*.tsv' -size -500M \
-             -exec grep -l "$OLD_PATTERN" {} + 2>/dev/null || true)
+# tree tables are in output/<set>/metadata/ and output/taxonomy/; -type f skips the symlinks left in output/external/metadata/
+# (sed -i on a link would replace it with a file)
+tables=$(find $A/outputs/annotation $A/outputs/benchmark_panel tree_workflow/output/*/metadata tree_workflow/output/taxonomy \
+             -maxdepth 3 -type f -name '*.tsv' -size -500M -exec grep -l "$OLD_PATTERN" {} + 2>/dev/null || true)
 for table in $tables; do
     echo "+ rewrite genome paths in $table (mtime kept)"
     if $APPLY; then
