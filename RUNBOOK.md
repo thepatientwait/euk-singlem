@@ -221,6 +221,9 @@ proteins ~1 CPU-min each. Reads `outputs/annotation/benchmark_panel_a/` and writ
 `notebooks/rendered/tables/annotator_benchmark_panel_a/`, e.g. `decision_memo.md`, `decision_table.tsv`, `projection.tsv`). Re-run the same command after a failure (`--keep-going` skips genomes that failed); `truth_reports.tsv` lists genomes whose RNA-seq
 truth failed its checks (`truth_ok = no`: they stay in the marker and BUSCO results, not in the RNA-seq ones).
 
+**Publication figures** (branch `benchmark-figures`, plan `phd/BENCHMARK_FIGURES_PLAN.md`): `serpent figures/benchmark/print/test_subset_main.pdf --config test_subset=true run_benchmark=true` (add `benchmark_panel_a=true` for the panel A run) draws the main figure from the run's tables
+(`scripts/figure_benchmark_main.py`, rule `figure_benchmark_main`), colour (`print`) and two-colour (`duotone`), png + pdf. Only reads tables, 1 CPU, seconds.
+
 **What to decide before reading the memo:** `benchmark.decision.budget_cpu_hours` (config; 20,000 is an ASSUMPTION): the CPU-hours you can spend on tiers A + B. The memo shows CPU-hours per size cap for each tool, so the cap can also be read off for another budget.
 Helixer is not in this run (needs a GPU env, no protist model; TODO).
 

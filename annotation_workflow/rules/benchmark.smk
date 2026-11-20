@@ -405,3 +405,38 @@ rule annotator_benchmark_notebook:
         env("notebook")
     script:
         str(TREE_SCRIPTS / "run_notebook.py")
+
+
+# Publication figures of the benchmark: the same code plots any run (test subset, panel A, full references); only BM_DIR changes
+FIG_RUN = ("test_subset" if TEST else "all") + ("_panel_a" if PANEL_A else "")
+FIG_STYLES = ["print", "duotone"]
+
+
+rule figure_benchmark_main:
+    """Main figure of the annotator benchmark (design, accuracy, cost, trade-off, BUSCO), in colour ('print') and two colours ('duotone')."""
+    input:
+        summary = f"{BM_DIR}/summary.tsv",
+        runtime = f"{BM_DIR}/runtime.tsv",
+        busco = f"{BM_DIR}/busco_proteins.tsv",
+        genomes = f"{BM_DIR}/genomes.tsv"
+    output:
+        expand("figures/benchmark/{style}/{run}_main.{extension}", style=FIG_STYLES, run=FIG_RUN, extension=["png", "pdf"])
+    params:
+        db_stats = str((ROOT / BP["assembly_stats"]).resolve()),
+        db_taxonomy = str((ROOT / GENOME_CFG["taxonomy_mapping"]).resolve()),
+        skip_phyla = list(config["skip_phyla"]),
+        no_intron_genomes = list(BM_RNA_EXCLUDE),
+        scripts_dir = str(SCRIPTS_DIR),
+        taxa_dir = BM["figures_taxa_dir"],
+        test_subset = TEST,
+        output_pattern = lambda w: f"figures/benchmark/{{style}}/{FIG_RUN}_main.{{extension}}"
+    threads: 1
+    resources:
+        mem_mb = 4000,
+        runtime = "15m"
+    log:
+        log_path("figure_benchmark_main")
+    conda:
+        env("notebook")
+    script:
+        str(SCRIPTS_DIR / "figure_benchmark_main.py")
