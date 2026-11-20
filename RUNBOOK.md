@@ -330,6 +330,24 @@ $PY scripts/analyse_occupancy_degradation.py /work/microbiome/msingle/josh/occ_d
 (The work directory must be writable from the sandbox; any other path works.) Check `fasttree.err` ends with the `TreeCompleted` line before analysing.
 Paste back `data/occupancy_degradation_summary.txt`.
 
+### 6b. The same at rumen-euks marker counts (3 trees, ~1 h each)
+
+The rumen bins that pass the tree QC (`min_complete_markers: 5`) have 6-17 BUSCO genes (median 7; occupancy ~0.06), far below Bin Chicken.
+`--target-genes` gives each degraded genome as many genes as a random passing rumen bin. Runs on the existing reference alignment (the rumen tree is not needed).
+Tested on a 260-tip subset (design 6 s, FastTree 4.5 min at 2 CPUs, analysis < 1 min).
+```bash
+cd taxonomy_analysis/rumen-euks
+PY=../../euk-singlem/tree_workflow/.pixi/envs/taxonomy/bin/python
+$PY scripts/rumen_target_genes.py      # data/rumen_target_genes.txt: 71 bins, 6-17 genes
+cd ../bc-euks
+for s in 1 2 3; do $PY scripts/occupancy_degradation.py design --out /work/microbiome/msingle/josh/occ_deg_rumen/rep$s --seed $s --target-genes ../rumen-euks/data/rumen_target_genes.txt; done
+for s in 1 2 3; do mqsub -t 8 -m 24 --hours 4 -- bash scripts/run_occupancy_degradation.sh /work/microbiome/msingle/josh/occ_deg_rumen/rep$s 8; done
+# when all three have red/tree.decorated.red_decorated.tree:
+$PY scripts/analyse_occupancy_degradation.py /work/microbiome/msingle/josh/occ_deg_rumen/rep{1,2,3} --out ../rumen-euks/data/occupancy_degradation_rumen
+```
+Paste back `rumen-euks/data/occupancy_degradation_rumen_summary.txt`. Every degraded genome is in the lowest occupancy bin (0-0.2), so read section 1
+(exact / over / under, original vs degraded tree) and the per-rank table; `design.tsv` has the genes before / target / after per genome.
+
 ## What to paste back
 * the output of `check_run.py` (it is short and lists problems);
 * for a failed job: the last 30 lines of its `logs/<rule>/...log`.
