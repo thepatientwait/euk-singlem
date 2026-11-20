@@ -160,6 +160,16 @@ def set_accessions(set_name):
     return sorted({genome_acc_from_path(path) for path in paths_from_cluster_table(Path(clusters), "")})
 
 
+GALAH_SETS = [name for name, set_config in EXTERNAL_SETS.items() if "derep_ani" in set_config]
+
+
+def candidate_busco_tables(wildcards):
+    """BUSCO full tables of every candidate bin of a galah set: all are run, then ranked by marker occupancy."""
+    full_table = EXTERNAL_PATHS["busco"]["full_table"]
+    group      = EXTERNAL_SETS[wildcards.set]["group_name"]
+    return [full_table.format(group=group, genome_acc=acc) for acc in sorted(SET_GENOMES[wildcards.set])]
+
+
 def set_busco_tables(wildcards):
     """BUSCO full tables of a set: its own genomes, then the shared ones (outgroup, unresolved if asked for)."""
     set_config = EXTERNAL_SETS[wildcards.set]
@@ -175,7 +185,7 @@ MERGED_GENES        = build_merged_genes_factory(VALID_GENES, checkpoints)
 MERGED_BMGE_TARGETS = build_merged_bmge_targets_factory(TREE_PATHS, MERGED_GENES)
 
 
-localrules: publish_trees, make_subset_list, merge_gene_fastas, build_external_manifest_table, galah_genome_info, init_external_busco_lineage_cache, external_busco_results_quality_control, external_build_checkm2_quality_report, build_external_taxid_manifest, rebuild_taxonomy_mapping, aggregate_external_busco_sequences, prepare_taxonomy, phylorank_decorate, phylorank_red, assign_taxonomy, generate_metadata
+localrules: publish_trees, make_subset_list, merge_gene_fastas, build_external_manifest_table, galah_genome_info, external_busco_candidates_quality_control, external_candidates_checkm2_quality_report, init_external_busco_lineage_cache, external_busco_results_quality_control, external_build_checkm2_quality_report, build_external_taxid_manifest, rebuild_taxonomy_mapping, aggregate_external_busco_sequences, prepare_taxonomy, phylorank_decorate, phylorank_red, assign_taxonomy, generate_metadata
 
 # The tree is built once per external {set} (references + that set), and per {derep} x {copy} value:
 #   single Complete BUSCO genes only
@@ -453,46 +463,76 @@ rule rebuild_taxonomy_mapping:
         str(METAPACKAGE_SCRIPTS / "fetch_ncbi_taxonomy.py")
 
 
-rule galah_genome_info:
-    """Genome list and quality table (EukCC completeness, contamination) for galah, from the set's eukcc_table."""
+rule external_busco_candidates_quality_control:
+    """The same BUSCO QC as for the tree, on every candidate bin of a galah set (bins under the marker threshold drop out)."""
     input:
-        eukcc_table = lambda wildcards: EXTERNAL_SETS[wildcards.set]["eukcc_table"]
+        busco_results = candidate_busco_tables
+    output:
+        manifest = EXTERNAL_PATHS["metadata"]["busco_qc_candidates"]
+    params:
+        min_complete_markers = int(BUSCO_CONFIG["min_complete_markers"]),
+        use_multi_copy = bool(BUSCO_CONFIG.get("use_multi_copy", False)),
+        multi_copy_selection = str(BUSCO_CONFIG.get("multi_copy_selection", "top_score")),
+        multi_copy_min_gain = float(BUSCO_CONFIG.get("multi_copy_min_gain", 0.02))
+    wildcard_constraints:
+        set = "|".join(GALAH_SETS)
+    retries: TOTAL_ATTEMPTS
+    resources: **DEFAULT_RESOURCES
+    log:
+        log_path("external_busco_candidates_quality_control", "set")
+    script:
+        str(METAPACKAGE_SCRIPTS / "busco_results_quality_control.py")
+
+
+rule external_candidates_checkm2_quality_report:
+    """Marker occupancy (complete markers / total, contamination 0) of the candidates, as the metapackage gives galah."""
+    input:
+        busco_manifest = EXTERNAL_PATHS["metadata"]["busco_qc_candidates"]
+    output:
+        report = EXTERNAL_PATHS["metadata"]["checkm2_candidates"]
+    wildcard_constraints:
+        set = "|".join(GALAH_SETS)
+    retries: TOTAL_ATTEMPTS
+    resources: **DEFAULT_RESOURCES
+    log:
+        log_path("external_candidates_checkm2_quality_report", "set")
+    script:
+        str(METAPACKAGE_SCRIPTS / "build_checkm2_quality_report.py")
+
+
+rule galah_genome_info:
+    """Genome list (bins that passed the BUSCO QC) and quality table for galah: the marker occupancy of each."""
+    input:
+        quality_report = EXTERNAL_PATHS["metadata"]["checkm2_candidates"]
     output:
         genome_list = EXTERNAL_PATHS["metadata"]["galah_genomes"],
         genome_info = EXTERNAL_PATHS["metadata"]["galah_genome_info"]
     params:
-        genome_paths = lambda wildcards: sorted(SET_GENOMES[wildcards.set].values())
+        genome_paths = lambda wildcards: SET_GENOMES[wildcards.set]
     log:
         log_path("galah_genome_info", "set")
     run:
         with redirect_to_log(log[0]):
-            eukcc = (
-                pl.read_csv(input.eukcc_table, separator="\t", infer_schema_length=0)
+            # the report lists each genome twice (<acc> and <acc>.fasta); galah matches the name without extension
+            quality = (
+                pl.read_csv(input.quality_report, separator="\t")
+                .filter(~pl.col("Name").str.ends_with(".fasta"))
                 .select(
-                    pl.col("MAG_ID"),
-                    pl.col("completeness"),
-                    pl.col("contamination"),
+                    pl.col("Name").alias("genome"),
+                    pl.col("Completeness_General").alias("completeness"),
+                    pl.col("Contamination").alias("contamination"),
                 )
             )
-            # galah stops at the first genome without a quality, so name them all here
-            missing = sorted({Path(path).name for path in params.genome_paths} - set(eukcc["MAG_ID"]))
-            if missing:
-                raise ValueError(f"{len(missing)} genomes have no row in {input.eukcc_table}: {missing[:10]}")
-            # galah matches the genome column to the file name without its extension
-            genome_info = (
-                eukcc
-                .select(
-                    pl.col("MAG_ID").map_elements(genome_acc_from_path, return_dtype=pl.Utf8).alias("genome"),
-                    pl.col("completeness"),
-                    pl.col("contamination"),
-                )
-            )
-            genome_info.write_csv(output.genome_info)
-            Path(output.genome_list).write_text("\n".join(params.genome_paths) + "\n", encoding="utf-8")
+            passed = set(quality["genome"])
+            genome_paths = sorted(path for acc, path in params.genome_paths.items() if acc in passed)
+            if not genome_paths:
+                raise ValueError(f"no bin of set {wildcards.set} passed the BUSCO QC")
+            quality.write_csv(output.genome_info)
+            Path(output.genome_list).write_text("\n".join(genome_paths) + "\n", encoding="utf-8")
 
 
 checkpoint galah_dereplicate:
-    """Whole-genome ANI clusters of a set without a cluster table; the first column (representative) enters the tree."""
+    """Whole-genome ANI clusters of the bins that passed QC; the representative is the member with the highest marker occupancy."""
     input:
         genome_list = EXTERNAL_PATHS["metadata"]["galah_genomes"],
         genome_info = EXTERNAL_PATHS["metadata"]["galah_genome_info"]
@@ -509,8 +549,9 @@ checkpoint galah_dereplicate:
         # the metapackage's galah env (galah 0.4.2 + skani)
         str(METAPACKAGE_ROOT / ".pixi" / "envs" / "galah")
     shell:
-        # completeness - 5 x contamination: the default formula (Parks2020_reduced) also subtracts 5 per 100
-        # contigs, which ranks any fragmented eukaryotic bin last (the biggest bins have ~850k contigs)
+        # completeness is the BUSCO marker occupancy (contamination is 0, as in the metapackage): the default formula
+        # (Parks2020_reduced) also subtracts 5 per 100 contigs, which ranks any fragmented eukaryotic bin last (the
+        # biggest bins have ~850k contigs)
         """
         exec > {log} 2>&1
         galah cluster \

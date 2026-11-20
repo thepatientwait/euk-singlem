@@ -256,18 +256,19 @@ Always use `--rerun-triggers mtime` here: the default triggers rerun all 903 ext
 representatives (2026-08-27); run derep and the metapackage aggregation first, or every tree is built on the old references.
 
 ```bash
-# rumen-euks, BUSCO part: independent of the reference refresh, can run now. galah (1 job, 32 CPUs), then BUSCO on the representatives
+# rumen-euks, BUSCO part: independent of the reference refresh, can run now. BUSCO on all 1,930 bins, candidate QC, then galah (1 job, 32 CPUs)
 serpent output/rumen-euks/metadata/busco_quality_control_results.tsv --rerun-triggers mtime --keep-going
 # rumen-euks end to end (tree, taxonomy, notebooks, publish to ~/trees/rumen-euks/<date_time>/)
 serpent output/rumen-euks/published_to.txt --rerun-triggers mtime --keep-going
 # bc-euks end to end; or plain `serpent --rerun-triggers mtime --keep-going` for every set
 serpent output/bc-euks/published_to.txt --rerun-triggers mtime --keep-going
 ```
-rumen-euks plan (dry run 2026-11-19; the BUSCO count is known only after galah): galah 1 + BUSCO <= 1,930 + QC/aggregation 3 + per tree
-variant 516 merge (local) + 516 FAMSA + 516 BMGE + 4 x 8 + 3 notebooks + publish, ~1.6k jobs + the BUSCO jobs. Cost: BUSCO <= ~600 CPU-h used
+rumen-euks plan (dry run 2026-11-20, up to the galah checkpoint: 1,958 jobs = 1,930 BUSCO + 28; the tree jobs after galah are added when it is done): BUSCO
+1,930 + candidate QC and report 2 + galah 2 + final QC/report/aggregation 3, then per tree variant ~(N reps) merge (local) + FAMSA + BMGE (258 each for
+bc-euks, one `derep` tree) + 8 + 3 notebooks + publish. Cost: BUSCO <= ~600 CPU-h used
 (all 1,930 bins, 97 Gb; measured miniprot 922 CPU-s + 4.4 CPU-s/Mb) and the tree side the same as for bc-euks (it re-aligns all references):
 family5 (2.3k tips) took 48.5 CPU-h of FAMSA and 0.6-1.2 CPU-h per FastTree, so ~24k tips is roughly 1-4k CPU-h of FAMSA and ~16-40 h /
-~130 GB per `all` FastTree.
+~130 GB per FastTree (now the `derep` variants only).
 
 ## 5. Genome database overview notebook (any time; needs no BUSCO)
 

@@ -51,10 +51,11 @@ external_sets:
     group_name: "rumen-euks"
     # every *.fna here is a candidate (1,930 bins, up to 5.8 Gb)
     genome_dir: "/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/bins"
-    # EukCC table (MAG_ID = file name, completeness, contamination, ncbi-taxon-ID, NCBI-taxa): ranks the bins for galah and
-    # goes into the tree metadata. Its lineage is not used as a reference label, so the bins stay targets of the novelty calls.
+    # EukCC table (MAG_ID = file name, completeness, contamination, ncbi-taxon-ID, NCBI-taxa): goes into the tree metadata only.
+    # Its lineage is not used as a reference label (not trusted), so the bins stay targets of the novelty calls.
     eukcc_table: "/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/1930_eukcc_taxa_merged.tsv"
-    # no cluster table: galah dereplicates the bins on whole-genome ANI before BUSCO
+    # no cluster table: BUSCO + QC run on every bin, then galah clusters the bins that passed on whole-genome ANI and takes
+    # the member with the highest marker occupancy (as the metapackage does)
     derep_ani: 95
     include_unresolved: true
 

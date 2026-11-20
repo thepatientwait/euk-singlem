@@ -17,6 +17,9 @@ paths:
       manifest_table: "output/{set}/metadata/external_genomes.tsv"
       busco_qc: "output/{set}/metadata/busco_quality_control_results.tsv"
       checkm2: "output/{set}/metadata/checkm2_quality_report.tsv"
+      # galah sets: QC of every candidate bin, before dereplication (busco_qc / checkm2 then cover the representatives)
+      busco_qc_candidates: "output/{set}/metadata/busco_quality_control_candidates.tsv"
+      checkm2_candidates: "output/{set}/metadata/checkm2_quality_report_candidates.tsv"
       galah_genomes: "output/{set}/metadata/galah_genomes.txt"
       galah_genome_info: "output/{set}/metadata/galah_genome_info.csv"
       galah_clusters: "output/{set}/metadata/galah_clusters.tsv"

@@ -50,7 +50,7 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 
 | Path | What |
 |---|---|
-| `snakefile` | All rules, one tree per external set (`{set}` wildcard): external genomes BUSCO (per `{group}`), `galah_genome_info` + `galah_dereplicate` (sets without a cluster table), `aggregate_*`, `merge_gene_fastas`, `famsa`, `bmge`, `generate_alignment`, `build_tree`, `reroot_tree`, `phylorank_decorate`, `phylorank_red`, `prepare_taxonomy`, `assign_taxonomy`, `generate_metadata`, `label_masking`, notebook rules, `publish_trees` |
+| `snakefile` | All rules, one tree per external set (`{set}` wildcard): external genomes BUSCO (per `{group}`), candidate QC + `galah_genome_info` + `galah_dereplicate` (sets without a cluster table, after BUSCO of every bin), `aggregate_*`, `merge_gene_fastas`, `famsa`, `bmge`, `generate_alignment`, `build_tree`, `reroot_tree`, `phylorank_decorate`, `phylorank_red`, `prepare_taxonomy`, `assign_taxonomy`, `generate_metadata`, `label_masking`, notebook rules, `publish_trees` |
 | `config.yaml`, `paths.yaml` | `external_sets` (bc-euks, rumen-euks); tree settings (`tree.derep_modes`, `copy_modes`, `fasttree_args`, `outgroup`, `subset`); paths incl. notebook dir |
 | `scripts/assign_taxonomy_v5.py` | RED-based naming; pure tree logic separate from I/O. MIXED-node majority naming, name-change assertion |
 | `scripts/monotone_red_tree.py` | Makes RED non-decreasing root to tip, checks cutoff clearance; raw trees kept as `*.phylorank_raw.tree` |

@@ -376,9 +376,7 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
   of a set, so a genome in several sets runs once: the 263 unresolved references and the outgroup are in group `external` with the 640 Bin
   Chicken results (no BUSCO file moves). The taxid manifest and rebuilt taxonomy are shared (`output/taxonomy/`), so all trees have the same
   reference labels and no set re-queries NCBI.
-- rumen-euks (1,930 bins of the share from Hongyu): galah 95% ANI on whole genomes before BUSCO (checkpoint), ranked by EukCC completeness - 5 x
-  contamination (galah's default formula subtracts 5 per 100 contigs, which ranks every fragmented eukaryotic bin last; `--genome-info` matches
-  names without the file extension, checked in a trial); same BUSCO QC (>= 20 markers); EukCC completeness, contamination, taxid and lineage joined
+- rumen-euks (1,930 bins of the share from Hongyu): galah 95% ANI on whole genomes (first built before BUSCO, ranked by EukCC; reordered 2026-11-20, see below); same BUSCO QC (>= 20 markers); EukCC completeness, contamination, taxid and lineage joined
   to `tree_metadata.tsv`. The EukCC lineage is NOT a reference label (the bins stay novelty targets; open question to the user).
 - `run_external_busco` requests per genome size (30 min + 0.05 min/Mb, 4 GB + 16 MB/Mb, 4 threads), from the 1,622 miniprot runs of the head-to-head
   (2.3 Gb: 39 min, <= 30 GB).
@@ -388,3 +386,13 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
   default triggers rerun 903 BUSCO jobs for a code change from before this branch. Gotcha: Snakemake uses a symlink's own mtime.
 - Tests: `tests/test_external_sets.py` (3); the tree suites pass apart from the known cross-env import errors. Trial of the two galah rules on 5 small
   bins + a planted duplicate (4 clusters, the cleaner copy chosen) and a dry run past the checkpoint (4 BUSCO jobs, sized).
+
+### 29b. rumen-euks: BUSCO before galah (2026-11-20)
+- User decision: rank by BUSCO marker occupancy, as the metapackage does (its galah reads the checkm2-style report, completeness = complete markers / total,
+  contamination 0). Chain: `run_external_busco` on every bin -> `external_busco_candidates_quality_control` (same QC, > 20 markers) ->
+  `external_candidates_checkm2_quality_report` -> `galah_genome_info` (bins that passed + occupancy; galah's `completeness-5contamination` formula, genome =
+  name without extension) -> `galah_dereplicate` -> the final QC/report/aggregation on the representatives (unchanged). A rep failing QC no longer takes its
+  cluster with it. The BUSCO targets no longer wait on a checkpoint. EukCC columns stay metadata only.
+- `build_checkm2_quality_report.py` read the short summaries from a fixed `outputs/busco/`, so in tree_workflow every completeness was 0 (bc-euks report).
+  It now follows the manifest's own path (test in `tests/test_external_sets.py`). The existing bc-euks report is not regenerated (mtime triggers).
+- Tree variants: `derep` only (`tree.derep_modes`).

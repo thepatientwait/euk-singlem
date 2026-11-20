@@ -6,11 +6,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "metapackage_workflow" / "scripts"))
 import helpers  # noqa: E402
 import generate_tree_metadata as gm  # noqa: E402
+import build_checkm2_quality_report as qr  # noqa: E402
 
 
 class TestExternalSets(unittest.TestCase):
+    def test_short_summary_beside_the_busco_run(self):
+        # the tree workflow keeps BUSCO under output/external/busco/, not outputs/busco/
+        table = "output/external/busco/rumen-euks/MAG1/run_eukaryota_odb12/full_table.tsv"
+        self.assertEqual(
+            qr._get_short_summary_path(table, "MAG1"),
+            Path("output/external/busco/rumen-euks/MAG1/short_summary.specific.eukaryota_odb12.MAG1.json"))
+
     def test_genome_dir_and_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             bins = Path(tmp) / "bins"

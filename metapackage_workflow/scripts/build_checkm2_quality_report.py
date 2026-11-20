@@ -45,12 +45,15 @@ def _extract_group_and_genome_acc(busco_path: Path) -> Tuple[str, str]:
     raise ValueError(f"Unexpected BUSCO path format: {busco_path}")
 
 
-def _get_short_summary_path(group: str, genome_acc: str) -> Path:
-    """Get path to short_summary JSON for given genome."""
-    return Path(
-        f"outputs/busco/{group}/{genome_acc}/"
-        f"short_summary.specific.eukaryota_odb12.{genome_acc}.json"
-    )
+def _get_short_summary_path(busco_result_path: str, genome_acc: str) -> Path:
+    """Path to the short_summary JSON that sits beside the run folder of the genome's full_table.tsv.
+
+    Taken from the manifest's own path, not a fixed ``outputs/busco/``: the tree workflow keeps its BUSCO results
+    elsewhere, and a fixed path made every completeness 0 there.
+    """
+    run_dir = Path(busco_result_path).parent
+    lineage = run_dir.name.removeprefix("run_")
+    return run_dir.parent / f"short_summary.specific.{lineage}.{genome_acc}.json"
 
 
 def _read_short_summary(json_path: Path) -> Optional[Dict]:
@@ -128,7 +131,7 @@ def main() -> None:
     parse_failures = 0
 
     for (group, genome_acc), (busco_result_path, complete_count) in busco_records.items():
-        short_summary_path = _get_short_summary_path(group, genome_acc)
+        short_summary_path = _get_short_summary_path(busco_result_path, genome_acc)
         results = _read_short_summary(short_summary_path)
 
         completeness = 0.0
