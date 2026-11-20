@@ -19,6 +19,7 @@ logger = logging.getLogger('figure_benchmark_s1_heatmap')
 # --------------------
 SUMMARY             = snakemake.input['summary']
 BUSCO               = snakemake.input['busco']
+PER_OG              = snakemake.input['per_og']
 NO_INTRON_GENOMES   = snakemake.params['no_intron_genomes']
 SCRIPTS_DIR         = snakemake.params['scripts_dir']
 OUTPUT_PATTERN      = snakemake.params['output_pattern']
@@ -102,7 +103,7 @@ def main() -> None:
     logger.info('Reading the benchmark tables...')
     summary     = fl.read_table(SUMMARY)
     busco       = fl.read_table(BUSCO)
-    table       = fl.metric_table(summary, busco, NO_INTRON_GENOMES)
+    table       = fl.metric_table(summary, busco, fl.no_intron_genomes(fl.read_table(PER_OG), NO_INTRON_GENOMES))
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
         fl.save_figure(make_figure(table, palette), OUTPUT_PATTERN, style)

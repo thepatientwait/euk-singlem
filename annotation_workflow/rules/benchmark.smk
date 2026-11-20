@@ -422,7 +422,8 @@ rule figure_benchmark_main:
         summary = f"{BM_DIR}/summary.tsv",
         runtime = f"{BM_DIR}/runtime.tsv",
         busco = f"{BM_DIR}/busco_proteins.tsv",
-        genomes = f"{BM_DIR}/genomes.tsv"
+        genomes = f"{BM_DIR}/genomes.tsv",
+        per_og = f"{BM_DIR}/per_og.tsv"
     output:
         expand("figures/benchmark/{style}/{run}_main.{extension}", style=FIG_STYLES, run=FIG_RUN, extension=["png", "pdf"])
     params:

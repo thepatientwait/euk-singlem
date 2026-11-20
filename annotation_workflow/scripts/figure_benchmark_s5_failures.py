@@ -121,6 +121,7 @@ def panel_tool_failures(
 def panel_introns(
     axis,
     per_og:         pl.DataFrame,
+    no_intron:      list,
     ) ->            None:
     """c: introns per published marker gene, per genome: the excluded genomes have almost none."""
     perg = (
@@ -130,7 +131,7 @@ def panel_introns(
         .agg(pl.col('ref_introns').mean().alias('introns_per_gene'))
         .sort('introns_per_gene')
         )
-    colours = ['#D55E00' if acc in NO_INTRON_GENOMES else '#999999' for acc in perg['genome_acc']]
+    colours = ['#D55E00' if acc in no_intron else '#999999' for acc in perg['genome_acc']]
     axis.barh(range(len(perg)), perg['introns_per_gene'], color=colours)
     axis.set_yticks(range(len(perg)))
     axis.set_yticklabels([' '.join(name.split('#')[0].split()[:2]) for name in perg['name']], fontsize=6.5, style='italic')
@@ -142,12 +143,13 @@ def make_figure(
     table:          pl.DataFrame,
     per_og:         pl.DataFrame,
     palette:        dict,
+    no_intron:      list,
     ) ->            plt.Figure:
     """The three failure cases with their cause above each."""
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.4), gridspec_kw={'wspace': 0.45})
     panel_contigs(axes[0], contig_shares(runs), palette)
     panel_tool_failures(axes[1], table)
-    panel_introns(axes[2], per_og)
+    panel_introns(axes[2], per_og, no_intron)
     for axis, letter in zip(axes, 'abc'):
         axis.text(-0.1, 1.24, letter, transform=axis.transAxes, fontsize=14, fontweight='bold')
         axis.text(0, 1.03, textwrap.fill(CAUSES[letter], 55), transform=axis.transAxes, fontsize=6.5, va='bottom', color='#555555')
@@ -159,11 +161,12 @@ def main() -> None:
     summary     = fl.read_table(SUMMARY)
     busco       = fl.read_table(BUSCO)
     per_og      = fl.read_table(PER_OG)
-    table       = fl.metric_table(summary, busco, NO_INTRON_GENOMES)
+    no_intron   = fl.no_intron_genomes(per_og, NO_INTRON_GENOMES)
+    table       = fl.metric_table(summary, busco, no_intron)
     runs        = {RUN_LABEL: summary} | {label: fl.read_table(path) for label, path in zip(EXTRA_LABELS, EXTRA_SUMMARIES)}
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
-        fl.save_figure(make_figure(runs, table, per_og, palette), OUTPUT_PATTERN, style)
+        fl.save_figure(make_figure(runs, table, per_og, palette, no_intron), OUTPUT_PATTERN, style)
 
 
 if __name__ == '__main__':

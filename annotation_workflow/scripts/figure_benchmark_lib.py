@@ -44,6 +44,9 @@ STYLES          = {
                 'clade': False, 'cmap': 'Greys'},
     }
 
+# a genome whose published marker genes have fewer introns than this on average is treated as intronless (Trypanosoma cruzi: 0; the lowest genome with introns of the test subset: 0.4)
+INTRONLESS_BELOW = 0.1
+
 # a tool that finds none of the reference markers of a genome has failed there (contig names that do not match, a species model that does not fit):
 # the dot is drawn hollow and the genome is left out of that tool's median instead of dragging it to 0
 FAILED_RECALL   = 0.0
@@ -83,6 +86,21 @@ def genome_info(
         pl.col('major').map_elements(lambda g: style.group_colour(GROUP_COLOUR_OF.get(g)), return_dtype=pl.String).alias('colour'),
         pl.when(pl.col('n50_rank') == 'low').then(pl.lit('v')).otherwise(pl.lit('o')).alias('marker'),
         )
+
+
+def no_intron_genomes(
+    per_og:         pl.DataFrame,
+    configured:     list,
+    ) ->            list:
+    """Genomes whose introns cannot be judged: the configured ones (RNA-seq cannot judge them) and every genome whose published marker genes have almost no introns."""
+    intronless = (
+        per_og
+        .filter(pl.col('tool') == 'miniprot')
+        .group_by('genome_acc')
+        .agg(pl.col('ref_introns').mean().alias('introns_per_gene'))
+        .filter(pl.col('introns_per_gene') < INTRONLESS_BELOW)
+        )
+    return sorted(set(configured) | set(intronless['genome_acc']))
 
 
 def failed_pairs(

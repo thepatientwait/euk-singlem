@@ -20,6 +20,7 @@ logger = logging.getLogger('figure_benchmark_s2_rnaseq')
 # --------------------
 SUMMARY             = snakemake.input['summary']
 BUSCO               = snakemake.input['busco']
+PER_OG              = snakemake.input['per_og']
 GENOMES             = snakemake.input['genomes']
 DB_STATS            = snakemake.params['db_stats']
 DB_TAXONOMY         = snakemake.params['db_taxonomy']
@@ -103,7 +104,7 @@ def main() -> None:
     summary     = fl.read_table(SUMMARY)
     busco       = fl.read_table(BUSCO)
     info        = fl.genome_info(fl.read_table(GENOMES), DB_TAXONOMY, DB_STATS, TAXA_DIR)
-    table       = fl.metric_table(summary, busco, NO_INTRON_GENOMES)
+    table       = fl.metric_table(summary, busco, fl.no_intron_genomes(fl.read_table(PER_OG), NO_INTRON_GENOMES))
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
         fl.save_figure(make_figure(table, palette, info), OUTPUT_PATTERN, style)

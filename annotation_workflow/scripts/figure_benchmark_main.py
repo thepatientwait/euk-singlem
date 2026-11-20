@@ -29,6 +29,7 @@ SUMMARY             = snakemake.input['summary']
 RUNTIME             = snakemake.input['runtime']
 BUSCO               = snakemake.input['busco']
 GENOMES             = snakemake.input['genomes']
+PER_OG              = snakemake.input['per_og']
 DB_STATS            = snakemake.params['db_stats']
 DB_TAXONOMY         = snakemake.params['db_taxonomy']
 SKIP_PHYLA          = snakemake.params['skip_phyla']
@@ -315,7 +316,7 @@ def main() -> None:
     busco       = fl.read_table(BUSCO)
     genomes     = fl.read_table(GENOMES)
     info        = fl.genome_info(genomes, DB_TAXONOMY, DB_STATS, TAXA_DIR)
-    table       = fl.metric_table(summary, busco, NO_INTRON_GENOMES)
+    table       = fl.metric_table(summary, busco, fl.no_intron_genomes(fl.read_table(PER_OG), NO_INTRON_GENOMES))
     rows        = genome_rows(info, summary)
     for style, palette in fl.STYLES.items():
         logger.info(f'Drawing the {style} version...')
