@@ -23,6 +23,7 @@ from helpers import (
 ROOT                = Path(workflow.basedir).resolve()
 METAPACKAGE_ROOT    = ROOT.parent / "metapackage_workflow"
 METAPACKAGE_SCRIPTS = METAPACKAGE_ROOT / "scripts"
+ANNOTATION_ROOT     = ROOT.parent / "annotation_workflow"   # the relative paths in the genome and BUSCO QC manifests start here
 TREE_SCRIPTS        = ROOT / "scripts"
 CONFIG_PATH         = ROOT / "config.yaml"
 PATHS_CONFIG_PATH   = ROOT / "paths.yaml"
@@ -140,7 +141,7 @@ if OUTGROUP_ENABLED:
 # per-gene FASTAs the tree reads (the metapackage aggregation drops them), so they go through the external route and
 # enter the tree as targets (sets with include_unresolved). A path already listed in a set wins.
 UNRESOLVED_GENOMES = unresolved_genome_paths(
-    METAPACKAGE_TAXONOMY, Path(METAPACKAGE_CONFIG["genome_manifest"]), METAPACKAGE_ROOT)
+    METAPACKAGE_TAXONOMY, Path(METAPACKAGE_CONFIG["genome_manifest"]), ANNOTATION_ROOT)
 
 # SET_GENOMES[set]: the set's own genomes (a galah set: every candidate; set_accessions() gives its representatives).
 # GROUP_GENOMES[group]: the genomes run_external_busco can run, by BUSCO folder. Genomes shared by the sets (unresolved
@@ -193,8 +194,8 @@ localrules: publish_trees, make_subset_list, merge_gene_fastas, build_external_m
 # and once per {derep} value:
 #   all    every genome of the metapackage input (+ external genomes)
 #   derep  only the dereplicated representatives (+ external genomes, which are ANI cluster representatives)
-# The representatives list comes from the metapackage workflow; create it with
-#   (cd ../metapackage_workflow && snakemake -s subworkflows/generate_metapackage.smk \
+# The representatives list comes from annotation-main; create it with
+#   (cd ../annotation_workflow && snakemake -s subworkflows/genomes.smk \
 #        outputs/metadata/qc/dereplicated_genome_representatives.txt)
 wildcard_constraints:
     set = "|".join(EXTERNAL_SETS),
@@ -205,7 +206,7 @@ DEREP_REPRESENTATIVES = Path(METAPACKAGE_CONFIG["derep_representatives"])
 DEREP_MODES = list(TREE_CONFIG.get("derep_modes", ["derep"]))
 if "derep" in DEREP_MODES and not DEREP_REPRESENTATIVES.exists():
     print(f"WARNING: {DEREP_REPRESENTATIVES} not found; not building the 'derep' tree "
-          "(create it with the metapackage workflow's dereplicate_genomes rule).")
+          "(create it with annotation-main's dereplicate_genomes rule, annotation_workflow/subworkflows/genomes.smk).")
     DEREP_MODES.remove("derep")
 
 
@@ -610,7 +611,7 @@ if SUBSET != "none":
             per_family = int(TREE_CONFIG.get("subset_per_family", 5)),
             n_external = int(TREE_CONFIG.get("subset_external", 50)),
             seed = int(TREE_CONFIG.get("subset_seed", 1)),
-            base_dir = str(METAPACKAGE_ROOT),
+            base_dir = str(ANNOTATION_ROOT),
             external_dir = str(ROOT)
         log:
             log_path("make_subset_list", "set")
@@ -753,7 +754,7 @@ def _variants(set_name):
 
 
 def _busco_manifests(set_name):
-    return [{"manifest": _abs(METAPACKAGE_BUSCO_QC), "base": _abs(METAPACKAGE_ROOT)},
+    return [{"manifest": _abs(METAPACKAGE_BUSCO_QC), "base": _abs(ANNOTATION_ROOT)},
             {"manifest": _abs(EXTERNAL_PATHS["metadata"]["busco_qc"].format(set=set_name)), "base": _abs(ROOT)}]
 
 

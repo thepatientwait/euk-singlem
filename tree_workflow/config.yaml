@@ -1,12 +1,14 @@
 metapackage:
   singlem_input_dir: "../metapackage_workflow/outputs/singlem/input"
   valid_packages_manifest: "../metapackage_workflow/outputs/metadata/qc/valid_singlem_packages.txt"
-  taxonomy_mapping: "../metapackage_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv"
-  # genomes the metapackage processes (paths relative to the metapackage workflow); used to find unresolved genomes
-  genome_manifest: "../metapackage_workflow/outputs/metadata/manifests/genomes_to_process.paths"
-  busco_qc: "../metapackage_workflow/outputs/metadata/qc/busco_quality_control_results.tsv"
-  # genomes kept for the dereplicated tree (metapackage workflow rule dereplicate_genomes)
-  derep_representatives: "../metapackage_workflow/outputs/metadata/qc/dereplicated_genome_representatives.txt"
+  # the genomes, their taxonomy, BUSCO QC and derep are annotation-main's (annotation_workflow/subworkflows/; the paths in its
+  # manifests are relative to annotation_workflow/)
+  taxonomy_mapping: "../annotation_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv"
+  # genomes the metapackage processes; used to find unresolved genomes
+  genome_manifest: "../annotation_workflow/outputs/metadata/manifests/genomes_to_process.paths"
+  busco_qc: "../annotation_workflow/outputs/metadata/qc/busco_quality_control_results.tsv"
+  # genomes kept for the dereplicated tree (annotation-main rule dereplicate_genomes)
+  derep_representatives: "../annotation_workflow/outputs/metadata/qc/dereplicated_genome_representatives.txt"
 
 tree:
   # trees to build: "derep" (representatives only; the "all" tree was judged pointless 2026-11-19, add "all" to bring it back)

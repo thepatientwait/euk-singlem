@@ -12,21 +12,25 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 from snakemake_interface_executor_plugins.settings import ExecMode
 
-ROOT = Path(workflow.basedir).resolve().parent
-sys.path.insert(0, str(ROOT))
+# annotation-main, stage 1a: download every genome and its metadata. Run from annotation_workflow/ (the data root: every path below and
+# in the manifests is relative to it):  serpent -s subworkflows/download_data.smk
+# The scripts and helpers are still metapackage_workflow's (shared with the tree workflow).
+ROOT             = Path(workflow.basedir).resolve().parent
+METAPACKAGE_ROOT = ROOT.parent / "metapackage_workflow"
+sys.path.insert(0, str(METAPACKAGE_ROOT))
 
 # config
 # ------
 CONFIG_DIR          = ROOT / "config"
-CONFIG_PATH         = CONFIG_DIR / "config.yaml"
-PATHS_CONFIG_PATH   = CONFIG_DIR / "paths.yaml"
+CONFIG_PATH         = CONFIG_DIR / "genomes.yaml"
+PATHS_CONFIG_PATH   = CONFIG_DIR / "genomes_paths.yaml"
 SECRETS_CONFIG_PATH = CONFIG_DIR / "secrets.yaml"
 
 configfile: str(CONFIG_PATH)
 configfile: str(PATHS_CONFIG_PATH)
 configfile: str(SECRETS_CONFIG_PATH)
 
-SCRIPTS_DIR         = ROOT / "scripts"
+SCRIPTS_DIR         = METAPACKAGE_ROOT / "scripts"
 
 from helpers import (
     build_all_genomes_to_download,

@@ -16,7 +16,10 @@ SUBWORKFLOWS_DIR  = ROOT / "subworkflows"
 DOWNLOAD_PATHS    = config["download"]
 GENERATE_PATHS    = config["generate"]
 
-DOWNLOAD_SNAKEFILE = SUBWORKFLOWS_DIR / "download_data.smk"
+# download, BUSCO and QC are annotation-main's (stage 1), run in its folder; then this workflow's generation
+ANNOTATION_ROOT    = ROOT.parent / "annotation_workflow"
+DOWNLOAD_SNAKEFILE = ANNOTATION_ROOT / "subworkflows" / "download_data.smk"
+GENOMES_SNAKEFILE  = ANNOTATION_ROOT / "subworkflows" / "genomes.smk"
 GENERATE_SNAKEFILE = SUBWORKFLOWS_DIR / "generate_metapackage.smk"
 
 ORCH_CFG         = config.get("orchestration", {})
@@ -126,7 +129,7 @@ rule run_download_subworkflow:
         phase_log("download")
     params:
         snakefile = str(DOWNLOAD_SNAKEFILE),
-        workdir   = str(ROOT),
+        workdir   = str(ANNOTATION_ROOT),
         cores     = get_workflow_cores(),
         flags     = COMMON_FLAGS + " " + DOWNLOAD_FLAGS,
         snakemake = SNAKEMAKE_CMD
@@ -145,6 +148,8 @@ rule run_generate_subworkflow:
     log:
         phase_log("generate")
     params:
+        genomes_snakefile = str(GENOMES_SNAKEFILE),
+        genomes_workdir   = str(ANNOTATION_ROOT),
         snakefile = str(GENERATE_SNAKEFILE),
         workdir   = str(ROOT),
         cores     = get_workflow_cores(),
@@ -152,6 +157,7 @@ rule run_generate_subworkflow:
         snakemake = SNAKEMAKE_CMD
     shell:
         """
-        {params.snakemake} --snakefile {params.snakefile} --directory {params.workdir} --cores {params.cores} {params.flags} 2>&1 | tee {log}
+        {params.snakemake} --snakefile {params.genomes_snakefile} --directory {params.genomes_workdir} --cores {params.cores} {params.flags} 2>&1 | tee {log}
+        {params.snakemake} --snakefile {params.snakefile} --directory {params.workdir} --cores {params.cores} {params.flags} 2>&1 | tee -a {log}
         touch {output.done}
         """

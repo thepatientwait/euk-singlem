@@ -8,12 +8,13 @@ sys.path.insert(0, str(ROOT))
 # ------
 SCRIPTS_DIR         = ROOT / "scripts"
 CONFIG_DIR          = ROOT / "config"
+ANNOTATION_ROOT     = ROOT.parent / "annotation_workflow"     # annotation-main: the genomes, BUSCO results and QC manifests (relative paths in them start here)
+GENOMES_CONFIG_PATH = ANNOTATION_ROOT / "config" / "genomes.yaml"   # download / BUSCO / QC settings, shared with annotation-main
 CONFIG_PATH         = CONFIG_DIR / "config.yaml"
 PATHS_CONFIG_PATH   = CONFIG_DIR / "paths.yaml"
 
 from helpers import (
     build_off_target_genome_targets_factory,
-    build_busco_targets_from_manifest,
     build_dereplicated_genome_list_factory,
     collect_final_packages_factory,
     create_resource_profile_factory,
@@ -23,6 +24,7 @@ from helpers import (
 )
 
 
+configfile: str(GENOMES_CONFIG_PATH)
 configfile: str(CONFIG_PATH)
 configfile: str(PATHS_CONFIG_PATH)
 
@@ -139,15 +141,6 @@ TOTAL_ATTEMPTS = config["resources"]["total_attempts"]
 
 RESOURCE_PROFILE   = create_resource_profile_factory(BASE_MEM_MB, BASE_RUNTIME, TOTAL_ATTEMPTS)
 DEFAULT_RESOURCES  = RESOURCE_PROFILE()
-BUSCO_RESOURCES    = RESOURCE_PROFILE(busco=True)
-BUSCO_DOWNLOAD_PATH = str((ROOT / "busco_downloads").resolve())
-BUSCO_LINEAGE_READY = str((ROOT / "outputs" / "metadata" / f".busco_lineage_{config['busco']['lineage']}.ready").resolve())
-
-BUSCO_RESULTS_FROM_MANIFEST = build_busco_targets_from_manifest(DOWNLOAD["manifest"]["genome"], config["busco"].get("selection_file") or "")
-MARKER_CDS = config["generate"]["derep"]["marker_cds"]
-# marker CDS of every genome in the QC manifest, for dereplicate_genomes
-MARKER_CDS_FROM_MANIFEST = get_genomes_with_transcripts_factory(
-    BUSCO["quality_control_results"], MARKER_CDS, genome_manifest=DOWNLOAD["manifest"]["genome"])
 GENOMES_WITH_TRANSCRIPTS = get_genomes_with_transcripts_factory(
     SURVEY_MANIFEST, TRANSCRIPTS["taxonomy_otu"],
     genome_manifest=DOWNLOAD["manifest"]["genome"] if SUBSET == "none" else None)
@@ -163,9 +156,8 @@ COLLECT_OFF_TARGET_GENOMES = build_off_target_genome_targets_factory(
     gtdb_genomes_database_dir=OFF_TARGET_INPUT.get("gtdb_genomes_database_dir"),
 )
 
-# Whether the metapackage itself is built from dereplicated genomes. The dereplication rule
-# below always exists: the tree workflow builds its "derep" tree from the representatives list
-# regardless of this switch (run `snakemake outputs/metadata/qc/dereplicated_genome_representatives.txt`).
+# Whether the metapackage itself is built from dereplicated genomes (the derep outputs are annotation-main's: run
+# `serpent -s subworkflows/genomes.smk outputs/metadata/qc/dereplicated_genome_representatives.txt` in annotation_workflow/ first).
 DEREP_ENABLED = bool(config["singlem"]["derep"].get("enabled", False))
 
 
@@ -235,181 +227,11 @@ rule all:
     input:
         expand(SINGLEM["metapackages"]["final"], introns=INTRON_VARIANTS),
         SINGLEM["windows"]["notebook"],
-        GENOME_DATABASE["notebook"],
-        [] if SUBSET != "none" else BUSCO_RESULTS_FROM_MANIFEST
+        GENOME_DATABASE["notebook"]
 
 
-rule init_busco_lineage_cache:
-    output:
-        ready_marker = BUSCO_LINEAGE_READY
-    params:
-        lineage = config["busco"]["lineage"],
-        download_path = BUSCO_DOWNLOAD_PATH
-    retries: TOTAL_ATTEMPTS
-    resources: **DEFAULT_RESOURCES
-    log:
-        log_path("init_busco_lineage_cache")
-    conda:
-        env("busco")
-    shell:
-        """
-        exec > {log} 2>&1
-        mkdir -p {params.download_path}
-        mkdir -p $(dirname {output.ready_marker})
-        if [ ! -s {params.download_path}/file_versions.tsv ] || [ ! -d {params.download_path}/lineages/{params.lineage} ]; then
-            busco --download {params.lineage} --download_path {params.download_path}
-        fi
-        test -s {params.download_path}/file_versions.tsv
-        test -d {params.download_path}/lineages/{params.lineage}
-        touch {output.ready_marker}
-        """
-
-
-rule run_busco:
-    input:
-        # ancient: the genome files were rewritten after most existing results (2026-10-20), which would rerun all 9.8k finished genomes
-        genome = ancient(DOWNLOAD["genomes"]["by_group"]),
-        lineage_ready = ancient(BUSCO_LINEAGE_READY)
-    output:
-        full_table = BUSCO["full_table"]
-    params:
-        lineage      = config["busco"]["lineage"],
-        mode         = lambda wildcards: "transcriptome" if wildcards.group in TRANSCRIPTOME_GROUPS else config["busco"]["mode"],
-        out_path_dir = lambda wildcards: BUSCO["output_dir"].format(group=wildcards.group),
-        download_path = BUSCO_DOWNLOAD_PATH,
-        offline       = True,
-        condense      = bool(config["busco"].get("condense", True)),
-    threads: config["resources"]["busco_threads"]
-    retries: TOTAL_ATTEMPTS
-    resources: **BUSCO_RESOURCES
-    wildcard_constraints:
-        group = "|".join(BUSCO_GROUPS)
-    log:
-        log_path("run_busco", "group", "genome_acc")
-    conda:
-        env("busco")
-    script:
-        str(SCRIPTS_DIR / "run_busco.py")
-
-
-# Local: ~23k inputs overflow the cluster submit command line (Errno 7).
-localrules: busco_results_quality_control
-
-rule busco_results_quality_control:
-    """Create a quality-controlled BUSCO manifest for downstream processing."""
-    input:
-        busco_results = BUSCO_RESULTS_FROM_MANIFEST
-    output:
-        manifest = BUSCO["quality_control_results"]
-    params:
-        min_complete_markers = config["busco"]["quality_control"]["min_complete_markers"],
-        use_multi_copy = config["busco"]["quality_control"].get("use_multi_copy", False)
-    retries: TOTAL_ATTEMPTS
-    resources: **DEFAULT_RESOURCES
-    log:
-        log_path("busco_results_quality_control")
-    script:
-        str(SCRIPTS_DIR / "busco_results_quality_control.py")
-
-
-def get_mem_mb(base_mem_mb: int) -> Callable:
-    def _get_mem_mb(wildcards, attempt):
-        return base_mem_mb * (2 ** (attempt - 1))
-
-    return _get_mem_mb
-
-
-def get_runtime(base_runtime: str) -> Callable:
-    """Double runtime on each retry."""
-
-    def _get_runtime(wildcards, attempt):
-        time = int("".join([char for char in base_runtime if char.isdigit()]))
-        unit = "".join([char for char in base_runtime if not char.isdigit()])
-        return f"{int(time * attempt)}{unit}"
-
-    return _get_runtime
-
-rule build_checkm2_quality_report:
-    """Build a checkm2-compatible quality report from BUSCO results."""
-    input:
-        busco_manifest = BUSCO["quality_control_results"]
-    output:
-        report = config["generate"]["quality_report"]["checkm2_style"]
-    params:
-        tsa_penalty = config["singlem"]["derep"].get("tsa_quality_penalty", 0)
-    retries: TOTAL_ATTEMPTS
-    # resources: **DEFAULT_RESOURCES
-    resources:
-        mem_mb = get_mem_mb(BASE_MEM_MB),
-        runtime = get_runtime(BASE_RUNTIME),
-    log:
-        log_path("build_checkm2_quality_report")
-    script:
-        str(SCRIPTS_DIR / "build_checkm2_quality_report.py")
-
-
-rule extract_marker_cds:
-    """Spliced CDS of a genome's (or transcriptome's) BUSCO marker genes: the sequence it is dereplicated on."""
-    input:
-        genome     = DOWNLOAD["genomes"]["by_group"],
-        full_table = BUSCO["full_table"]
-    output:
-        cds = MARKER_CDS
-    threads: 1
-    retries: TOTAL_ATTEMPTS
-    resources: **DEFAULT_RESOURCES
-    wildcard_constraints:
-        group = "|".join(BUSCO_GROUPS)
-    log:
-        log_path("extract_marker_cds", "group", "genome_acc")
-    script:
-        str(SCRIPTS_DIR / "extract_marker_cds.py")
-
-
-# Local and trivial: waits for the ~23k marker CDS and lists them in one file, so dereplicate_genomes can go to the cluster
-# (a 23k-path input list overflows the cluster submit command: Errno 7).
-localrules: marker_cds_list
-
-rule marker_cds_list:
-    """List the marker CDS of every genome in the QC manifest, once they all exist."""
-    input:
-        MARKER_CDS_FROM_MANIFEST
-    output:
-        config["generate"]["derep"]["marker_cds_list"]
-    run:
-        with open(output[0], "w") as handle:
-            handle.write("\n".join(input) + "\n")
-
-
-checkpoint dereplicate_genomes:
-    """Dereplicate genomes and transcriptomes with galah on marker CDS and emit a filtered BUSCO manifest."""
-    input:
-        quality_report = config["generate"]["quality_report"]["checkm2_style"],
-        busco_manifest = BUSCO["quality_control_results"],
-        # the script rebuilds the CDS paths from the manifest; this input only orders the jobs
-        marker_cds = config["generate"]["derep"]["marker_cds_list"],
-        taxonomy = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
-    output:
-        clusters = config["generate"]["derep"]["cluster_definitions"],
-        representatives = config["generate"]["derep"]["representatives"],
-        filtered_manifest = config["generate"]["derep_manifest"]["busco_filtered"]
-    params:
-        precluster_ani = config["singlem"]["derep"]["precluster_ani"],
-        ani = config["singlem"]["derep"]["ani"],
-        min_aligned_fraction = config["singlem"]["derep"]["min_aligned_fraction"],
-        precluster_method = config["singlem"]["derep"]["precluster_method"],
-        cluster_method = config["singlem"]["derep"]["cluster_method"],
-        preserve_all_species = config["singlem"]["derep"].get("preserve_all_species", True),
-        cds_template = lambda wildcards: MARKER_CDS
-    threads: config["resources"]["coverm_cluster_threads"]
-    retries: TOTAL_ATTEMPTS
-    resources: **RESOURCE_PROFILE(mem_scale=50, runtime="4h")
-    log:
-        log_path("dereplicate_genomes")
-    conda:
-        env("galah")
-    script:
-        str(SCRIPTS_DIR / "dereplicate_genomes.py")
+# BUSCO, QC, the checkm2-style report, marker CDS and derep are annotation-main's (annotation_workflow/subworkflows/genomes.smk);
+# this workflow reads their outputs by path (config/paths.yaml).
 
 
 def BUSCO_MANIFEST_FOR_AGGREGATION(wildcards):
@@ -420,7 +242,7 @@ def BUSCO_MANIFEST_FOR_AGGREGATION(wildcards):
     if SUBSET != "none":
         return SUBSET_MANIFEST
     if DEREP_ENABLED:
-        return checkpoints.dereplicate_genomes.get().output.filtered_manifest
+        return config["generate"]["derep_manifest"]["busco_filtered"]
     return BUSCO["quality_control_results"]
 
 
@@ -461,7 +283,8 @@ checkpoint aggregate_busco_sequences:
         allow_missing_taxonomy = config["singlem"].get("allow_missing_taxonomy", False),
         # marker_source: orthodb -> only the exported markers, with the HMMs built by the annotation workflow
         marker_list = MARKER_LIST,
-        hmm_dir = str(Path(HMM_FILE).parent)
+        hmm_dir = str(Path(HMM_FILE).parent),
+        busco_base = str(ANNOTATION_ROOT)
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     threads: 16
@@ -531,7 +354,8 @@ rule intron_window:
         score_tolerance   = INTRONS["score_tolerance"],
         min_valid         = INTRONS["min_valid_genomes"],
         window_nt         = 60,  # SingleM's default window
-        use_multi_copy    = config["busco"]["quality_control"].get("use_multi_copy", False)
+        use_multi_copy    = config["busco"]["quality_control"].get("use_multi_copy", False),
+        busco_base        = str(ANNOTATION_ROOT)
     threads: 2
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(mem_scale=2.0, runtime="2h")

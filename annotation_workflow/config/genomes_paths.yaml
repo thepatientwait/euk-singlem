@@ -1,0 +1,51 @@
+# Output paths of annotation-main stage 1 (relative to annotation_workflow/, the working directory; the manifests store paths in this form).
+# metapackage_workflow/config/paths.yaml and tree_workflow/config.yaml point at the same files from their own folders.
+
+download:
+  metadata:
+    jgi:
+      json: "outputs/metadata/source/jgi/{group}.json"
+      csv: "outputs/metadata/source/jgi/{group}_meta.csv"
+      restore_report: "outputs/metadata/reports/jgi_restore_requested.{group}.tsv"
+      not_ready_report: "outputs/metadata/reports/jgi_not_ready.{group}.tsv"
+    p10k:
+      csv: "outputs/metadata/source/p10k/p10k_meta.csv"
+    taxonomy:
+      mapping: "outputs/metadata/taxonomy/taxonomy_mapping.tsv"
+    ncbi:
+      metadata: "outputs/metadata/source/ncbi/ncbi_genomes.tsv"
+      lineages: "outputs/metadata/taxonomy/ncbi_lineages.jsonl"
+    tsa:
+      metadata: "outputs/metadata/source/tsa/tsa_projects.tsv"
+
+  genomes:
+    by_group: "outputs/genomes/{group}/{genome_acc}.fasta.gz"
+    ncbi: "outputs/genomes/ncbi/{genome_acc}.fasta.gz"
+    tsa: "outputs/genomes/tsa/{genome_acc}.fasta.gz"
+    p10k: "outputs/genomes/p10k/{genome_acc}.fasta.gz"
+
+  cleanup:
+    report: "outputs/metadata/reports/failed_genome_cleanup_report.tsv"
+    done_flag: "outputs/metadata/reports/cleanup_failed_genomes.done"
+
+  manifest:
+    genome: "outputs/metadata/manifests/genomes_to_process.paths"
+    unified: "outputs/metadata/manifests/unified_download_manifest.tsv"
+
+# BUSCO, QC and derep of every genome (subworkflows/genomes.smk)
+genomes:
+  busco:
+    full_table: "outputs/busco/{group}/{genome_acc}/run_eukaryota_odb12/full_table.tsv"
+    quality_control_results: "outputs/metadata/qc/busco_quality_control_results.tsv"
+    output_dir: "outputs/busco/{group}"
+  quality_report:
+    checkm2_style: "outputs/metadata/qc/checkm2_quality_report.tsv"
+  derep_manifest:
+    busco_filtered: "outputs/metadata/qc/busco_quality_control_dereplicated.tsv"
+  derep:
+    cluster_definitions: "outputs/metadata/qc/genome_clusters.tsv"
+    representatives: "outputs/metadata/qc/dereplicated_genome_representatives.txt"
+    # spliced CDS of each genome's marker genes; the file stem matches the quality report (<acc>.fasta)
+    marker_cds: "outputs/derep/marker_cds/{group}/{genome_acc}.fasta.gz"
+    # one file listing every marker CDS, so dereplicate_genomes has a short input list
+    marker_cds_list: "outputs/derep/marker_cds_list.txt"

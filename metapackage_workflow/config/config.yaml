@@ -1,76 +1,4 @@
-
-# Organism groups to process
-groups:
-  - fungi
-  - algae
-
-# Genomes already on disk are never re-requested. Zero-byte files are failure markers
-# (e.g. suppressed assemblies); set true to retry those on the next run.
-retry_failed_downloads: false
-
-# JGI genomes on tape (PURGED) must be restored by JGI first (up to ~24 h).
-# request_jgi_restores: send batched restore requests as part of the download phase
-# jgi_wait_for_restore: genomes not yet restored get a download job that polls JGI every
-#   jgi_poll_minutes and downloads once the file is restored. Attempts run 2 h, 4 h, 6 h
-#   (~12 h, about the life of a token); keep jgi_token in secrets.yaml current while it waits.
-#   false: such genomes get no job until a metadata refresh shows them restored.
-# jgi_max_concurrent: JGI downloads allowed to run at once (the API fails when flooded);
-#   jobs that are only waiting do not count
-# The JGI file lists are not re-fetched automatically; to refresh them (restore statuses):
-#   snakemake --forcerun download_jgi_metadata   (or delete outputs/metadata/source/jgi/*.json)
-request_jgi_restores: true
-jgi_wait_for_restore: true
-jgi_poll_minutes: 15
-jgi_max_concurrent: 10
-
-# JGI API URLs for metadata download
-jgi_config:
-  fungi:
-    json_url: 'https://files.jgi.doe.gov/mycocosm_file_list/?api_version=2&d=asc&group=fungi&ff=%7B%22file_type%22%3A%5B%22assembly%22%5D%2C%22data_type%22%3A%5B%22Genome+Assembly+%28masked%29%22%5D%2C%22data_utilization_status%22%3A%5B%22Unrestricted%22%5D%2C%22file_name_pattern%22%3A%22.*%5C%5C.gz%22%7D&s=name&x=50'
-    meta_url: 'https://mycocosm.jgi.doe.gov/ext-api/mycocosm/catalog/download-group?flt=&seq=all&pub=all&grp=fungi&srt=released&ord=desc'
-  algae:
-    json_url: 'https://files.jgi.doe.gov/mycocosm_file_list/?api_version=2&d=asc&group=phycocosm&ff=%7B%22file_type%22%3A%5B%22assembly%22%5D%2C%22data_type%22%3A%5B%22Genome+Assembly+%28masked%29%22%5D%2C%22data_utilization_status%22%3A%5B%22Unrestricted%22%5D%2C%22file_name_pattern%22%3A%22.*.gz%22%7D&s=name&x=50'
-    meta_url: 'https://phycocosm.jgi.doe.gov/ext-api/phycocosm/catalog/download-group?flt=&seq=all&pub=all&grp=phycocosm&srt=released&ord=desc'
-
-# BUSCO configuration
-busco:
-  lineage: eukaryota_odb12
-  mode: genome
-  # Genomes phase 2 runs on, one accession per line ("" = every genome of the manifest). Scope (2026-11-17): no animals / land plants except one
-  # representative per family. Build it with: python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt
-  # (--rank class for fewer representatives); it must exist, a missing file is an error.
-  selection_file: "outputs/metadata/manifests/phase2_selection.txt"
-  # Run BUSCO in the job's scratch dir and keep only full_table, summaries and three condensed files per genome
-  # (proteins.faa.gz, models.gff.gz, cds.fna.gz; scripts/busco_run.py) instead of ~540 files / 170 MB. See busco_run.py.
-  condense: true
-  quality_control:
-    min_complete_markers: 40
-    # Include Duplicated BUSCO genes, represented by their top-scoring copy (one sequence per
-    # gene per genome). Must be set here: the workflow reads busco.quality_control.use_multi_copy.
-    use_multi_copy: true
-    # Which copy represents a Duplicated gene: "peer" = the copy with the highest mean identity to
-    # Complete copies of the same gene from the same taxon (scripts/peer_copy_selection.py; reports
-    # every decision in multicopy_selection.tsv); "top_score" = best BUSCO score.
-    multi_copy_selection: peer
-    # The top score is only overruled when the best peer-like copy beats it by this much mean identity
-    # (smaller differences are within noise).
-    multi_copy_min_gain: 0.02
-
-# NCBI Entrez configuration
-ncbi:
-  email: 'mitcheja@qut.edu.au'
-  tax_id: 2759
-  reference_only: false
-  include_metazoa_viridiplantae_refs: true
-
-# NCBI TSA transcriptomes (scripts/discover_tsa.py). Genomes are trusted more than transcriptomes, so
-# by default only taxa without a genome are added.
-tsa:
-  enabled: true
-  only_novel_taxa: true
-  novel_level: species   # species (name or tax ID covered by a genome) | taxid
-  min_size_mb: 5         # compressed size of the bulk file(s); drops tiny assemblies
-  max_projects: 0        # 0 = all (use a small number to test)
+# Metapackage settings. Genome download, BUSCO, QC and derep settings: ../annotation_workflow/config/genomes.yaml (loaded first).
 
 # SingleM configuration
 singlem:
@@ -83,22 +11,7 @@ singlem:
   min_sequences_per_gene: 5
   allow_missing_taxonomy: false  # true keeps sequences/genomes without a usable taxonomy
   derep:
-    enabled: false
-    # galah + skani on the marker-gene CDS of each genome (scripts/extract_marker_cds.py)
-    precluster_ani: 90
-    ani: 97                    # marker-CDS ANI runs higher than whole-genome ANI: 97 here matches coverm 95 on whole genomes (ARI 0.986, 1303 genomes)
-    min_aligned_fraction: 15   # percent of the marker CDS that must align; marker CDS are only ~100-400 kb
-    precluster_method: skani
-    cluster_method: skani
-    # true: after clustering, split every cluster that holds more than one species (taxonomy_mapping species) so each species
-    #   keeps its own representative (best BUSCO quality). Use when every known species must be in the tree (novelty estimation).
-    # false: plain ANI clustering; species that match another species at the ANI threshold are collapsed into its representative.
-    # Changing it changes the content of the same output files: rerun with --forcerun dereplicate_genomes (a params change is
-    # not seen by --rerun-triggers mtime), and the tree's `derep` variants must be rebuilt.
-    preserve_all_species: false
-    # Points taken off a transcriptome's BUSCO completeness in the quality report, so a genome is the
-    # representative whenever one shares its cluster
-    tsa_quality_penalty: 50
+    enabled: false           # build the metapackage from the dereplicated genomes (annotation_workflow/config/genomes.yaml: derep)
   # Introns. SingleM windows are matched against metagenomic DNA reads, which cannot cross an
   # intron, so a window that spans one is not recoverable from the genomes that have it.
   # Two metapackage variants (wildcard `introns`):
@@ -132,11 +45,6 @@ resources:
   base_mem_mb: 4000
   base_runtime: '4h'
   total_attempts: 3
-  
-  # Rule-specific overrides
-  busco_threads: 2
-  download_threads: 1
-  coverm_cluster_threads: 64
 
 orchestration:
   profile: "~/git/hpc_scripts/snakemake_configs/aqua"

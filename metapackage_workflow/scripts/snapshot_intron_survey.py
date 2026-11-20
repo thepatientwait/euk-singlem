@@ -103,7 +103,7 @@ def busco_versions(manifest: Path) -> dict:
     versions = {}
     for path in pl.read_csv(manifest, separator="\t")["busco_result"].to_list():
         try:
-            with open(ROOT / path) as handle:
+            with open(ROOT.parent / "annotation_workflow" / path) as handle:   # the BUSCO results are annotation-main's
                 line = handle.readline().strip().lstrip("# ")
         except OSError:
             line = "missing table"

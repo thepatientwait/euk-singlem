@@ -1,5 +1,5 @@
 # annotation_workflow: find gene families (orthologous groups) beyond the 129 BUSCO genes, to test a marker set
-# of our own. BUSCO stays in metapackage_workflow; this workflow only adds the OG-based route.
+# of our own. BUSCO, QC and derep of every genome are stage 1 (subworkflows/genomes.smk, config genomes.yaml).
 
 orthodb:
   version: "v13"
@@ -69,23 +69,23 @@ test_per_clade: 60             # candidate OGs per clade in a test subset
 # One list for everything: the metapackage genomes (fungi, algae, p10k, ncbi, tsa) and the tree workflow's own genomes
 # ("external", tree-only). Paths are relative to this folder.
 genomes:
-  metapackage_root: "../metapackage_workflow"
-  metapackage_manifest: "../metapackage_workflow/outputs/metadata/manifests/genomes_to_process.paths"
-  taxonomy_mapping: "../metapackage_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv"
+  metapackage_root: "."           # folder the genome manifest's relative paths start from: this one (stage 1, subworkflows/, writes it)
+  metapackage_manifest: "outputs/metadata/manifests/genomes_to_process.paths"
+  taxonomy_mapping: "outputs/metadata/taxonomy/taxonomy_mapping.tsv"
   external_taxonomy: "../tree_workflow/output/external/metadata/taxonomy_mapping_rebuilt.tsv"
   external:                       # same settings as `external:` in tree_workflow/config.yaml
     group_name: "external"
     cluster_table: "/work/microbiome/binchicken/DeepOceanEukaryotes/clusters/genome_clusters_95.tsv"
     cluster_base_dir: "/work/microbiome/binchicken/DeepOceanEukaryotes"
     manifest: "../tree_workflow/inputs/external_genomes.paths"
-  # BUSCO results to compare with (the BUSCO set is produced by the metapackage / tree workflows)
+  # BUSCO results to compare with (stage 1, subworkflows/genomes.smk, for the references; the tree workflow for its external genomes)
   busco_qc:                       # manifest + the folder its relative busco_result paths are relative to
-    - manifest: "../metapackage_workflow/outputs/metadata/qc/busco_quality_control_results.tsv"
-      base: "../metapackage_workflow"
+    - manifest: "outputs/metadata/qc/busco_quality_control_results.tsv"
+      base: "."
     - manifest: "../tree_workflow/output/external/metadata/busco_quality_control_results.tsv"
       base: "../tree_workflow"
 
-# --- annotator benchmark (--config run_benchmark=true) ----------------------------------------------------------------------------------
+# --- annotator benchmark (benchmarks/annotator.smk) ----------------------------------------------------------------------------------
 # Which annotator recovers the most marker genes, and with the right exon structure? Genomes with a published annotation (P10K
 # metadata: GFF + protein file) are annotated by each tool with the same reference proteins (the genome's own species and genus
 # left out), and the predictions are compared with the published gene models at the marker genes (compare_models.py).
@@ -134,7 +134,7 @@ benchmark:
     min_genomes: 8             # genomes per tool and clade group before the group is judged
     tolerance_pp: 3.0          # BUSCO completeness within this many percentage points of the best counts as equal; then the cheaper tool wins
     precision_ratio: 0.8       # a tool whose RNA-seq intron precision is below this share of the best equivalent tool's is dropped
-  p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
+  p10k_meta: "outputs/metadata/source/p10k/p10k_meta.csv"
   # RefSeq annotations (fungi, green algae, more protists): NCBI assembly summaries of these groups; a genome qualifies when it is a
   # latest, annotated RefSeq assembly (by its GCF_ accession or as the GenBank twin). [] = P10K only.
   refseq_groups: [fungi, protozoa, plant]
@@ -225,13 +225,13 @@ rnaseq_truth:
 # --- BUSCO gene-predictor head-to-head (rules/busco_compare.smk; TODO P1, plan: PLAN_busco_predictor.md) -----------------------------------
 # Which predictor should BUSCO use for the ~29k genomes of phase 2: miniprot (BUSCO's default), MetaEuk or Augustus? One random genome per family
 # (the reference stratum) plus the Bin Chicken genomes, each run with all three; scored by complete single-copy markers, pass rates, per-marker occupancy,
-# agreement between predictors, cost, and (for genomes with a published proteome) a BUSCO-on-proteome ceiling. Run with `--config run_busco_compare=true`.
+# agreement between predictors, cost, and (for genomes with a published proteome) a BUSCO-on-proteome ceiling. Run with `-s benchmarks/busco_predictor.smk`.
 busco_compare:
   out_dir: "outputs/annotation/busco_compare"     # panel, runs, tables; a test subset writes its panel and tables to <out_dir>/test_subset, but the runs are shared
   seed: 1
   busco_version: "6.1.0"                           # recorded in every cost.json; the env is pinned to it in pixi.toml
   lineage: eukaryota_odb12
-  busco_downloads: "../metapackage_workflow/busco_downloads"     # offline lineage (the metapackage's BUSCO_DOWNLOAD_PATH)
+  busco_downloads: "busco_downloads"     # offline lineage (stage 1's BUSCO_DOWNLOAD_PATH)
   # reference stratum: one eligible genome per family, uniformly at random (seeded hash), among the genomes of the taxonomy table with tax_status complete and a family.
   # Scope decided by the user on 2026-11-11: micro-eukaryotes, protists and fungi, NOT animals and land plants (the top-level `skip_phyla` list; green algae stay).
   # That is 719 families / 51 Gb instead of 3,072 / 3.1 Tb.
@@ -301,7 +301,7 @@ busco_compare:
   ceiling:
     refseq_groups: [fungi, protozoa, plant, invertebrate, vertebrate_other, vertebrate_mammalian]
     refseq_summary_url: "https://ftp.ncbi.nlm.nih.gov/genomes/refseq/{group}/assembly_summary.txt"
-    p10k_meta: "../metapackage_workflow/outputs/metadata/source/p10k/p10k_meta.csv"
+    p10k_meta: "outputs/metadata/source/p10k/p10k_meta.csv"
     threads: 2
     base_minutes: 60                               # BUSCO -m proteins is hmmsearch only; a guess until the first proteomes are measured
     mem_mb: 4000

@@ -63,10 +63,10 @@ def read_fasta(path: Path) -> dict:
     return records
 
 
-def read_busco_results(manifest: Path) -> dict:
-    """genome accession -> BUSCO full_table path (later manifest entries win, like the aggregator)."""
+def read_busco_results(manifest: Path, base: Path = Path(".")) -> dict:
+    """genome accession -> BUSCO full_table path (later manifest entries win, like the aggregator); relative paths are relative to ``base``."""
     table = pl.read_csv(manifest, separator="\t")
-    return {Path(p).parts[-3]: Path(p) for p in sorted(table["busco_result"].to_list())}
+    return {Path(p).parts[-3]: Path(base) / p for p in sorted(table["busco_result"].to_list())}
 
 
 def top_hit(full_table: Path, busco_id: str, use_multi_copy: bool):
@@ -113,7 +113,7 @@ def gene_model(full_table: Path, busco_id: str, use_multi_copy: bool):
 def run(a) -> dict:
     busco_id = a.busco_id
     proteins_raw = read_fasta(a.sequences)
-    results = read_busco_results(a.busco_manifest)
+    results = read_busco_results(a.busco_manifest, a.busco_base)
     names = list(proteins_raw)
     genome_of = {n: n.split("|")[0] for n in names}
     proteins = {n: iu.clean_protein(s) for n, s in proteins_raw.items()}
@@ -253,7 +253,7 @@ def args_from_snakemake(smk):
     p = smk.params
     return argparse.Namespace(
         busco_id=smk.wildcards.busco_gene, sequences=smk.input.sequences, hmm=smk.input.hmm,
-        busco_manifest=smk.input.busco_manifest,
+        busco_manifest=smk.input.busco_manifest, busco_base=Path(str(smk.params.busco_base)),
         out_position_naive=smk.output.position_naive, out_position_corrected=smk.output.position_corrected,
         out_introns=smk.output.introns, out_genomes=smk.output.genomes,
         out_scan=smk.output.scan, out_choice=smk.output.choice,
@@ -268,6 +268,7 @@ def args_from_cli():
     ap.add_argument("--sequences", required=True, help="aggregated gene FASTA (outputs/singlem/input/<gene>.faa)")
     ap.add_argument("--hmm", required=True)
     ap.add_argument("--busco-manifest", required=True)
+    ap.add_argument("--busco-base", type=Path, default=Path("."), help="folder the manifest's relative busco_result paths are relative to")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--min-intron", type=int, default=iu.DEFAULT_MIN_INTRON)
     ap.add_argument("--max-span-fraction", type=float, default=0.05)

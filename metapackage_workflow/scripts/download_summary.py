@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Summarise which expected genomes are not (validly) on disk, and why.
 
-Read-only apart from the report it writes. Run from metapackage_workflow/ at any time:
+Read-only apart from the report it writes. Run from annotation_workflow/ (the data root) at any time:
 
-    python scripts/download_summary.py [--report PATH] [--max-list N]
+    python ../metapackage_workflow/scripts/download_summary.py [--report PATH] [--max-list N]
 
 It is also called when the download phase exits (success or failure), so it is clear what is
 still outstanding. Categories:
@@ -40,8 +40,9 @@ def _read_tsv(path):
 def _load_config():
     import yaml
     config = {}
-    for name in ("config.yaml", "paths.yaml"):
-        with open(ROOT / "config" / name, encoding="utf-8") as handle:
+    # the download settings and paths are annotation-main's (subworkflows/download_data.smk)
+    for name in ("genomes.yaml", "genomes_paths.yaml"):
+        with open(ROOT.parent / "annotation_workflow" / "config" / name, encoding="utf-8") as handle:
             config.update(yaml.safe_load(handle) or {})
     return config
 

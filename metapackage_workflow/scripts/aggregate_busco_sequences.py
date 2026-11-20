@@ -678,7 +678,9 @@ def main():
     if 'busco_result' not in manifest_df.columns:
         raise ValueError(f"Manifest missing 'busco_result' column: {manifest_file}")
 
-    busco_results = sorted(manifest_df['busco_result'].to_list())
+    # relative busco_result paths are relative to the workflow that wrote the manifest (param busco_base; absolute ones stay)
+    busco_base = Path(str(snakemake.params.get('busco_base', '.')))
+    busco_results = sorted(str(busco_base / path) for path in manifest_df['busco_result'].to_list())
     
     # Validate inputs exist
     if not busco_results:

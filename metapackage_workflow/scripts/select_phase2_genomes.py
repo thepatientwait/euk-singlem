@@ -43,7 +43,7 @@ def select(rows, skip_phyla, rank, done, min_n50, max_mb=float("inf")):
 
 def load(root):
     taxonomy = {}
-    with open(root / "outputs/metadata/taxonomy/taxonomy_mapping.tsv", newline="") as handle:
+    with open(root.parent / "annotation_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv", newline="") as handle:
         for r in csv.DictReader(handle, delimiter="\t"):
             taxonomy[r["acc"]] = r
     stats = {}
@@ -71,8 +71,10 @@ def main():
     args = ap.parse_args()
     skip = set(yaml.safe_load(open(args.skip_config))["skip_phyla"])
     taxonomy, stats = load(root)
-    manifest = [os.path.basename(l.strip()).replace(".fasta.gz", "") for l in open(root / "outputs/metadata/manifests/genomes_to_process.paths") if l.strip()]
-    done = {a for g in os.listdir(root / "outputs/busco") for a in os.listdir(root / "outputs/busco" / g)}
+    # the genomes and BUSCO results are annotation-main's; the assembly stats stay in this workflow
+    data = root.parent / "annotation_workflow"
+    manifest = [os.path.basename(l.strip()).replace(".fasta.gz", "") for l in open(data / "outputs/metadata/manifests/genomes_to_process.paths") if l.strip()]
+    done = {a for g in os.listdir(data / "outputs/busco") for a in os.listdir(data / "outputs/busco" / g)}
     rows = []
     for acc in manifest:
         t = taxonomy.get(acc, {})

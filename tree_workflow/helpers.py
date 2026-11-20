@@ -116,7 +116,7 @@ def unresolved_genome_paths(
     with ``allow_missing_taxonomy``) puts them in the tree as targets, named from their neighbours.
 
     ``genome_manifest`` is the metapackage's ``genomes_to_process.paths`` (one path per line, relative to
-    ``base_dir``, the metapackage workflow directory). Genomes of ``exclude_groups`` (the directory under
+    ``base_dir``, the annotation workflow directory). Genomes of ``exclude_groups`` (the directory under
     ``outputs/genomes``) are skipped: transcriptomes (``tsa``) need BUSCO's transcriptome mode, which the external
     route does not use. Missing files give an empty result.
     """
