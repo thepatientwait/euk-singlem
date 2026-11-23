@@ -189,11 +189,27 @@ rule orthodb_place:
 
 
 # --- QC and selection ---------------------------------------------------------------------------------------------------------
+# Local and trivial: waits for every placement and lists them in one file, so annotation_qc can go to the cluster
+# (a ~5k-path input list overflows the cluster submit command: Errno 7).
+localrules: place_list
+
+rule place_list:
+    """List the OrthoDB placement of every genome, once they all exist."""
+    input:
+        place_targets
+    output:
+        f"{ANN}/qc/place_list.txt"
+    run:
+        with open(output[0], "w") as handle:
+            handle.write("\n".join(input) + "\n")
+
+
 rule annotation_qc:
     """Counts per genome and presence tables for the BUSCO and the OrthoDB set, plus the OrthoDB QC manifests for export."""
     input:
         genomes = f"{ANN}/genomes.tsv",
-        runs = place_targets
+        # the script finds the placements in --orthodb-dir; this input only orders the jobs
+        runs = f"{ANN}/qc/place_list.txt"
     output:
         stats = f"{ANN}/qc/genome_stats.tsv",
         presence_busco = f"{ANN}/qc/presence_busco.tsv.gz",
