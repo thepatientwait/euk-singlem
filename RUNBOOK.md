@@ -264,6 +264,19 @@ serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/dereplicate
     --configfile config/derep_all_species.yaml --rerun-triggers mtime --keep-going --forcerun $(cat outputs/metadata/qc/genetic_code_reruns.txt)
 ```
 
+## 1c. Next build: reselect the phase 2 genomes (after the conference draft; changed 2026-11-24)
+
+`select_phase2_genomes.py` no longer has a size cap. It never picks a genome that failed QC, and it skips partial assemblies (< 25 % of the family
+median). It prefers BUSCO-done-and-passed, then NCBI reference genomes. It adds `busco.include_file` (accessions, species taxids or names, one per
+line). Preview on 2026-11-24, without an include list: +205 genomes (Homo sapiens, Xenopus tropicalis, a drosophilid ...; ~1,500 CPU-h, the largest
+94 Gb) replacing 140 that failed QC. run_busco sizes threads (up to 16), runtime (at most 48 h) and memory (up to 6 TB: requests of 1,479 GB or more go to the high-memory queue) from the genome.
+```bash
+cd metapackage_workflow
+python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt     # set busco.include_file first
+serpent -s subworkflows/generate_metapackage.smk outputs/metadata/qc/dereplicated_genome_representatives.txt \
+    --configfile config/derep_all_species.yaml --rerun-triggers mtime --keep-going --forcerun busco_results_quality_control
+```
+
 ## 4. Tree workflow: one tree per external set (after phase 2)
 
 One tree per set of `external_sets` in `tree_workflow/config.yaml` (references + that set), outputs in `output/<set>/`; BUSCO results stay in

@@ -17,6 +17,7 @@ from helpers import (
     build_dereplicated_genome_list_factory,
     collect_final_packages_factory,
     create_resource_profile_factory,
+    get_busco_threads,
     get_genomes_with_transcripts_factory,
     log_path,
     pixi_env,
@@ -279,7 +280,8 @@ rule run_busco:
         download_path = BUSCO_DOWNLOAD_PATH,
         offline       = True,
         condense      = bool(config["busco"].get("condense", True)),
-    threads: config["resources"]["busco_threads"]
+    # more threads for big genomes (no size cap): see get_busco_threads in helpers.py
+    threads: get_busco_threads(config["resources"]["busco_threads"])
     retries: TOTAL_ATTEMPTS
     resources: **BUSCO_RESOURCES
     wildcard_constraints:
@@ -720,7 +722,8 @@ rule prepare_off_target_per_genome:
         hmm_evalue = OFF_TARGET_CONFIG.get("hmm_evalue", 1e-5),
         default_taxonomy = OFF_TARGET_CONFIG.get("default_taxonomy", "d__Bacteria")
     retries: TOTAL_ATTEMPTS
-    resources: **RESOURCE_PROFILE(mem_scale=1.0, runtime="2h")
+    # hmmsearch on a large GTDB genome needs 20-30 GB (OOM-killed at 4-16 GB on 2026-11-24): start generous
+    resources: **RESOURCE_PROFILE(mem_scale=8.0, runtime="2h")
     wildcard_constraints:
         off_target_id = "[A-Za-z0-9._-]+"
     log:

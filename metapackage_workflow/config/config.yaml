@@ -40,6 +40,9 @@ busco:
   # representative per family. Build it with: python scripts/select_phase2_genomes.py --out outputs/metadata/manifests/phase2_selection.txt
   # (--rank class for fewer representatives); it must exist, a missing file is an error.
   selection_file: "outputs/metadata/manifests/phase2_selection.txt"
+  # Genomes kept on top of the per-family representatives, in any phylum (e.g. model organisms): one entry per line, an assembly
+  # accession, an NCBI species taxid or a species name (# comments). null = none. Read by select_phase2_genomes.py.
+  include_file: null
   # Run BUSCO in the job's scratch dir and keep only full_table, summaries and three condensed files per genome
   # (proteins.faa.gz, models.gff.gz, cds.fna.gz; scripts/busco_run.py) instead of ~540 files / 170 MB. See busco_run.py.
   condense: true

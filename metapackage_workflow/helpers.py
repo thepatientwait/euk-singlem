@@ -154,10 +154,55 @@ def create_resource_profile_factory(
             mem_fn = get_mem_mb(scaled_mem_mb, total_attempts)
         return {
             "mem_mb": mem_fn,
-            "runtime": get_runtime(runtime_base, total_attempts),
+            "runtime": get_busco_runtime(runtime_base) if busco else get_runtime(runtime_base, total_attempts),
         }
 
     return _build_resources
+
+
+# BUSCO jobs sized from the genome (no size cap since 2026-11-24; the largest assembly is 94 Gb). The genomes are .fasta.gz,
+# which hold ~3.2x fewer bytes than the sequence; miniprot cost fitted on the 1,622-genome panel: 692 + 4.76 CPU-s per Mb.
+GZ_TO_SEQUENCE_MB   = 3.2
+BUSCO_CPU_S         = (692, 4.76)
+# a job should finish within a day: more threads for big genomes, up to the node's useful maximum
+BUSCO_TARGET_HOURS  = 24
+BUSCO_MAX_THREADS   = 16
+# memory up to the high-memory queue: PBS routes a request of >= 1,479 GB from aqua to cpu_batch_exlm (6,015 GB per job, 4 jobs
+# at once), anything smaller to the ~1.5 TB / ~1 TB nodes. Every batch queue's longest walltime is 48 h.
+BUSCO_MAX_MEM_MB    = 6_000_000
+BUSCO_MAX_MINUTES   = 48 * 60
+
+
+def busco_cpu_hours(gz_size_mb: float) -> float:
+    """Expected miniprot BUSCO CPU-hours for a genome given the size of its .fasta.gz."""
+    intercept, per_mb = BUSCO_CPU_S
+    return (intercept + per_mb * gz_size_mb * GZ_TO_SEQUENCE_MB) / 3600
+
+
+def get_busco_threads(base_threads: int) -> Callable:
+    """Threads for a BUSCO job: base_threads, more when the genome would take longer than BUSCO_TARGET_HOURS."""
+    def _get_busco_threads(wildcards, input):
+        try:
+            hours = busco_cpu_hours(input.size_mb)
+        except Exception:
+            return base_threads
+        return int(min(BUSCO_MAX_THREADS, max(base_threads, -(-hours // BUSCO_TARGET_HOURS))))
+
+    return _get_busco_threads
+
+
+def get_busco_runtime(base_runtime: str) -> Callable:
+    """Runtime of a BUSCO job: twice the expected wall time at its threads (at least base_runtime), doubled on each retry, at most 48 h."""
+    base_minutes = int("".join(c for c in base_runtime if c.isdigit())) * (60 if base_runtime.endswith("h") else 1)
+
+    def _get_busco_runtime(wildcards, input, threads, attempt):
+        try:
+            expected = 2 * 60 * busco_cpu_hours(input.size_mb) / threads
+        except Exception:
+            expected = 0
+        return f"{int(min(BUSCO_MAX_MINUTES, max(base_minutes, expected) * 2 ** (attempt - 1)))}m"
+
+    return _get_busco_runtime
 
 
 def get_mem_mb(base_mem_mb: int, total_attempts: int) -> Callable:
@@ -197,9 +242,8 @@ def get_busco_mem_mb(base_mem_mb: int, total_attempts: int) -> Callable:
         scale_factor = max(1, input_size_mb / 100)
         scaled_mem = int(base_mem_mb * scale_factor)
 
-        if attempt == total_attempts:
-            return scaled_mem
-        return scaled_mem * (2 ** (attempt - 1))
+        # doubled on every retry: the last attempt used to fall back to the first one's memory, so an OOM on attempt 2 retried with less
+        return min(scaled_mem * (2 ** (attempt - 1)), BUSCO_MAX_MEM_MB)
 
     return _get_busco_mem_mb
 

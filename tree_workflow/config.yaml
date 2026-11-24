@@ -12,7 +12,8 @@ tree:
   # trees to build: "derep" (representatives only; the "all" tree was judged pointless 2026-11-19, add "all" to bring it back)
   derep_modes: ["derep"]
   # "single": Complete BUSCO genes only; "multi": plus the top copy of Duplicated genes
-  copy_modes: ["single", "multi"]
+  # single only (user, 2026-11-24): single and multi trees differed little (RF ~0.05, HISTORY), and multi doubles the alignments and trees
+  copy_modes: ["single"]
   # Quick-check subset (or `--config subset=family5`): none | family5 | jgi_p10k | jgi_p10k_family5.
   # Outputs go to output_subset_<name>/. family5 = 5 random genomes per family.
   subset: "none"
