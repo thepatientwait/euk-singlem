@@ -2,4 +2,6 @@
 # Shared default stays false in config.yaml (the tree reads the same key).
 singlem:
   derep:
+    # the metapackage is built from the representatives too (user, 2026-11-23), not only the tree
+    enabled: true
     preserve_all_species: true
