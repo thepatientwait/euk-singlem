@@ -99,7 +99,7 @@ def write_result(path: Path, rows: list[tuple[str, str, str]]) -> None:
 def main() -> None:
     hmm_file = Path(str(snakemake.input.hmm_file))
     hmm_ids = Path(str(snakemake.input.hmm_ids))
-    genome_path = Path(str(snakemake.input.genome))
+    genome_path = Path(str(snakemake.input.proteins))
     result_path = Path(str(snakemake.output.result))
 
     hmm_evalue = str(snakemake.params.hmm_evalue)
@@ -108,7 +108,7 @@ def main() -> None:
     hmm_to_gene = read_hmm_gene_map(hmm_ids)
 
     if not genome_path.exists():
-        logger.warning("Skipping missing off-target genome file: %s", genome_path)
+        logger.warning("Skipping missing off-target protein file: %s", genome_path)
         write_result(result_path, [])
         return
 

@@ -75,6 +75,8 @@ busco:
     nodes_dmp: "~/.taxonkit/nodes.dmp"
     # [table, genome column, NCBI taxid column]; the first table that lists the genome wins
     taxid_tables:
+      # measured per genome (scripts/measure_genetic_code.py): bins and unresolved genomes have no taxid to trust
+      - ["metadata/external_genetic_code.taxids.tsv", "genome_acc", "ncbi_taxid"]
       - ["../metapackage_workflow/outputs/metadata/taxonomy/taxonomy_mapping.tsv", "acc", "ncbi_id"]
       - ["/mnt/hpccs01/work/microbiome/share/for_josh_from_hongyu/1930euk_bins/1930_eukcc_taxa_merged.tsv", "MAG_ID", "ncbi-taxon-ID"]
   min_complete_markers: 20

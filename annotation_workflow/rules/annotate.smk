@@ -229,7 +229,8 @@ rule annotation_qc:
     threads: 4
     retries: ATTEMPTS - 1
     resources:
-        mem_mb = 8000
+        # OOM-killed at 8 GB on 2026-11-24
+        mem_mb = lambda wildcards, attempt: 64000 * 2 ** (attempt - 1)
     log:
         log_path("annotation_qc")
     shell:

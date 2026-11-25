@@ -782,7 +782,8 @@ def load_lineage_info(path):
     kingdom_info: genome -> (kingdom, source), only for genomes with a kingdom. lineages: genome -> [(name, rank), ...] from the
     ``name:rank|name:rank`` column. Blank columns (taxonomy mapping from before they existed) give empty dicts.
     """
-    frame = pl.read_csv(path, separator="\t", infer_schema_length=0, quote_char=None)
+    # quotes are parsed: polars writes an empty string as ""
+    frame = pl.read_csv(path, separator="\t", infer_schema_length=0)
     kingdoms, lineages = {}, {}
     for genome, kingdom, source, lineage in zip(frame["genome_id"], frame["kingdom"].fill_null(""), frame["kingdom_source"].fill_null(""), frame["ncbi_lineage"].fill_null("")):
         if kingdom:

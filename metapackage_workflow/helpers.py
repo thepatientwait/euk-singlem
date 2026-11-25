@@ -707,84 +707,27 @@ def get_off_target_representative_accessions(
     return sorted(off_target_reps)
 
 
-def build_off_target_genome_targets_factory(
+def build_off_target_protein_targets_factory(
     archaea_metadata_path: str,
     bacteria_metadata_path: str,
-    genome_template: Optional[str] = None,
-    gtdb_genomes_database_dir: Optional[str] = None,
+    protein_list: str,
 ) -> Callable:
-    def _build_off_target_genome_targets(wildcards):
+    """Protein FASTA (GTDB's own Prodigal calls) of one representative genome per prokaryote family."""
+    def _build_off_target_protein_targets(wildcards):
         accessions = get_off_target_representative_accessions(
             archaea_metadata_path=archaea_metadata_path,
             bacteria_metadata_path=bacteria_metadata_path,
         )
 
-        if gtdb_genomes_database_dir:
-            return [
-                gtdb_genome_path_from_accession(acc, gtdb_genomes_database_dir)
-                for acc in accessions
-            ]
+        # the files sit in archaea/ or bacteria/ as <accession>_protein.faa.gz: take the paths from GTDB's own list
+        with open(protein_list, "r", encoding="utf-8") as handle:
+            paths = {Path(line.strip()).name.removesuffix("_protein.faa.gz"): line.strip() for line in handle if line.strip()}
+        missing = [acc for acc in accessions if acc not in paths]
+        if missing:
+            raise ValueError(f"{len(missing)} off-target representatives are not in {protein_list}, e.g. {missing[:3]}")
+        return [paths[acc] for acc in accessions]
 
-        if genome_template:
-            return [genome_template.format(accession=acc) for acc in accessions]
-
-        raise ValueError(
-            "No off-target input path mode configured. "
-            "Set either off_target.input.gtdb_genomes_database_dir "
-            "or off_target.input.genome_by_accession."
-        )
-
-    return _build_off_target_genome_targets
-
-
-def normalize_gtdb_accession(accession: str) -> str:
-    """
-    Normalize GTDB accessions for path construction.
-
-    GTDB metadata commonly prefixes accessions with RS_ or GB_.
-    For filesystem paths under the GTDB database tree, we use the bare
-    RefSeq/GenBank accession, e.g.:
-      RS_GCF_000006685.1 -> GCF_000006685.1
-      GB_GCA_000001405.28 -> GCA_000001405.28
-    """
-    normalized = accession.strip()
-    normalized = normalized.replace("RS_", "")
-    normalized = normalized.replace("GB_", "")
-    return normalized
-
-
-def gtdb_genome_path_from_accession(accession: str, database_dir: str) -> str:
-    """
-    Build a GTDB genome path from accession using nested numeric directories.
-
-    Example:
-      accession: GCF_000006685.1
-      output:    {database_dir}/GCF/000/006/685/GCF_000006685.1_genomic.fna.gz
-    """
-    normalized = normalize_gtdb_accession(accession)
-
-    # Expected format: GCF_000006685.1 or GCA_000006685.1
-    if "_" not in normalized:
-        raise ValueError(f"Unexpected accession format: {accession}")
-
-    prefix, suffix = normalized.split("_", 1)
-    digits = suffix.split(".", 1)[0]
-
-    if len(digits) < 9 or not digits[:9].isdigit():
-        raise ValueError(f"Unexpected accession numeric component: {accession}")
-
-    dir1 = digits[0:3]
-    dir2 = digits[3:6]
-    dir3 = digits[6:9]
-
-    return str(
-        Path(database_dir)
-        / prefix
-        / dir1
-        / dir2
-        / dir3
-        / f"{normalized}_genomic.fna.gz"
-    )
+    return _build_off_target_protein_targets
 
 
 def build_dereplicated_genome_list_factory(

@@ -74,14 +74,10 @@ generate:
         genome_fna_list: "outputs/metadata/source/off_target_fna_list.txt"
         taxonomy_mapping: "outputs/metadata/taxonomy/taxonomy_mapping.tsv"
         gtdb_metadata:
-          archaea: "/mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release226/ar53_metadata_r226.tsv.gz"
-          bacteria: "/mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release226/bac120_metadata_r226.tsv.gz"
-        # GTDB representative genomes database root.
-        # Example resolved path:
-        # /mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release226/genomic_files_reps/gtdb_genomes_reps_r226/database/GCF/000/006/685/GCF_000006685.1_genomic.fna.gz
-        gtdb_genomes_database_dir: "/mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release226/genomic_files_reps/gtdb_genomes_reps_r226/database"
-        # Optional fallback template for pre-materialized genome FASTA paths.
-        genome_by_accession: null
+          archaea: "/mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release232/ar53_metadata_r232.tsv.gz"
+          bacteria: "/mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release232/bac120_metadata_r232.tsv.gz"
+        # protein FASTAs of the GTDB representatives, one path per line (r232: r226 has them as a tarball only)
+        gtdb_protein_list: "/mnt/hpccs01/work/microbiome/db/gtdb/gtdb_release232/genomic_files_reps/protein_faa_reps.tsv"
       hmms:
         concatenated: "outputs/singlem/off_target/new_hmms_concat.hmm"
         ids: "outputs/singlem/off_target/new_hmms_ids.tsv"

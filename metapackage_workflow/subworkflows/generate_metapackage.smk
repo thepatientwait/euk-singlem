@@ -12,7 +12,7 @@ CONFIG_PATH         = CONFIG_DIR / "config.yaml"
 PATHS_CONFIG_PATH   = CONFIG_DIR / "paths.yaml"
 
 from helpers import (
-    build_off_target_genome_targets_factory,
+    build_off_target_protein_targets_factory,
     build_busco_targets_from_manifest,
     build_dereplicated_genome_list_factory,
     collect_final_packages_factory,
@@ -157,11 +157,10 @@ COLLECT_FINAL_PACKAGES = collect_final_packages_factory(
     package_template = SINGLEM["packages"]["regenerated_spkg" if OFF_TARGET_ENABLED else "final_spkg"],
     input_dir = SINGLEM["gene_input"]["sequences_dir"],
 )
-COLLECT_OFF_TARGET_GENOMES = build_off_target_genome_targets_factory(
+COLLECT_OFF_TARGET_PROTEINS = build_off_target_protein_targets_factory(
     archaea_metadata_path=OFF_TARGET_INPUT["gtdb_metadata"]["archaea"],
     bacteria_metadata_path=OFF_TARGET_INPUT["gtdb_metadata"]["bacteria"],
-    genome_template=OFF_TARGET_INPUT.get("genome_by_accession"),
-    gtdb_genomes_database_dir=OFF_TARGET_INPUT.get("gtdb_genomes_database_dir"),
+    protein_list=OFF_TARGET_INPUT["gtdb_protein_list"],
 )
 
 # Whether the metapackage itself is built from dereplicated genomes. The dereplication rule
@@ -207,22 +206,15 @@ def COLLECT_VALID_FINAL_PACKAGES(wildcards):
 
 
 def off_target_id_from_path(path_str):
-    name = Path(path_str).name
-    for suffix in (".fasta.gz", ".fna.gz", ".fa.gz", ".fasta", ".fna", ".fa"):
-        if name.endswith(suffix):
-            name = name[: -len(suffix)]
-            break
-    if name.endswith("_genomic"):
-        name = name[: -len("_genomic")]
-    return name
+    return Path(path_str).name.removesuffix("_protein.faa.gz")
 
 
-OFF_TARGET_GENOME_PATHS = sorted(set(COLLECT_OFF_TARGET_GENOMES(None))) if OFF_TARGET_ENABLED else []
-OFF_TARGET_GENOME_MAP = {
+OFF_TARGET_PROTEIN_PATHS = sorted(set(COLLECT_OFF_TARGET_PROTEINS(None))) if OFF_TARGET_ENABLED else []
+OFF_TARGET_PROTEIN_MAP = {
     off_target_id_from_path(path): path
-    for path in OFF_TARGET_GENOME_PATHS
+    for path in OFF_TARGET_PROTEIN_PATHS
 }
-OFF_TARGET_IDS = sorted(OFF_TARGET_GENOME_MAP.keys())
+OFF_TARGET_IDS = sorted(OFF_TARGET_PROTEIN_MAP.keys())
 
 
 def COLLECT_PER_GENOME_OFF_TARGET_RESULTS(wildcards):
@@ -710,20 +702,20 @@ rule acquire_and_concat_hmms:
 
 
 rule prepare_off_target_per_genome:
-    """Run off-target search for one genome and emit normalized per-genome matches."""
+    """Search one genome's proteins for off-target matches and emit normalized per-genome matches."""
     input:
         hmms_done = SINGLEM["off_target"]["hmms"]["done"],
         hmm_file = SINGLEM["off_target"]["hmms"]["concatenated"],
         hmm_ids = SINGLEM["off_target"]["hmms"]["ids"],
-        genome = lambda wildcards: OFF_TARGET_GENOME_MAP[wildcards.off_target_id]
+        proteins = lambda wildcards: OFF_TARGET_PROTEIN_MAP[wildcards.off_target_id]
     output:
         result = SINGLEM["off_target"]["per_genome"]["result"]
     params:
         hmm_evalue = OFF_TARGET_CONFIG.get("hmm_evalue", 1e-5),
         default_taxonomy = OFF_TARGET_CONFIG.get("default_taxonomy", "d__Bacteria")
     retries: TOTAL_ATTEMPTS
-    # hmmsearch on a large GTDB genome needs 20-30 GB (OOM-killed at 4-16 GB on 2026-11-24): start generous
-    resources: **RESOURCE_PROFILE(mem_scale=8.0, runtime="2h")
+    # proteins of one genome: 2-14 s, < 100 MB (until 2026-11-25 the genome DNA was searched: 40 GB, 8 h and no real hits)
+    resources: **RESOURCE_PROFILE(mem_scale=1.0, runtime="30m")
     wildcard_constraints:
         off_target_id = "[A-Za-z0-9._-]+"
     log:

@@ -4,6 +4,7 @@ Run with the taxonomy conda env (dendropy + polars):
     python -m unittest discover -s tests -v
 """
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -300,6 +301,18 @@ class TestDeterminism(unittest.TestCase):
         known = {"a": full("P1", "C1", "O1", "F1", "G1", "G1 a")}
         nwk = "((a|RED=1:0.1,t1|RED=1:0.1)|RED=0.96:0.1,t2|RED=1:0.1)|RED=0.5;"
         self.assertEqual(run(nwk, known)[0], run(nwk, known)[0])
+
+
+class TestLineageInfo(unittest.TestCase):
+    def test_blank_columns_are_written_as_quotes_and_read_as_blank(self):
+        frame = at.pl.DataFrame({"genome_id": ["a", "b"], "kingdom": ["", "Fungi"], "kingdom_source": ["", "ncbi"],
+                                 "ncbi_lineage": ["", "Dikarya:subkingdom|Ascomycota:phylum"]})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "lineage_info.tsv")
+            frame.write_csv(path, separator="\t")
+            kingdoms, lineages = at.load_lineage_info(path)
+        self.assertEqual(kingdoms, {"b": ("Fungi", "ncbi")})
+        self.assertEqual(lineages, {"b": [("Dikarya", "subkingdom"), ("Ascomycota", "phylum")]})
 
 
 if __name__ == "__main__":
