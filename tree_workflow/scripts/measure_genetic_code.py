@@ -2,8 +2,8 @@
 Measure which genetic code fits each external tree genome (Bin Chicken bins, unresolved metapackage genomes).
 
 These genomes have no reliable taxid (the old tree placed a ciliate in Oomycota, EukCC covers 410 of the 640 bins), so the BUSCO
-reference proteins are aligned with each code and the code must beat the standard one by MIN_GAIN. Standard-code controls move by
-2 % or less, ciliates by 5-130 %. Writes every genome's scores and, for the winners, a taxid whose NCBI code is the one measured:
+reference proteins are aligned with each code and a code must beat the standard one and the other candidate by MIN_MARGIN (chance
+gains raise both candidates alike). Measured on 903 genomes (2026-11-25): nothing between 5.4 % and 8.3 %. Writes every genome's scores and, for the winners, a taxid whose NCBI code is the one measured:
 run_busco.py reads that table first (config busco.genetic_code.taxid_tables).
 
 Run from tree_workflow/: ../metapackage_workflow/.pixi/envs/default/bin/python scripts/measure_genetic_code.py <genomes.tsv> <out_prefix>
@@ -25,8 +25,10 @@ MINIPROT    = METAPACKAGE / '.pixi/envs/busco/bin/miniprot'
 PROTEINS    = METAPACKAGE / 'busco_downloads/lineages/eukaryota_odb12/ancestral_variants'
 # a taxid whose NCBI code is the measured one: Ciliophora (6), Euplotes (10)
 CODE_TAXID  = {6: 5878, 10: 5935}
-# a code must raise the summed alignment score by this share of the standard-code score
-MIN_GAIN    = 0.05
+# a code must beat every other code's summed alignment score by this share
+MIN_MARGIN  = 0.07
+# below this score (about 12 markers) the margin is noise, and the genome cannot reach the 20 markers the tree needs
+MIN_SCORE   = 5000
 # genomes measured at once (miniprot uses one thread each)
 WORKERS     = 8
 
@@ -64,15 +66,24 @@ def score_code(
     return sum(best_scores(paf).values())
 
 
+def winning_code(
+    scores: dict,
+    ) ->    int:
+    """The candidate code that beats every other code by MIN_MARGIN, else the standard code."""
+
+    best        = max(CODE_TAXID, key=scores.get)
+    runner_up   = max(score for code, score in scores.items() if code != best)
+    return best if scores[best] >= MIN_SCORE and scores[best] > runner_up * (1 + MIN_MARGIN) else 1
+
+
 def measure(
     genome: tuple,
     ) ->    dict:
-    """Scores of one genome with the standard code and every candidate, and the code that wins (1 unless the gain is enough)."""
+    """Scores of one genome with the standard code and every candidate, and the code that wins."""
 
     acc, path   = genome
     scores      = {code: score_code(path, code) for code in (1, *CODE_TAXID)}
-    best        = max(CODE_TAXID, key=scores.get)
-    winner      = best if scores[best] > scores[1] * (1 + MIN_GAIN) else 1
+    winner      = winning_code(scores)
     return {'genome_acc': acc, 'code': winner, **{f'score_{c}': s for c, s in scores.items()}}
 
 
