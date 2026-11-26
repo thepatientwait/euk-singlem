@@ -83,6 +83,9 @@ submit via `snakemake_mqsub`, the user starts big runs.
 - No euk-singlem cluster jobs in `~/qsub_logs` after 2026-10-31 (only the tree/famsa/bmge/external BUSCO jobs of 2026-10-30).
 
 ## Gotchas
+- 2026-11-26: the domain is `Eukarya` everywhere. SingleM hard-codes `Eukaryota`, so after every (re)install of the singlem env run
+  `.pixi/envs/singlem/bin/python scripts/patch_singlem_domain.py` (in `metapackage_workflow/`). The same script lets condense skip the
+  domain-only `d__Bacteria` off-target decoys. The draft metapackage has no nucleotide SDB: `singlem pipe` needs `--assignment-method diamond`.
 
 - BUSCO 6.1 never passes a genetic code to miniprot, and miniprot reads `-T` only when indexing. `scripts/run_busco.py` adds it from NCBI
   `nodes.dmp` (config `busco.genetic_code`) since 2026-11-20. Before that, ciliates (code 6) had an in-frame stop at every Gln: all 59

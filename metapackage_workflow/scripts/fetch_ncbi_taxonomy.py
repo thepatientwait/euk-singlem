@@ -21,9 +21,9 @@ Output (snakemake.output.taxonomy): TSV with columns
 
 Extra columns (added Nov 2026; the seven-rank ``parsed_taxon_string`` that the SingleM metapackage uses is unchanged):
     kingdom         kingdom-level group: the NCBI ``kingdom`` (Fungi, Metazoa, Viridiplantae) when the lineage has one,
-                    otherwise the highest named group under Eukaryota (``Sar``, ``Amoebozoa``, ``Rhodophyta`` ...); blank if none
+                    otherwise the highest named group under Eukarya (``Sar``, ``Amoebozoa``, ``Rhodophyta`` ...); blank if none
     kingdom_source  ``ncbi_kingdom`` | ``ncbi_clade`` | ``ncbi_lineage`` (blank when kingdom is blank)
-    ncbi_lineage    every named ancestor below Eukaryota, clades and informal ranks included, as ``name:rank|name:rank|...``
+    ncbi_lineage    every named ancestor below Eukarya, clades and informal ranks included, as ``name:rank|name:rank|...``
                     (the tree workflow uses it to name unannotated ranks by an existing clade that unites their members)
   Neither affects ``tax_status`` (most protists have no formal kingdom).
 
@@ -76,7 +76,7 @@ class Lineage(NamedTuple):
     ranks: Dict[str, str]                # rank -> cleaned name (blank ranks omitted)
     species_id: Optional[int] = None     # tax ID of the species-level taxon, if any
     kingdom: str = ""                    # formal NCBI kingdom (cleaned), if the lineage has one
-    clades: Tuple[Tuple[str, str], ...] = ()      # (name, rank) of every ancestor below Eukaryota, then the taxon itself
+    clades: Tuple[Tuple[str, str], ...] = ()      # (name, rank) of every ancestor below Eukarya, then the taxon itself
     ancestor_ids: Tuple[int, ...] = ()   # tax IDs of the ancestors (Datasets gives IDs only; names are filled in by fill_clades)
 
     @property
@@ -139,7 +139,7 @@ def clean_clades(items: Iterable[Tuple[str, str]]) -> Tuple[Tuple[str, str], ...
 
 
 def kingdom_group(kingdom: str, clades: Tuple[Tuple[str, str], ...]) -> Tuple[str, str]:
-    """(name, source) of the kingdom-level group: formal kingdom, else the highest named group under Eukaryota."""
+    """(name, source) of the kingdom-level group: formal kingdom, else the highest named group under Eukarya."""
     if kingdom:
         return kingdom, "ncbi_kingdom"
     for name, rank in clades:

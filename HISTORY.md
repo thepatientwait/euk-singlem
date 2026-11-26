@@ -407,3 +407,13 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
 - Selection with RNA-seq (`select --per-phylum --rna-seq`, on when `benchmark_rnaseq_truth` is): high / low contig N50 among genomes with a usable judge set, asking ENA live (`rnaseq_truth.split_runs`, the `rt_plan` logic); trial 2026-11-20: 28 of 41 genomes have RNA-seq (the old ENA scan said 13: it misses species).
   The first version could pick the same species twice in a phylum (two assemblies of Entamoeba histolytica, Giardia, Plasmodiophora, Perkinsus olseni: no extra taxa, one RNA-seq set); now the two picks are different species (same species taxid or same binomial name = same species; an `sp.` name only equals itself), a different species without RNA-seq being preferred to a same-species one with it. Trial: 41 distinct species.
 - NOT run: the per-phylum run (RUNBOOK 3i step 5b), nothing of it has real results. Open: the missing OrthoDB sequence file makes any non-test `run_benchmark` rebuild it (~35 GB).
+
+## 31. Draft metapackage build failed: domain spelling (Nov 26)
+
+- `create_draft_metapackage` (log `2026-11-25T171237`) failed 3 times: every package had 0 sequences "in the target domain", so `diamond
+  makedb` got an empty FASTA. `target_domains` was `Eukaryota`, the taxonomy strings are `d__Eukarya`.
+- Decision (user): `Eukarya` everywhere. Config changed; SingleM patched by `scripts/patch_singlem_domain.py` (domain spelling, plus condense
+  skipping the domain-only bacterial decoys, which gave an IndexError in `singlem pipe`). The 258 built packages (initial and regenerated,
+  corrected) had `target_domains` relabelled in `CONTENTS.json` in place, a one-off (the package checksum does not cover the field).
+- `benchmarking_workflow_b1`: `--assignment-method diamond` when profiling the draft (no nucleotide SDB).
+- Trial (4 genes, 2M read lines of simulated `euk0`): metapackage builds, `singlem pipe` writes a `d__Eukarya` profile. The full build was not run.

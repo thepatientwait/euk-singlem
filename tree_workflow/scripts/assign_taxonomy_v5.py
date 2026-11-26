@@ -706,7 +706,7 @@ def assign_taxonomy(tree, known_tax, red_cutoffs, phylum_floor_quantile=None, li
     phylum_floor_quantile: None keeps the median phylum cutoff as the only phylum rule (a node older than it keeps the
     phylum label but nothing below). A number in [0, 1] derives a phylum RED floor from the reference phyla of this tree
     (see phylum_red_floor) and calls a new phylum only below it.
-    lineages: genome -> [(name, rank), ...] NCBI ancestors below Eukaryota; lets blank reference ranks be named by an existing clade.
+    lineages: genome -> [(name, rank), ...] NCBI ancestors below Eukarya; lets blank reference ranks be named by an existing clade.
     kingdom_info: genome -> (kingdom, source); when given, stats["kingdom_rows"] holds the kingdom of every leaf.
     mixed_purity: e.g. 0.99 lets a clade whose references agree at that share keep the majority label instead of becoming MIXED.
     fill_gaps: name blank reference ranks at database level (False reproduces the old behaviour, where they became placeholders that count as novelty).

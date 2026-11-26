@@ -89,7 +89,8 @@ singlem:
   marker_source: busco
   orthodb:
     annotation_dir: "../annotation_workflow/outputs/annotation"
-  target_domains: 'Eukaryota'
+  # our domain name; SingleM needs scripts/patch_singlem_domain.py to accept it
+  target_domains: 'Eukarya'
   min_sequences_per_gene: 5
   allow_missing_taxonomy: false  # true keeps sequences/genomes without a usable taxonomy
   derep:

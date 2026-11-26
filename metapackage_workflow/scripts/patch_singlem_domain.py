@@ -1,0 +1,48 @@
+"""
+Make the installed SingleM use 'Eukarya', our domain name, wherever it hard-codes 'Eukaryota'.
+
+SingleM (0.20.2) only accepts 'Eukaryota' as a target domain, while our taxonomy strings are 'd__Eukarya'. The mismatch is silent until
+`singlem metapackage` finds no sequence in the target domain and its empty prefilter FASTA crashes diamond. Run once after every
+(re)install of the singlem environment; running it again does nothing:
+    .pixi/envs/singlem/bin/python scripts/patch_singlem_domain.py
+"""
+# imports
+# -------
+from pathlib import Path
+
+import singlem
+
+
+# constants
+# ---------
+# the files that spell the domain: package validation, the condense step of `singlem pipe`, and the command help
+FILES = ['singlem_package.py', 'condense.py', 'main.py']
+# our off-target decoys are labelled only 'd__Bacteria', and condense assumes every best hit reaches genus level (IndexError). It
+# already skips such a hit for eukaryotes; the decoys are skipped the same way
+CONDENSE_FIXES = {
+    "if not taxon_name[-2].startswith('g__'):":     "if len(taxon_name) < 2 or not taxon_name[-2].startswith('g__'):",
+    "if not taxon_name[0] == 'd__Eukarya':":        "if taxon_name[0] not in ('d__Eukarya', 'd__Bacteria'):",
+    }
+
+
+def main():
+    for name in FILES:
+        path    = Path(singlem.__file__).parent / name
+        source  = path.read_text()
+        count   = source.count('Eukaryota')
+        path.write_text(source.replace('Eukaryota', 'Eukarya'))
+        print(f'{path}: {count} replaced')
+
+    path    = Path(singlem.__file__).parent / 'condense.py'
+    source  = path.read_text()
+    for old, new in CONDENSE_FIXES.items():
+        # fail loudly if a new SingleM version no longer has the line
+        if old not in source and new not in source:
+            raise ValueError(f'{path}: line to patch not found: {old}')
+        source = source.replace(old, new)
+    path.write_text(source)
+    print(f'{path}: decoy hits handled')
+
+
+if __name__ == '__main__':
+    main()
