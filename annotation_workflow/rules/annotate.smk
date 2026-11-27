@@ -283,7 +283,7 @@ rule export_markers:
     log:
         log_path("export_markers")
     shell:
-        "exec > {log} 2>&1; tail -n +2 {input.orthodb} | head -n {params.n} | cut -f2 > {output.orthodb}; "
+        "exec > {log} 2>&1; awk 'NR > 1 && NR <= {params.n} + 1' {input.orthodb} | cut -f2 > {output.orthodb}; "
         "tail -n +2 {input.busco} | cut -f2 > {output.busco}; wc -l {output.orthodb} {output.busco}"
 
 
