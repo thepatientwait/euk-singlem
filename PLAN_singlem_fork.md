@@ -2,7 +2,8 @@
 
 **Status 2026-11-27:** steps 1 and 2 are applied (uncommitted), not yet run. Equal weight
 per phylum, phyla with >= 4 mapped genomes for a gene; genomes without a phylum and transcriptomes do not weigh. Steps 3-5 not started.
-- Step 1 check: three ciliates, own table (6) vs default (4): markers found 12 -> 28, 23 -> 61, 21 -> 38 of 129.
+- Step 1 check: three ciliates, own table (6) vs default (4), against the corrected draft of 2026-11-26: markers found 9 -> 28, 24 -> 64, 18 -> 42 of 129.
+  The trial table in section A was run against the September draft (`metapackages/draft.smpkg`); its direction holds, the exact numbers are from that older set.
 - Step 2 check on the 2026-11-23 survey, 129 genes: 86 windows move; mean usable over 37 phyla 0.962 -> 0.977, worst 0.825 -> 0.889;
   counted per genome instead it drops 0.986 -> 0.979.
 - orfm lacks tables 26-31 and DIAMOND 27-31: `scripts/translation_table.py` maps 26 -> 1 and 27, 28, 29, 31 -> 6.
@@ -100,8 +101,9 @@ Target FIRST, `--configfile` LAST: `--forcerun` and `--configfile` swallow every
 
 ## Marker counts per genome (done 2026-12-02, uncommitted)
 `Metapackage.markers_per_genome` in the fork (`singlem/singlem/metapackage.py`, test `singlem/test/test_marker_counts.py`) replaces the per-sequence count: a taxon's
-sequences over its number of genomes (largest count in one package). On the 129 draft packages the old count reached 1,510 for one taxon (only 129 markers exist) and
-changed for 1,497 of 3,046 taxa; the new maximum is 129. Applied to the pipeline env by `scripts/patch_singlem_domain.py` (copies the fork's `metapackage.py`, keeps
+sequences over its number of genomes (largest count in one package). On the 129 packages of `metapackages/corrected/draft.smpkg` (2026-11-26; 11,847 taxa) the old count reached 2,328 for one taxon
+(only 129 markers exist) and changed for 400 taxa (mean 122.9 -> 116.7); the new maximum is 129. (`metapackages/draft.smpkg` without `corrected/` is an old
+September build with a smaller genome set: do not use it.) Applied to the pipeline env by `scripts/patch_singlem_domain.py` (copies the fork's `metapackage.py`, keeps
 `metapackage.py.orig`; rerun the script after every reinstall of the env). Limit: assumes a genome gives a package at most one sequence. Still open for step 4: count only
 markers the reads can recover (intron survey), means at every rank, switch the correction on in `pipe` / `condense` / `renew`.
 
