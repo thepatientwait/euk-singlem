@@ -12,6 +12,8 @@ platforms = ["linux-64"]
 python = "3.12.*"
 snakemake = ">=9.0"
 snakemake-executor-plugin-cluster-generic = "*"
+snakemake-executor-plugin-slurm = "*"   # deigo (OIST) Slurm profile: machines/deigo/slurm_profile
+conda = "*"                             # rules use `conda:` with a pixi env path; snakemake needs a `conda` to activate it (aqua gets one from the activation PATH below)
 polars = ">=1.39.3,<2"
 numpy = "*"
 pyyaml = "*"
