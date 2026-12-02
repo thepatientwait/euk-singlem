@@ -1,5 +1,5 @@
-# annotation_workflow: find gene families (orthologous groups) beyond the 129 BUSCO genes, to test a marker set
-# of our own. BUSCO stays in metapackage_workflow; this workflow only adds the OG-based route.
+# annotation_workflow: the annotator benchmark, the BUSCO predictor head-to-head and the BUSCO QC of the genome list.
+# BUSCO itself runs in metapackage_workflow. The OrthoDB tables below only supply the benchmark's reference proteins (the marker selection was dropped).
 
 orthodb:
   version: "v13"
@@ -167,38 +167,6 @@ benchmark_panel:
   max_genome_mb: 250
   min_contig_n50: 20000
   require_rna: true            # panel A only from families with splittable RNA-seq (false: long reads / published annotations too)
-
-# --- marker discovery from predicted genes (rules/discover.smk, scripts/discover_markers.py) -----------------------------------------------
-# Up to `genera_per_family` genera of every family (one genome per genus) are annotated genome-wide, the proteins are assigned to OrthoDB OGs, and the
-# OGs that are present, single-copy and conserved within families become the candidate markers. Genome size limits: benchmark_panel.min/max_genome_mb.
-discovery:
-  genera_per_family: 3
-  max_families: 100            # families in a full-database run (178 genomes, 7.8 Gbp); 0 = every family with an eligible genome (643 families, 1,083 genomes)
-  test_families: 200           # --config test_subset=true: 200 families = 365 genomes (every clade of the refsets with >= 8 genomes except Rhodophyta, Euglenozoa, Amoebozoa); 6 families = 12 genomes
-                               # was too small: only Eukaryota and Fungi reached min_genomes
-  seed: 1
-  min_protein_length: 30
-  # Augustus (the annotator of the discovery step; replace by the benchmark's winner when it is known): time = base + per_mb x genome size
-  augustus_base_minutes: 15     # measured on 12 genomes (12.8-95.5 Mb): 19-133 min, i.e. 1.2-1.7 min per Mb; 2 of 14 jobs hit the old 1.0 min/Mb limit
-  augustus_minutes_per_mb: 2.0
-  augustus_mem_mb: 4000          # measured peak 2.2 GB
-  # protein -> OG (DIAMOND against the OrthoDB eukaryote OG sequences)
-  diamond_mode: "--sensitive"
-  diamond_evalue: 1e-5
-  diamond_max_targets: 5
-  diamond_threads: 8
-  diamond_mem_mb: 32000          # the test database (3 % of OrthoDB) needed 2.5 GB; the full one is ~30x larger: UNMEASURED, read it from the first full run
-  diamond_base_minutes: 60      # time = base + per_mb x genome size (test database: 1-5 min per genome; full database NOT measured yet)
-  diamond_minutes_per_mb: 1.2
-  min_bitscore: 60
-  min_qcov: 0.5
-  max_evalue: 1e-5
-  # candidate OGs per clade
-  min_genomes: 8               # clades with fewer discovery genomes are skipped
-  min_presence: 0.8
-  min_single: 0.8
-  min_conservation: 0          # within-family conservation is REPORTED, not filtered on (set e.g. 0.9 to filter); it never enters the ranking
-  min_conservation_families: 8 # ... and is measured only when this many families with >= 2 sampled genera carry the OG
 
 # --- RNA-seq intron truth of the benchmark genomes (rules in rules/rnaseq_truth.smk; TODO V3, B4) ----------------------------------------
 # Public RNA-seq of the genome's species is split into an evidence set (what a tool may use: training genes, hints) and a judge set (what the truth is made
@@ -388,9 +356,6 @@ refset_by_phylum:
   Tubulinea: amoebozoa
 
 markers:
-  # where the candidate OGs come from: "orthodb" = widespread single-copy OGs of OrthoDB's own tables (og_candidates.py); "discovery" = OGs found in
-  # the predicted genes of the discovery genomes (see `discovery:`; run `<ANN>/discovery/candidates.tsv` first)
-  candidate_source: orthodb
   # candidate OGs (og_candidates.py): present in >= min_presence of a clade's species, single-copy in >= min_single of those
   min_presence: 0.8
   min_single: 0.8
@@ -398,18 +363,9 @@ markers:
   per_clade: 1500            # best OGs kept per clade (by presence x single-copy share)
   refs_per_clade: 2          # reference proteins per OG and clade
   max_refs_per_og: 6
-  # placement (orthodb_place.py)
-  threads: 4
+  # miniprot calls of the benchmark (orthodb_place.py)
   min_coverage: 0.8          # share of a reference protein that must align for a Complete / Duplicated call
   min_fragment: 0.3
-  # greedy selection (select_markers.py): about `target_per_genome` markers per genome, from at most `max_markers`
-  target_per_genome: 200
-  max_markers: 2000
-  alpha: 0.5                 # 0 = every genome counts equally, 1 = every clade counts equally
-  presence_statuses: "Complete"
-  # export: take the first `export_markers` of the greedy order (tune with the benchmarking workflow)
-  export_markers: 500
-  hmm_min_sequences: 5       # markers with fewer reference sequences get no HMM and are not exported to the metapackage
 
 # A file smaller than this is an error page, not data
 min_download_bytes: 1000

@@ -79,21 +79,15 @@ onerror:
 include: "rules/annotate.smk"
 include: "rules/benchmark.smk"
 include: "rules/rnaseq_truth.smk"
-include: "rules/discover.smk"
 include: "rules/busco_compare.smk"
 include: "rules/benchmark_v2.smk"
 
 
 rule all:
     input:
-        f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd",
         [f"{EUK}/{FILE_NAME[k]}" for k, v in FILES.items() if v.get("kind") != "fasta"],
-        # candidate markers, QC for both marker sets, and the greedy selection / exported marker lists
+        # BUSCO QC of the genome list
         f"{ANN}/qc/genome_stats.tsv",
-        f"{ANN}/export/orthodb_markers.txt",
-        f"{ANN}/export/busco_markers.txt",
-        f"{ANN}/export/hmm/markers_with_hmm.txt",
-        f"{NOTEBOOK_DIR}/annotation_qc.ipynb",
         # annotator benchmark (only with --config benchmark=true)
         [f"{BM_DIR}/summary.tsv", f"{NOTEBOOK_DIR}/{BM_NB}.ipynb"] + FIG_TARGETS if BENCH else [],
         # BUSCO predictor head-to-head (only with --config run_busco_compare=true)
@@ -210,7 +204,7 @@ rule orthodb_subset:
         "else {PYTHON} {params.script} subset {input} {output} {params.args} --level-taxid {params.level}; fi"
 
 
-# --- DIAMOND database of the OG sequences -----------------------------------------------------------------------
+# --- FASTA of the OG sequences (the reference proteins of the benchmark are taken from it) ------------------------------
 if SEQ_KEY:
     rule orthodb_fasta:
         """Sequence file + OG -> gene table -> FASTA with `>gene|og` headers for the OGs of the chosen level."""
@@ -232,21 +226,3 @@ if SEQ_KEY:
         shell:
             "exec > {log} 2>&1; {PYTHON} {params.script} join-fasta {input.og_genes} {input.sequences} {output} "
             "--level-taxid {params.level} {params.truncated}"
-
-    rule orthodb_diamond_index:
-        """DIAMOND database of the OG sequences (hits are named gene|og)."""
-        input:
-            f"{INDEX_DIR}/orthodb_{LEVEL}.faa"
-        output:
-            f"{INDEX_DIR}/orthodb_{LEVEL}.dmnd"
-        threads: 8
-        retries: ATTEMPTS - 1
-        resources:
-            mem_mb = 32000,
-            runtime = "24h"
-        log:
-            log_path("orthodb_diamond_index")
-        conda:
-            env("diamond")
-        shell:
-            "exec > {log} 2>&1; diamond makedb --in {input} --db {INDEX_DIR}/orthodb_{LEVEL} --threads {threads}"

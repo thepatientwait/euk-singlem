@@ -8,18 +8,13 @@ Prints what was produced at every stage and exits with status 1 if something is 
 
 * genome list: genomes per group and per refset;
 * markers: candidate OGs per clade, reference sequences per refset;
-* placement: runs present / missing, markers searched per run, Complete / Duplicated / Fragmented / Missing totals;
-* QC: median Complete fraction per group for the BUSCO set and the OrthoDB set, genomes with no result;
-* selection: the greedy curve at a few marker counts (share of genomes at target, mean markers per genome);
-* export: marker list lengths.
+* QC: median Complete fraction per group for the BUSCO set, genomes with no result.
 """
 import argparse
 import csv
-import gzip
-import json
 import statistics
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -92,69 +87,18 @@ def check(ann: Path, config: dict, report: Report):
         if empty:
             problem(f"refsets with genomes but no reference sequences: {empty}")
 
-    present, missing, summaries = 0, [], defaultdict(Counter)
-    for g in genomes:
-        run = ann / "orthodb" / g["group"] / g["genome_acc"]
-        table = run / "run_orthodb" / "full_table.tsv"
-        if not table.is_file():
-            missing.append(g["genome_acc"])
-            continue
-        present += 1
-        summary = run / "summary.json"
-        if summary.is_file():
-            data = json.loads(summary.read_text())
-            for key in ("complete", "duplicated", "fragmented", "missing"):
-                summaries[g["group"]][key] += data.get(key, 0)
-            summaries[g["group"]]["searched"] += data.get("markers_searched", 0)
-    say(f"== placement runs: {present:,} present, {len(missing):,} missing" + (f" (first: {missing[:5]})" if missing else ""))
-    for group, c in sorted(summaries.items()):
-        total = c["searched"] or 1
-        say(f"   {group:9} searched {c['searched']:>8,}  complete {c['complete'] / total:6.1%}  duplicated {c['duplicated'] / total:6.1%}"
-            f"  fragmented {c['fragmented'] / total:6.1%}  missing {c['missing'] / total:6.1%}")
-        if c["searched"] and c["complete"] == 0:
-            problem(f"group {group}: no Complete marker in any genome (references, miniprot or the genome files are wrong)")
-    if missing:
-        problem(f"{len(missing)} of {len(genomes)} genomes have no placement run")
-
     stats_path = ann / "qc" / "genome_stats.tsv"
     if stats_path.is_file():
         rows = read_tsv(stats_path)
-        say("== QC: median Complete share of the markers searched (BUSCO set | OrthoDB set), genomes without a result")
+        say("== QC: median Complete share of the BUSCO markers searched, genomes without a result")
         for group in sorted({r["group"] for r in rows}):
             sub = [r for r in rows if r["group"] == group]
-            cells = []
-            for kind in ("busco", "orthodb"):
-                shares = [num(r[f"{kind}_complete"]) / num(r[f"{kind}_n"]) for r in sub if num(r[f"{kind}_n"])]
-                none = sum(1 for r in sub if not num(r[f"{kind}_n"]))
-                cells.append(f"{statistics.median(shares):6.1%} (no result: {none})" if shares else f"    n/a (no result: {none})")
-            say(f"   {group:9} {cells[0]:30} | {cells[1]}")
+            shares = [num(r["busco_complete"]) / num(r["busco_n"]) for r in sub if num(r["busco_n"])]
+            none = sum(1 for r in sub if not num(r["busco_n"]))
+            cell = f"{statistics.median(shares):6.1%} (no result: {none})" if shares else f"    n/a (no result: {none})"
+            say(f"   {group:9} {cell}")
     else:
         problem("qc/genome_stats.tsv is missing: annotation_qc has not run")
-
-    for kind in ("orthodb", "busco"):
-        path = ann / "selection" / f"{kind}_order.tsv"
-        if not path.is_file():
-            problem(f"selection/{kind}_order.tsv is missing")
-            continue
-        rows = read_tsv(path)
-        if not rows:
-            problem(f"selection/{kind}_order.tsv is empty")
-            continue
-        say(f"== greedy selection ({kind}): {len(rows)} markers chosen")
-        for n in sorted({1, 10, 25, 50, 100, 200, 500, 1000, len(rows)}):
-            if n <= len(rows):
-                r = rows[n - 1]
-                say(f"   first {n:>5}: {num(r['at_target_fraction']):6.1%} of genomes at target, mean {num(r['mean_markers_per_genome']):6.1f} markers per genome")
-    for name in ("orthodb_markers.txt", "busco_markers.txt"):
-        path = ann / "export" / name
-        n = sum(1 for l in open(path) if l.strip()) if path.is_file() else None
-        say(f"== export/{name}: {n if n is not None else 'MISSING'} markers")
-        if not n:
-            problem(f"export/{name} is missing or empty")
-    for name in ("orthodb_qc_manifest.tsv", "orthodb_qc_manifest.metapackage.tsv"):
-        path = ann / "export" / name
-        if path.is_file():
-            say(f"== export/{name}: {max(0, sum(1 for _ in open(path)) - 1):,} runs")
 
 
 def main(argv=None):
