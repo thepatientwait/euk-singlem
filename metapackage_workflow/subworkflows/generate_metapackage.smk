@@ -84,7 +84,7 @@ if RELOCATE_ROOT:
     SINGLEM, GRAFTM, TRANSCRIPTS = _relocate(SINGLEM), _relocate(GRAFTM), _relocate(TRANSCRIPTS)
     SINGLEM["windows"]["notebook"] = f"notebooks/rendered/subset_{SUBSET}/intron_survey.ipynb"
 SUBSET_MANIFEST = f"{SUBSET_ROOT}/metadata/busco_quality_control_results.tsv"
-# the genomes the survey, the aggregation and the transcript steps work on
+# the genomes the intron survey works on (the packages and the transcript steps use the dereplicated ones, see DEREP_ENABLED)
 SURVEY_MANIFEST = BUSCO["quality_control_results"] if SUBSET == "none" else SUBSET_MANIFEST
 
 OFF_TARGET   = SINGLEM.get("off_target", {})
@@ -129,9 +129,6 @@ MARKER_CDS = config["generate"]["derep"]["marker_cds"]
 # marker CDS of every genome in the QC manifest, for dereplicate_genomes
 MARKER_CDS_FROM_MANIFEST = get_genomes_with_transcripts_factory(
     BUSCO["quality_control_results"], MARKER_CDS, genome_manifest=DOWNLOAD["manifest"]["genome"])
-GENOMES_WITH_TRANSCRIPTS = get_genomes_with_transcripts_factory(
-    SURVEY_MANIFEST, TRANSCRIPTS["taxonomy_otu"],
-    genome_manifest=DOWNLOAD["manifest"]["genome"] if SUBSET == "none" else None)
 COLLECT_FINAL_PACKAGES = collect_final_packages_factory(
     checkpoint_getter = lambda: checkpoints.aggregate_busco_sequences.get(),
     package_template = SINGLEM["packages"]["regenerated_spkg" if OFF_TARGET_ENABLED else "final_spkg"],
@@ -147,6 +144,19 @@ COLLECT_OFF_TARGET_PROTEINS = build_off_target_protein_targets_factory(
 # below always exists: the tree workflow builds its "derep" tree from the representatives list
 # regardless of this switch (run `snakemake outputs/metadata/qc/dereplicated_genome_representatives.txt`).
 DEREP_ENABLED = bool(config["singlem"]["derep"].get("enabled", False))
+
+# The transcript steps (and so the nucleotide database) use the genomes the packages are built from: the dereplicated
+# representatives, like BUSCO_MANIFEST_FOR_AGGREGATION below.
+TRANSCRIPT_MANIFEST = config["generate"]["derep_manifest"]["busco_filtered"] if DEREP_ENABLED and SUBSET == "none" else SURVEY_MANIFEST
+_transcript_tables = get_genomes_with_transcripts_factory(
+    TRANSCRIPT_MANIFEST, TRANSCRIPTS["taxonomy_otu"],
+    genome_manifest=DOWNLOAD["manifest"]["genome"] if SUBSET == "none" else None)
+
+
+def GENOMES_WITH_TRANSCRIPTS(wildcards):
+    if TRANSCRIPT_MANIFEST != SURVEY_MANIFEST:
+        checkpoints.dereplicate_genomes.get()  # the filtered manifest is its output
+    return _transcript_tables(wildcards)
 
 
 def COLLECT_GRAFTM_PACKAGES(wildcards):
@@ -822,7 +832,8 @@ rule extract_transcripts:
         mode        = lambda wildcards: "exon_blocks" if wildcards.introns == "corrected" else "gene_span"
     threads: 1
     retries: TOTAL_ATTEMPTS
-    resources: **DEFAULT_RESOURCES
+    group: "transcripts"
+    resources: **RESOURCE_PROFILE(mem_scale=2, runtime="5m")  # 8 GB: the largest genome peaks at 4.3 GB
     log:
         log_path("extract_transcripts", "introns", "group", "genome_acc")
     script:
@@ -841,7 +852,8 @@ rule eukaryotic_transcripts:
         config_yaml  = str(CONFIG_PATH)
     threads: 1
     retries: TOTAL_ATTEMPTS
-    resources: **DEFAULT_RESOURCES
+    group: "transcripts"
+    resources: **RESOURCE_PROFILE(runtime="5m")
     log:
         log_path("eukaryotic_transcripts", "introns", "group", "genome_acc")
     conda:
@@ -868,7 +880,8 @@ rule assign_eukaryotic_taxonomy:
         taxonomy_otu = TRANSCRIPTS["taxonomy_otu"]
     threads: 1
     retries: TOTAL_ATTEMPTS
-    resources: **DEFAULT_RESOURCES
+    group: "transcripts"
+    resources: **RESOURCE_PROFILE(runtime="2m")
     log:
         log_path("assign_eukaryotic_taxonomy", "introns", "group", "genome_acc")
     script:

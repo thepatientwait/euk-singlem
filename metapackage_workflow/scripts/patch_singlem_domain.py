@@ -3,11 +3,12 @@ Make the installed SingleM use 'Eukarya', our domain name, wherever it hard-code
 
 SingleM (0.20.2) only accepts 'Eukaryota' as a target domain, while our taxonomy strings are 'd__Eukarya'. The mismatch is silent until
 `singlem metapackage` finds no sequence in the target domain and its empty prefilter FASTA crashes diamond. Run once after every
-(re)install of the singlem environment; running it again does nothing:
+(re)install of the singlem environment (it also puts the per-genome marker counts of the fork into `singlem metapackage`); running it again does nothing:
     .pixi/envs/singlem/bin/python scripts/patch_singlem_domain.py
 """
 # imports
 # -------
+import shutil
 from pathlib import Path
 
 import singlem
@@ -23,6 +24,22 @@ CONDENSE_FIXES = {
     "if not taxon_name[-2].startswith('g__'):":     "if len(taxon_name) < 2 or not taxon_name[-2].startswith('g__'):",
     "if not taxon_name[0] == 'd__Eukarya':":        "if taxon_name[0] not in ('d__Eukarya', 'd__Bacteria'):",
     }
+# the fork checkout (euk-singlem/singlem) counts markers per genome instead of per sequence, see Metapackage.markers_per_genome. The
+# installed metapackage.py is identical to the checkout before that fix (checked 2026-12-02), so the checkout's file replaces it
+FORK_METAPACKAGE = Path(__file__).resolve().parents[2] / 'singlem' / 'singlem' / 'metapackage.py'
+
+
+def patch_marker_counts():
+    path    = Path(singlem.__file__).parent / 'metapackage.py'
+    source  = path.read_text()
+    if 'def markers_per_genome' in source:
+        print(f'{path}: marker counts already per genome')
+        return
+    if 'total_count / len(taxonomy_marker_counts)' not in source:
+        raise ValueError(f'{path}: marker counting not found, check the SingleM version')
+    shutil.copy(path, path.with_name('metapackage.py.orig'))
+    shutil.copy(FORK_METAPACKAGE, path)
+    print(f'{path}: marker counts per genome (original kept as metapackage.py.orig)')
 
 
 def main():
@@ -42,6 +59,8 @@ def main():
         source = source.replace(old, new)
     path.write_text(source)
     print(f'{path}: decoy hits handled')
+
+    patch_marker_counts()
 
 
 if __name__ == '__main__':

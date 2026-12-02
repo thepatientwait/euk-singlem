@@ -87,3 +87,21 @@ Intron calls are miniprot's and are not validated against RNA-seq at the window 
 3. Fork: two-table search.
 4. Fork: occupancy correction.
 5. Acceptance test for 2-4: simulated genomic reads (introns included, held-out genomes) -> recovery and abundance error per phylum.
+
+## Run order for steps 1-2 (dry runs 2026-12-02)
+The transcript steps now use the dereplicated representatives (12,508 genomes, 37.5k jobs; was all 21,985 QC genomes, 66k jobs) when
+`singlem.derep.enabled` is true, which needs `--configfile config/derep_all_species.yaml` (default is false: without it everything runs on all genomes).
+Per-genome jobs must not go through the queue one by one (2026-11-27 run: 18 done in 2.7 h). Snakemake `--groups` was tried: it plans linearly
+(~30 ms per genome on a toy) but the real DAG did not finish planning in 34 min (cold cache), so it is not used. Instead:
+A. cluster profile, target `outputs/singlem/metapackages/corrected/draft.smpkg`, `--forcerun intron_window` (390 jobs).
+B. ONE `mqsub` job (32 cpus) runs the per-genome rules locally: target `outputs/transcripts/corrected/aggregate/transcripts.otu_table.tsv`, `--cores 32`.
+C. cluster profile again for `final.smpkg` (SDB, final metapackage).
+Target FIRST, `--configfile` LAST: `--forcerun` and `--configfile` swallow every word after them. A dry run on a cold cache takes ~12 min, later ones ~3.
+
+## Marker counts per genome (done 2026-12-02, uncommitted)
+`Metapackage.markers_per_genome` in the fork (`singlem/singlem/metapackage.py`, test `singlem/test/test_marker_counts.py`) replaces the per-sequence count: a taxon's
+sequences over its number of genomes (largest count in one package). On the 129 draft packages the old count reached 1,510 for one taxon (only 129 markers exist) and
+changed for 1,497 of 3,046 taxa; the new maximum is 129. Applied to the pipeline env by `scripts/patch_singlem_domain.py` (copies the fork's `metapackage.py`, keeps
+`metapackage.py.orig`; rerun the script after every reinstall of the env). Limit: assumes a genome gives a package at most one sequence. Still open for step 4: count only
+markers the reads can recover (intron survey), means at every rank, switch the correction on in `pipe` / `condense` / `renew`.
+
