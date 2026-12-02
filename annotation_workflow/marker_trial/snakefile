@@ -1,0 +1,216 @@
+# Marker funnel trial (config.yaml says what is asked).
+#   references: every OG of OrthoDB, per exclusion setting (none / family / class) and depth
+#   search:     miniprot of all of them against a genome; the raw output is kept, calling the OGs is a separate step
+#   refine:     a second pass with more references for the OGs the first one found
+#   truth:      OrthoDB's own table for the genome's species
+# Run from this folder with the annotation workflow's environment (README.md).
+
+########
+# init #
+########
+
+# imports
+# -------
+import sys
+from pathlib import Path
+
+configfile: 'config.yaml'
+
+# constants
+# ---------
+HERE            = Path(workflow.basedir)
+OUT             = config['out_dir']
+MAIN            = Path(config['main_annotation'])
+ORTHODB         = MAIN / 'outputs/orthodb'
+GENOMES         = {genome['acc']: genome for genome in config['genomes']}
+REFINE          = config['refine']
+DEPTHS          = sorted({search['depth'] for search in config['searches']} | {REFINE['references']})
+FIRST_PASS      = [f"{search['exclude']}.{search['depth']}" for search in config['searches']]
+REFINED         = f"{REFINE['exclude']}.{REFINE['depth']}.refined"
+PYTHON          = sys.executable
+MINIPROT        = MAIN / '.pixi/envs/annotate/bin/miniprot'
+
+
+def genome_path(wildcards):
+    """The assembly of a genome."""
+    return f"{config['genomes_dir']}/{GENOMES[wildcards.acc]['group']}/{wildcards.acc}.fasta.gz"
+
+
+def raw_of(search):
+    """Raw miniprot outputs a call is made from: the second pass adds its hits to the first."""
+    first = f'{OUT}/raw/{{acc}}/{search}.gff.gz'
+    return [first.replace('.refined', ''), first] if search.endswith('.refined') else [first]
+
+
+def refs_of(search):
+    """Reference proteins those outputs came from."""
+    exclude, depth = search.split('.')[:2]
+    first = f'{OUT}/refs/{exclude}.{depth}.faa'
+    return [first, f'{OUT}/refs/refine/{{acc}}.faa'] if search.endswith('.refined') else [first]
+
+
+wildcard_constraints:
+    acc     = '|'.join(GENOMES),
+    exclude = 'none|family|class',
+    depth   = r'\d+'
+
+localrules: all
+
+
+rule all:
+    input:
+        f'{OUT}/summary.tsv'
+
+
+##############
+# references #
+##############
+
+rule pick_references:
+    """Up to the deepest number of references per OG, for every OG, with the trial genomes' relatives left out."""
+    input:
+        og_genes  = ORTHODB / 'eukaryota/odb13v0_OG2genes.tab.gz',
+        sequences = ORTHODB / 'raw/odb13v0_og_aa_fasta.gz',
+        nodes     = Path(config['nodes_dmp']).expanduser()
+    output:
+        refs = expand(f'{OUT}/refs/{{{{exclude}}}}.{{depth}}.faa', depth=DEPTHS)
+    params:
+        depths = DEPTHS,
+        taxids = [genome['taxid'] for genome in config['genomes']],
+        seed   = config['seed']
+    resources:
+        mem_mb  = 96000,
+        runtime = '8h'
+    log:
+        f'{OUT}/logs/pick_references/{{exclude}}.log'
+    script:
+        'scripts/pick_references.py'
+
+
+rule orthodb_truth:
+    """The OGs OrthoDB's own table gives each trial genome's species."""
+    input:
+        og_genes = ORTHODB / 'eukaryota/odb13v0_OG2genes.tab.gz',
+        nodes    = Path(config['nodes_dmp']).expanduser()
+    output:
+        truth = f'{OUT}/truth.tsv'
+    params:
+        genomes = config['genomes']
+    resources:
+        mem_mb  = 8000,
+        runtime = '2h'
+    log:
+        f'{OUT}/logs/orthodb_truth.log'
+    script:
+        'scripts/orthodb_truth.py'
+
+
+##########
+# search #
+##########
+
+rule search:
+    """miniprot of one reference set against one genome; nothing is thrown away, so later steps reuse it."""
+    input:
+        genome = genome_path,
+        refs   = f'{OUT}/refs/{{exclude}}.{{depth}}.faa'
+    output:
+        raw = f'{OUT}/raw/{{acc}}/{{exclude}}.{{depth}}.gff.gz'
+    params:
+        code = lambda wildcards: GENOMES[wildcards.acc]['code']
+    threads: config['search_threads']
+    resources:
+        mem_mb  = 64000,
+        runtime = '24h'
+    benchmark:
+        f'{OUT}/raw/{{acc}}/{{exclude}}.{{depth}}.time.tsv'
+    log:
+        f'{OUT}/logs/search/{{acc}}/{{exclude}}.{{depth}}.log'
+    shell:
+        'set -o pipefail; {MINIPROT} -t {threads} -T {params.code} --gff --trans {input.genome} {input.refs} 2> {log} | gzip > {output.raw}'
+
+
+rule refine_references:
+    """The deeper references of the OGs the first pass found."""
+    input:
+        calls = f'{OUT}/calls/{{acc}}/{REFINE["exclude"]}.{REFINE["depth"]}.tsv.gz',
+        refs  = f'{OUT}/refs/{REFINE["exclude"]}.{REFINE["references"]}.faa'
+    output:
+        refs  = f'{OUT}/refs/refine/{{acc}}.faa'
+    resources:
+        mem_mb  = 8000,
+        runtime = '1h'
+    log:
+        f'{OUT}/logs/refine_references/{{acc}}.log'
+    script:
+        'scripts/filter_references.py'
+
+
+rule refine_search:
+    """Second pass, only on those OGs."""
+    input:
+        genome = genome_path,
+        refs   = f'{OUT}/refs/refine/{{acc}}.faa'
+    output:
+        raw = f'{OUT}/raw/{{acc}}/{REFINED}.gff.gz'
+    params:
+        code = lambda wildcards: GENOMES[wildcards.acc]['code']
+    threads: config['search_threads']
+    resources:
+        mem_mb  = 64000,
+        runtime = '24h'
+    benchmark:
+        f'{OUT}/raw/{{acc}}/{REFINED}.time.tsv'
+    log:
+        f'{OUT}/logs/search/{{acc}}/{REFINED}.log'
+    shell:
+        'set -o pipefail; {MINIPROT} -t {threads} -T {params.code} --gff --trans {input.genome} {input.refs} 2> {log} | gzip > {output.raw}'
+
+
+##############
+# call OGs   #
+##############
+
+rule call_ogs:
+    input:
+        raw  = lambda wildcards: raw_of(wildcards.search),
+        refs = lambda wildcards: refs_of(wildcards.search)
+    output:
+        calls = f'{OUT}/calls/{{acc}}/{{search}}.tsv.gz'
+    params:
+        min_coverage = config['min_coverage'],
+        min_fragment = config['min_fragment']
+    wildcard_constraints:
+        search = r'(none|family|class)\.\d+(\.refined)?'
+    resources:
+        mem_mb  = 64000,
+        runtime = '4h'
+    log:
+        f'{OUT}/logs/call_ogs/{{acc}}/{{search}}.log'
+    script:
+        'scripts/call_ogs.py'
+
+
+###########
+# summary #
+###########
+
+SEARCHES = FIRST_PASS + [REFINED]
+
+rule summarise:
+    input:
+        truth = f'{OUT}/truth.tsv',
+        calls = [f'{OUT}/calls/{acc}/{search}.tsv.gz' for acc in GENOMES for search in SEARCHES],
+        times = [f'{OUT}/raw/{acc}/{search}.time.tsv' for acc in GENOMES for search in SEARCHES]
+    output:
+        summary = f'{OUT}/summary.tsv'
+    params:
+        runs  = [(acc, search) for acc in GENOMES for search in SEARCHES],
+        names = {acc: genome['name'] for acc, genome in GENOMES.items()}
+    resources:
+        mem_mb  = 32000,
+        runtime = '1h'
+    log:
+        f'{OUT}/logs/summarise.log'
+    script:
+        'scripts/trial_summary.py'
