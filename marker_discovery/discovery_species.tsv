@@ -1,0 +1,298 @@
+group_rank	group	kingdom	order	source	id	taxid	name	data_type	assembly	genes	core_share	our_genomes_in_group
+class	Acantharea		Arthracanthida	eukprot_v3	EP00492	1127133	Amphilonche_elongata	transcriptome				0
+class	Acantharea		Symphyacanthida	eukprot_v3	EP00494	1328801	Astrolonche_serrata	transcriptome				0
+phylum	Acanthocephala	Metazoa	Echinorhynchida	orthodb_v12	141832_0	141832	Pomphorhynchus laevis	genome	GCA_012934845.2	6487	0.829	0
+order	Ancyromonadida		Ancyromonadida	eukprot_v3	EP00161	85707	Ancyromonas_sigmoides	transcriptome				0
+order	Ancyromonadida		Ancyromonadida	eukprot_v3	EP00162	1291202	Nutomonas_longa	transcriptome				0
+phylum	Annelida	Metazoa		orthodb_v12	283909_0	283909	Capitella teleta	genome	GCA_000328365.1	22556	0.987	0
+phylum	Annelida	Metazoa		orthodb_v12	2664684_0	2664684	Dimorphilus gyrociliatus	genome	GCA_904063045.1	11511	0.941	0
+phylum	Annelida	Metazoa	Rhynchobdellida	orthodb_v12	6412_0	6412	Helobdella robusta	genome	GCA_000326865.1	15525	0.964	0
+phylum	Annelida	Metazoa	Sabellida	orthodb_v12	104711_0	104711	Lamellibrachia satsuma	genome	GCA_022478865.1	21359	0.99	0
+phylum	Aphelidiomycota	Fungi		orthodb_v12	1498855_0	1498855	Amoeboaphelidium occidentale	genome	GCA_023515795.1	5602	0.896	4
+phylum	Aphelidiomycota	Fungi		orthodb_v12	1243177_0	1243177	Amoeboaphelidium protococcarum	genome	GCA_023515725.1	8569	0.917	4
+phylum	Aphelidiomycota	Fungi		eukprot_v3	EP00158	1886674	Paraphelidium_tribonemae	transcriptome				4
+phylum	Apicomplexa		Eugregarinorida	eukprot_v3	EP00380	158379	Ascogregarina_taiwanensis	genome				633
+phylum	Apicomplexa		Archigregarinorida	eukprot_v3	EP00916	2598973	Digyalum_oweni	single-cell transcriptome				633
+phylum	Apicomplexa		Protococcidiorida	eukprot_v3	EP00920	2600145	Eleutheroschizon_duboscqi	single-cell transcriptome				633
+phylum	Apicomplexa		Haemosporida	orthodb_v12	85471_0	85471	Plasmodium relictum	genome	GCA_900005765.1	4793	0.598	633
+phylum	Apicomplexa		Agamococcidiorida	eukprot_v3	EP00921	2719953	Rhytidocystis_pertsovi	single-cell transcriptome				633
+order	Apusomonadida		Apusomonadida	eukprot_v3	EP01139	172822	Manchomonas_bermudensis	EST				2
+order	Apusomonadida		Apusomonadida	orthodb_v12	461836_0	461836	Thecamonas trahens ATCC 50062	genome	GCA_000142905.1	7304	0.851	2
+order	Aquavolonida		Aquavolonida	eukprot_v3	EP00455	2072850	Lapot_gusevi	transcriptome				0
+phylum	Arthropoda	Metazoa	Lepidoptera	orthodb_v12	688607_0	688607	Achroia grisella	genome	GCF_030625045.1	13088	0.997	0
+phylum	Arthropoda	Metazoa	Entomobryomorpha	orthodb_v12	158441_0	158441	Folsomia candida	genome	GCF_002217175.1	16965	0.973	0
+phylum	Arthropoda	Metazoa	Ixodida	orthodb_v12	6945_0	6945	Ixodes scapularis	genome	GCA_016920785.2	21863	0.99	0
+phylum	Arthropoda	Metazoa	Xiphosura	orthodb_v12	6850_0	6850	Limulus polyphemus	genome	GCF_000517525.1	21049	0.978	0
+phylum	Arthropoda	Metazoa	Decapoda	orthodb_v12	210409_0	210409	Portunus trituberculatus	genome	GCA_017591435.1	15250	0.984	0
+phylum	Ascomycota	Fungi	Eurotiales	orthodb_v12	1220207_0	1220207	Aspergillus puulaauensis	genome	GCA_016861865.1	13155	0.996	12110
+phylum	Ascomycota	Fungi	Coniochaetales	orthodb_v12	91930_0	91930	Coniochaeta hoffmannii	genome	GCA_030052785.1	9609	0.998	12110
+phylum	Ascomycota	Fungi	Pleosporales	orthodb_v12	13684_0	13684	Parastagonospora nodorum	genome	GCA_020569895.1	11365	1.0	12110
+phylum	Ascomycota	Fungi	Pezizales	orthodb_v12	47205_0	47205	Pyronema domesticum	genome	GCA_024516145.1	7664	0.994	12110
+phylum	Ascomycota	Fungi	Helotiales	orthodb_v12	28548_0	28548	Sclerotinia trifoliorum	genome	GCA_905066765.1	10258	0.998	12110
+phylum	Bacillariophyta		Rhaphoneidales	eukprot_v3	EP00521	33640	Asterionellopsis_glacialis	transcriptome				309
+phylum	Bacillariophyta		Attheyales	eukprot_v3	EP00978	265578	Attheya_sp_CCMP212	genome				309
+phylum	Bacillariophyta		Chaetocerotales	orthodb_v12	426638_0	426638	Chaetoceros tenuissimus	genome	GCA_021927905.1	13314	0.804	309
+phylum	Bacillariophyta		Fragilariales	orthodb_v12	210448_0	210448	Fragilaria crotonensis	genome	GCA_022925895.1	14961	0.723	309
+phylum	Bacillariophyta		Naviculales	orthodb_v12	568900_0	568900	Seminavis robusta	genome	GCA_903772945.1	21654	0.834	309
+phylum	Basidiobolomycota	Fungi	Basidiobolales	orthodb_v12	1314790_0	1314790	Basidiobolus meristosporus CBS 931.73	genome	GCA_002104905.1	12675	0.978	20
+phylum	Basidiomycota	Fungi	Dacrymycetales	orthodb_v12	1330018_0	1330018	Calocera viscosa TUFC12733	genome	GCA_001630345.1	9219	0.989	3291
+phylum	Basidiomycota	Fungi	Tremellales	orthodb_v12	1296100_0	1296100	Kwoniella bestiolae CBS 10118	genome	GCA_000512585.2	8075	0.982	3291
+phylum	Basidiomycota	Fungi	Pucciniales	orthodb_v12	2182807_0	2182807	Melampsora americana	genome	GCA_022264835.1	11803	0.979	3291
+phylum	Basidiomycota	Fungi	Polyporales	orthodb_v12	48140_0	48140	Phanerochaete sordida	genome	GCA_019973155.2	12441	0.995	3291
+phylum	Basidiomycota	Fungi	Sporidiobolales	orthodb_v12	1130832_0	1130832	Rhodotorula toruloides NP11	genome	GCA_000320785.2	7573	0.988	3291
+class	Bigyra		Opalinata	orthodb_v12	478820_0	478820	Blastocystis sp. ATCC 50177/Nand II	genome	GCA_001651215.1	4722	0.731	145
+class	Bigyra		Bicosoecida	orthodb_v12	33653_0	33653	Cafeteria roenbergensis	genome	GCA_008330665.1	6071	0.804	145
+class	Bigyra		Placidida	eukprot_v3	EP00499	2893282	Haloplacidia_sp_CaronLabIsolate	transcriptome				145
+class	Bigyra		Thraustochytrida	orthodb_v12	2315210_0	2315210	Hondaea fermentalgiana	genome	GCA_002897355.1	8544	0.854	145
+class	Bigyra		Labyrinthulida	eukprot_v3	EP00924	35133	Labyrinthula_sp_SR-Ha-C	genome				145
+phylum	Blastocladiomycota	Fungi	Blastocladiales	orthodb_v12	578462_0	578462	Allomyces macrogynus ATCC 38327	genome	GCA_000151295.1	12349	0.962	12
+phylum	Blastocladiomycota	Fungi	Physodermatales	orthodb_v12	1500003_0	1500003	Paraphysoderma sedebokerense	genome	GCA_025602915.1	7650	0.959	12
+class	Bolidophyceae		Parmales	orthodb_v12	722753_0	722753	Triparma columacea	genome	GCA_030267965.1	9844	0.828	12
+class	Bolidophyceae		Parmales	orthodb_v12	1714387_0	1714387	Triparma laevis f. longispina	genome	GCA_030267805.1	10591	0.837	12
+phylum	Brachiopoda	Metazoa	Lingulida	orthodb_v12	7574_0	7574	Lingula anatina	genome	GCA_001039355.2	22084	0.99	0
+class	Breviatea			eukprot_v3	EP00032	81100	Breviata_anathema	EST				1
+class	Breviatea			eukprot_v3	EP01086	1653305	Lenisia_limosa	transcriptome				1
+class	Breviatea			eukprot_v3	EP00033	1277256	Pygsuia_biforma	transcriptome				1
+class	Breviatea			eukprot_v3	EP00034	999882	Subulatomonas_tetraspora	transcriptome				1
+phylum	Bryozoa	Metazoa	Cheilostomatida	orthodb_v12	10212_0	10212	Bugula neritina	genome	GCA_010799875.2	15323	0.909	0
+clade	CRuMs			eukprot_v3	EP00001	190325	Collodictyon_triciliatum	transcriptome				3
+clade	CRuMs			eukprot_v3	EP00002	190327	Diphylleia_rotans	transcriptome				3
+clade	CRuMs			eukprot_v3	EP00003	856889	Mantamonas_plastica	transcriptome				3
+class	Centroplasthelida		Acanthocystida	eukprot_v3	EP00298	299834	Acanthocystis_sp_HF-20	transcriptome				2
+class	Centroplasthelida		Pterocystida	eukprot_v3	EP00299	238775	Pterocystis_sp_00344	transcriptome				2
+phylum	Cercozoa			eukprot_v3	EP00466	227086	Bigelowiella_natans	genome				18
+phylum	Cercozoa		Cercomonadida	eukprot_v3	EP00823	1885055	Brevimastigomonas_motovehiculus	transcriptome				18
+phylum	Cercozoa			eukprot_v3	EP00461	1144922	Guttulinopsis_vulgaris	transcriptome				18
+phylum	Cercozoa			eukprot_v3	EP00462	1004929	Mataza_sp_D1	transcriptome				18
+phylum	Cercozoa		Euglyphida	eukprot_v3	EP00808	1928728	Paulinella_micropora	genome				18
+phylum	Chlorophyta	Viridiplantae	Bryopsidales	orthodb_v12	3041901_0	3041901	Bryopsis sp. KO-2023	genome	GCA_030272585.1	9957	0.865	546
+phylum	Chlorophyta	Viridiplantae	Chlamydomonadales	orthodb_v12	3055_0	3055	Chlamydomonas reinhardtii	genome	GCA_000002595.3	14952	0.866	546
+phylum	Chlorophyta	Viridiplantae	Chloropicales	orthodb_v12	1764295_0	1764295	Chloropicon primus	genome	GCA_007859695.1	6972	0.844	546
+phylum	Chlorophyta	Viridiplantae		orthodb_v12	2315456_0	2315456	Coccomyxa sp. Obi	genome	GCA_020887355.1	9720	0.859	546
+phylum	Chlorophyta	Viridiplantae	Mamiellales	orthodb_v12	296587_0	296587	Micromonas commoda	genome	GCF_000090985.2	8650	0.835	546
+class	Choanoflagellata		Acanthoecida	eukprot_v3	EP00729	1864616	Bicosta_minor	single-cell genome				24
+class	Choanoflagellata		Craspedida	orthodb_v12	946362_0	946362	Salpingoeca rosetta	genome	GCF_000188695.1	8243	0.909	24
+phylum	Chordata	Metazoa	Microbiotheria	orthodb_v12	33562_0	33562	Dromiciops gliroides	genome	GCF_019393635.1	21478	0.998	0
+phylum	Chordata	Metazoa	Salmoniformes	orthodb_v12	8022_0	8022	Oncorhynchus mykiss	genome	GCF_013265735.2	39151	0.999	0
+phylum	Chordata	Metazoa	Passeriformes	orthodb_v12	181119_0	181119	Pseudopodoces humilis	genome	GCF_000331425.1	15406	0.995	0
+phylum	Chordata	Metazoa	Squamata	orthodb_v12	61221_0	61221	Varanus komodoensis	genome	GCF_004798865.1	17770	0.995	0
+phylum	Chordata	Metazoa	Anura	orthodb_v12	8355_0	8355	Xenopus laevis	genome	GCF_017654675.1	32071	0.997	0
+class	Chrysophyceae		Chromulinales	eukprot_v3	EP01030	1841616	Chromulinospumella_sphaerica	genome				38
+class	Chrysophyceae		Chromulinales	eukprot_v3	EP01032	1117030	Pedospumella_encystans	genome				38
+phylum	Chytridiomycota	Fungi	Caulochytriales	orthodb_v12	1555241_0	1555241	Caulochytrium protostelioides	genome	GCA_003615045.1	4739	0.923	76
+phylum	Chytridiomycota	Fungi	Cladochytriales	orthodb_v12	109936_0	109936	Cladochytrium replicatum	genome	GCA_025526935.1	12474	0.977	76
+phylum	Chytridiomycota	Fungi	Rhizophydiales	orthodb_v12	382532_0	382532	Globomyces pollinis-pini	genome	GCA_025399215.1	10055	0.972	76
+phylum	Chytridiomycota	Fungi	Polychytriales	orthodb_v12	110093_0	110093	Polychytrium aggregatum	genome	GCF_025602895.1	8439	0.975	76
+phylum	Chytridiomycota	Fungi	Spizellomycetales	orthodb_v12	109895_0	109895	Powellomyces hirtus	genome	GCA_025526995.1	8223	0.978	76
+phylum	Ciliophora		Cyrtolophosidida	eukprot_v3	EP00330	485356	Aristerostoma_sp_ATCC50986	transcriptome				222
+phylum	Ciliophora		Heterotrichida	orthodb_v12	1481888_0	1481888	Blepharisma stoltei	genome	GCA_914767885.1	17043	0.746	222
+phylum	Ciliophora		Peniculida	orthodb_v12	65129_0	65129	Paramecium sonneborni	genome	GCA_905182985.1	38118	0.731	222
+phylum	Ciliophora		Sporadotrichida	orthodb_v12	5949_0	5949	Stylonychia lemnae	genome	GCA_000751175.1	12070	0.723	222
+phylum	Ciliophora		Prorodontida	eukprot_v3	EP00339	693139	Tiarina_fusa	transcriptome				222
+phylum	Cnidaria	Metazoa	Actiniaria	orthodb_v12	6105_0	6105	Actinia tenebrosa	genome	GCA_009602425.1	19425	0.982	0
+phylum	Cnidaria	Metazoa	Semaeostomeae	eukprot_v3	EP00112	6144	Aurelia_sp_Birch-Aquarium-sp1	genome				0
+phylum	Cnidaria	Metazoa	Bivalvulida	orthodb_v12	69463_0	69463	Henneguya salminicola	genome	GCA_009887335.1	3838	0.669	0
+phylum	Cnidaria	Metazoa	Anthoathecata	orthodb_v12	6087_0	6087	Hydra vulgaris	genome	GCA_022113875.1	16533	0.975	0
+phylum	Cnidaria	Metazoa	Scleractinia	orthodb_v12	50429_0	50429	Stylophora pistillata	genome	GCA_002571385.1	23584	0.984	0
+order	Colponemida		Colponemida	eukprot_v3	EP00744	1492817	Colponema_vietnamica	transcriptome				3
+class	Cryptophyceae		Cryptomonadales	orthodb_v12	697907_0	697907	Cryptophyta sp. CCMP2293	genome	GCA_026770585.1	12321	0.758	36
+class	Cryptophyceae		Goniomonadida	eukprot_v3	EP00294	1255295	Goniomonas_avonlea	transcriptome				36
+class	Cryptophyceae		Pyrenomonadales	orthodb_v12	905079_0	905079	Guillardia theta CCMP2712	genome	GCF_000315625.1	13318	0.903	36
+class	Cryptophyceae		Kathablepharidacea	eukprot_v3	EP00296	681104	Roombia_truncata	transcriptome				36
+phylum	Ctenophora	Metazoa	Lobata	eukprot_v3	EP00115	27923	Mnemiopsis_leidyi	genome				0
+phylum	Ctenophora	Metazoa	Cydippida	eukprot_v3	EP00116	34499	Pleurobrachia_bachei	genome				0
+class	Dictyochophyceae		Florenciellales	eukprot_v3	EP00618	236787	Florenciella_parvula	transcriptome				6
+class	Dictyochophyceae		Dictyochales	eukprot_v3	EP00617	3111310	Octactis_speculum	transcriptome				6
+class	Dictyochophyceae		Pedinellales	eukprot_v3	EP00613	189816	Pedinella_sp_CCMP2098	transcriptome				6
+class	Dictyochophyceae		Rhizochromulinales	eukprot_v3	EP00616	35673	Rhizochromulina_sp_CCMP1243	transcriptome				6
+class	Dinophyceae		Gonyaulacales	eukprot_v3	EP00969	327968	Alexandrium_andersonii	genome				113
+class	Dinophyceae		Syndiniales	orthodb_v12	2202890_0	2202890	Amoebophrya sp. A120	genome	GCA_905178155.1	7438	0.711	113
+class	Dinophyceae		Amphidiniales	eukprot_v3	EP00971	2961	Amphidinium_carterae	genome				113
+class	Dinophyceae		Peridiniales	eukprot_v3	EP00972	192219	Heterocapsa_arctica	genome				113
+class	Dinophyceae		Suessiales	orthodb_v12	230985_0	230985	Symbiodinium sp. KB8	genome	GCA_905221625.1	22299	0.843	113
+phylum	Discosea		Longamoebia	orthodb_v12	1257118_0	1257118	Acanthamoeba castellanii str. Neff	genome	GCA_000313135.1	9714	0.847	55
+phylum	Discosea		Dactylopodida	eukprot_v3	EP00007	1654807	Cunea_sp_BSH-02190019	transcriptome				55
+phylum	Discosea		Himatismenida	eukprot_v3	EP01089	1078849	Gocevia_fonbrunei	transcriptome				55
+phylum	Discosea		Stygamoebida	eukprot_v3	EP00013	1042828	Stygamoeba_regulata	transcriptome				55
+phylum	Discosea			eukprot_v3	EP00012	1487602	Vannella_robusta	transcriptome				55
+phylum	Echinodermata	Metazoa	Comatulida	orthodb_v12	1529436_0	1529436	Anneissia japonica	genome	GCA_011630105.1	17765	0.98	0
+phylum	Echinodermata	Metazoa	Aspidochirotida	orthodb_v12	307972_0	307972	Apostichopus japonicus	genome	GCA_002754855.1	22644	0.963	0
+phylum	Echinodermata	Metazoa	Forcipulatida	orthodb_v12	7604_0	7604	Asterias rubens	genome	GCA_902459465.3	14405	0.988	0
+phylum	Echinodermata	Metazoa	Temnopleuroida	orthodb_v12	7654_0	7654	Lytechinus variegatus	genome	GCF_018143015.1	17911	0.99	0
+phylum	Echinodermata	Metazoa	Camarodonta	orthodb_v12	7668_0	7668	Strongylocentrotus purpuratus	genome	GCF_000002235.5	20770	0.988	0
+phylum	Endomyxa			eukprot_v3	EP00478	1407634	Filoreta_tenera	transcriptome				64
+phylum	Endomyxa		Gromiida	eukprot_v3	EP00479	904385	Gromia_sphaerica	transcriptome				64
+phylum	Endomyxa		Vampyrellida	eukprot_v3	EP00475	1108494	Leptophrys_vorax	transcriptome				64
+phylum	Endomyxa		Mikrocytida	eukprot_v3	EP00477	195010	Mikrocytos_mackini	transcriptome				64
+phylum	Endomyxa		Plasmodiophorida	orthodb_v12	37360_0	37360	Plasmodiophora brassicae	genome	GCA_001049375.1	7069	0.894	64
+phylum	Entomophthoromycota	Fungi	Entomophthorales	orthodb_v12	34485_0	34485	Entomophthora muscae	genome	GCA_014839935.2	13944	0.959	15
+phylum	Entomophthoromycota	Fungi	Entomophthorales	orthodb_v12	1314799_0	1314799	Neoconidiobolus thromboides FSU 785	genome	GCA_025603075.1	6402	0.953	15
+phylum	Euglenozoa		Diplonemida	orthodb_v12	91374_0	91374	Diplonema papillatum	genome	GCA_030068145.1	12683	0.82	394
+phylum	Euglenozoa		Euglenales	eukprot_v3	EP00667	3039	Euglena_gracilis	genome				394
+phylum	Euglenozoa		Decastavida	eukprot_v3	EP00998	1227931	Keelungia_sp_KM082	transcriptome				394
+phylum	Euglenozoa		Trypanosomatida	eukprot_v3	EP00677	5706	Phytomonas_sp_EM1	genome				394
+phylum	Euglenozoa		Natomonadida	eukprot_v3	EP00906	118010	Rhabdomonas_costata	transcriptome				394
+clade	Eukaryota incertae sedis			eukprot_v3	EP00297	652834	Palpitomonas_bilix	transcriptome				1
+class	Eustigmatophyceae		Eustigmatales	orthodb_v12	72520_0	72520	Nannochloropsis gaditana	genome	GCA_000569095.1	6521	0.79	33
+class	Eustigmatophyceae		Eustigmatales	orthodb_v12	1027361_0	1027361	Nannochloropsis salina CCMP1776	genome	GCA_004565275.1	6432	0.822	33
+phylum	Evosea			eukprot_v3	EP00019	3387424	Armaparvus_languidus	transcriptome				82
+phylum	Evosea		Dictyosteliales	orthodb_v12	352472_0	352472	Dictyostelium discoideum AX4	genome	GCF_000004695.1	9623	0.905	82
+phylum	Evosea		Mastigamoebida	eukprot_v3	EP00727	108607	Mastigamoeba_balamuthi	genome				82
+phylum	Evosea		Pelobiontida	orthodb_v12	1580589_0	1580589	Pelomyxa schiedti	genome	GCA_020536535.1	11049	0.803	82
+phylum	Evosea		Cavosteliida	orthodb_v12	1890364_0	1890364	Planoprotostelium fungivorum	genome	GCA_003024175.1	10053	0.905	82
+class	Filasterea		Ministeriida	orthodb_v12	595528_0	595528	Capsaspora owczarzaki ATCC 30864	genome	GCA_000151315.2	6907	0.93	6
+class	Filasterea		Ministeriida	eukprot_v3	EP01136	2006545	Pigoraptor_vietnamica	transcriptome				6
+phylum	Foraminifera		Rotaliida	eukprot_v3	EP00481	212448	Brizalina_sp_1-RS-2013	transcriptome				19
+phylum	Foraminifera			orthodb_v12	46433_0	46433	Reticulomyxa filosa	genome	GCA_000512085.1	13113	0.817	19
+phylum	Foraminifera		Miliolida	eukprot_v3	EP00490	87143	Sorites_sp_Unknown	transcriptome				19
+phylum	Fornicata			eukprot_v3	EP00766	926448	Chilomastix_caulleryi	transcriptome				57
+phylum	Fornicata			eukprot_v3	EP00767	1476591	Chilomastix_cuspidata	transcriptome				57
+phylum	Fornicata			eukprot_v3	EP00768	391066	Dysnectes_brevis	transcriptome				57
+phylum	Fornicata			eukprot_v3	EP00769	926446	Ergobibamus_cyprinoides	transcriptome				57
+phylum	Fornicata		Diplomonadida	eukprot_v3	EP00701	5740	Giardia_intestinalis	genome				57
+class	Glaucocystophyceae		Cyanophorales	eukprot_v3	EP00741	2762	Cyanophora_paradoxa	genome				3
+class	Glaucocystophyceae			eukprot_v3	EP00274	77922	Cyanoptyche_gloeocystis	transcriptome				3
+class	Glaucocystophyceae		Glaucocystales	eukprot_v3	EP00275	1789788	Glaucocystis_incrassata	EST				3
+class	Glaucocystophyceae		Gloeochaetales	eukprot_v3	EP00276	38269	Gloeochaete_wittrockiana	transcriptome				3
+phylum	Glomeromycota	Fungi	Archaeosporales	orthodb_v12	144530_0	144530	Ambispora gerdemannii	genome	GCA_910591945.1	7664	0.94	131
+phylum	Glomeromycota	Fungi	Entrophosporales	orthodb_v12	984092_0	984092	Entrophospora candida	genome	GCA_910592215.1	9127	0.951	131
+phylum	Glomeromycota	Fungi	Diversisporales	orthodb_v12	44941_0	44941	Gigaspora rosea	genome	GCA_003550325.1	15191	0.975	131
+phylum	Glomeromycota	Fungi	Paraglomerales	orthodb_v12	144538_0	144538	Paraglomus brasilianum	genome	GCA_910592345.1	7246	0.947	131
+phylum	Glomeromycota	Fungi	Glomerales	orthodb_v12	588596_3	588596	Rhizophagus irregularis	genome	GCA_001593135.2	11775	0.974	131
+phylum	Haptophyta		Coccolithales	eukprot_v3	EP00308	127549	Calcidiscus_leptoporus	transcriptome				57
+phylum	Haptophyta		Prymnesiales	orthodb_v12	1460289_0	1460289	Chrysochromulina tobinii	genome	GCA_001275005.1	10150	0.714	57
+phylum	Haptophyta		Pavlovales	orthodb_v12	2081491_0	2081491	Diacronema lutheri	genome	GCA_019448385.1	9453	0.881	57
+phylum	Haptophyta		Isochrysidales	orthodb_v12	280463_0	280463	Emiliania huxleyi CCMP1516	genome	GCF_000372725.1	18139	0.868	57
+phylum	Haptophyta		Phaeocystales	eukprot_v3	EP00964	33657	Phaeocystis_antarctica	genome				57
+phylum	Hemichordata	Metazoa		orthodb_v12	10224_1	10224	Saccoglossus kowalevskii	genome	GCF_000003605.2	15883	0.976	0
+phylum	Hemimastigophora		Hemimastigida	eukprot_v3	EP00696	2027451	Hemimastix_kukwesjijk	single-cell transcriptome				0
+phylum	Heterolobosea		Acrasida	orthodb_v12	5763_0	5763	Naegleria fowleri	genome	GCA_008403515.1	8109	0.897	35
+phylum	Heterolobosea		Neovahlkampfiida	eukprot_v3	EP01080	166956	Neovahlkampfia_damariscottae	genome				35
+phylum	Heterolobosea		Percolomonadida	eukprot_v3	EP00818	63604	Percolomonas_sp_WS	transcriptome				35
+phylum	Heterolobosea		Pharyngomonadida	eukprot_v3	EP00761	63601	Pharyngomonas_kirbyi	transcriptome				35
+phylum	Heterolobosea			eukprot_v3	EP00688	463046	Stachyamoeba_lipophora	EST				35
+class	Ichthyosporea		Dermocystida	eukprot_v3	EP01135	1932427	Chromosphaera_perkinsii	genome				11
+class	Ichthyosporea			eukprot_v3	EP00122	749231	Pirum_gemmata	genome				11
+class	Ichthyosporea		Ichthyophonida	orthodb_v12	667725_0	667725	Sphaeroforma arctica JP610	genome	GCA_001186125.1	8502	0.922	11
+class	Jakobea		Jakobida	eukprot_v3	EP00690	221723	Seculamonas_sp_ecuadoriensis	EST				2
+class	Jakobea		Jakobida	eukprot_v3	EP01028	1712417	Stygiella_incarcerata	transcriptome				2
+phylum	Kickxellomycota	Fungi	Kickxellales	orthodb_v12	2761403_0	2761403	Coemansia sp. RSA 2611	genome	GCA_027578055.1	10136	0.967	184
+phylum	Kickxellomycota	Fungi	Dimargaritales	orthodb_v12	2789359_0	2789359	Dispira simplex	genome	GCA_027478255.1	8279	0.961	184
+phylum	Kickxellomycota	Fungi	Ramicandelaberales	orthodb_v12	304332_0	304332	Ramicandelaber brevisporus	genome	GCA_025201865.1	5795	0.917	184
+phylum	Kickxellomycota	Fungi	Harpellales	orthodb_v12	133412_1	133412	Smittium culicis	genome	GCA_001970855.1	6458	0.86	184
+phylum	Malawimonada		Malawimonadida	eukprot_v3	EP00698	2853422	Gefionella_okellyi	transcriptome				1
+phylum	Malawimonada		Malawimonadida	eukprot_v3	EP00699	136088	Malawimonas_sp_californiana	EST				1
+clade	Metamonada			orthodb_v12	1746091_0	1746091	Anaeramoeba flamelloides	genome	GCA_028892595.1	18484	0.782	5
+clade	Metamonada			orthodb_v12	1746090_0	1746090	Anaeramoeba ignava	genome	GCA_028826165.1	9109	0.766	5
+clade	Metamonada			eukprot_v3	EP00792	2654831	Barthelona_sp_PAP020	transcriptome				5
+phylum	Microsporidia	Fungi		orthodb_v12	1866961_0	1866961	Amphiamblys sp. WSBS2006	genome	GCA_001875675.1	1762	0.494	178
+phylum	Microsporidia	Fungi		eukprot_v3	EP00866	278021	Antonospora_locustae	genome				178
+phylum	Microsporidia	Fungi		orthodb_v12	27973_0	27973	Encephalitozoon hellem	genome	GCA_029215505.1	1938	0.479	178
+phylum	Microsporidia	Fungi		orthodb_v12	1176355_0	1176355	Hamiltosporidium tvaerminnensis	genome	GCA_004325075.1	2990	0.489	178
+phylum	Microsporidia	Fungi		orthodb_v12	1485682_0	1485682	Mitosporidium daphniae	genome	GCF_000760515.2	2246	0.659	178
+phylum	Mollusca	Metazoa	Lepetellida	orthodb_v12	6454_0	6454	Haliotis rufescens	genome	GCA_023055435.1	27224	0.99	0
+phylum	Mollusca	Metazoa	Pectinida	orthodb_v12	6573_0	6573	Mizuhopecten yessoensis	genome	GCA_002113885.2	21964	0.99	0
+phylum	Mollusca	Metazoa	Octopoda	orthodb_v12	2607531_0	2607531	Octopus sinensis	genome	GCF_006345805.1	17243	0.988	0
+phylum	Mollusca	Metazoa		orthodb_v12	109671_0	109671	Physella acuta	genome	GCF_028476545.1	21140	0.99	0
+phylum	Mollusca	Metazoa	Architaenioglossa	orthodb_v12	400727_0	400727	Pomacea canaliculata	genome	GCF_003073045.1	18072	0.99	0
+phylum	Monoblepharomycota	Fungi	Monoblepharidales	orthodb_v12	1344416_0	1344416	Gonapodya prolifera JEL478	genome	GCA_001574975.1	10036	0.96	4
+phylum	Monoblepharomycota	Fungi	Hyaloraphidiales	orthodb_v12	82268_0	82268	Hyaloraphidium curvatum	genome	GCA_025558095.1	10116	0.967	4
+phylum	Mortierellomycota	Fungi	Mortierellales	orthodb_v12	205924_0	205924	Entomortierella parvispora	genome	GCA_020891255.1	8931	0.987	104
+phylum	Mortierellomycota	Fungi	Mortierellales	orthodb_v12	1314771_0	1314771	Linnemannia elongata AG-77	genome	GCA_001651415.1	9921	0.989	104
+phylum	Mucoromycota	Fungi	Endogonales	orthodb_v12	994334_0	994334	Jimgerdemannia flammicorona	genome	GCA_003990745.1	8355	0.843	261
+phylum	Mucoromycota	Fungi	Mucorales	orthodb_v12	1220926_0	1220926	Mucor circinelloides 1006PhL	genome	GCA_000401635.1	11871	0.994	261
+phylum	Mucoromycota	Fungi	Umbelopsidales	orthodb_v12	1896174_0	1896174	Umbelopsis sp. PMI_123	genome	GCA_021235465.1	8880	0.991	261
+phylum	Nebulidia		Nebulidida	eukprot_v3	EP00164	2044563	Ancoracysta_twista	transcriptome				1
+phylum	Nematoda	Metazoa	Rhabditida	orthodb_v12	6239_0	6239	Caenorhabditis elegans	genome	GCA_000002985.3	17196	0.938	0
+phylum	Nematoda	Metazoa	Dioctophymatida	orthodb_v12	241478_0	241478	Soboliphyme baturini	genome	GCA_900618415.1	8669	0.86	0
+phylum	Nematoda	Metazoa	Trichinellida	orthodb_v12	36087_0	36087	Trichuris trichiura	genome	GCA_000613005.1	7782	0.874	0
+phylum	Nemertea	Metazoa	Heteronemertea	orthodb_v12	88925_0	88925	Lineus longissimus	genome	GCA_910592395.2	15616	0.987	0
+phylum	Neocallimastigomycota	Fungi	Neocallimastigales	orthodb_v12	1754190_0	1754190	Neocallimastix californiae	genome	GCA_002104975.1	15674	0.869	29
+phylum	Neocallimastigomycota	Fungi	Neocallimastigales	orthodb_v12	2767002_0	2767002	Neocallimastix sp. JGI-2020a	genome	GCA_016946835.1	13187	0.874	29
+phylum	Olpidiomycota	Fungi	Olpidiales	orthodb_v12	278681_0	278681	Olpidium bornovanus	genome	GCA_017911155.1	4950	0.726	1
+phylum	Oomycota		Albuginales	orthodb_v12	65357_0	65357	Albugo candida	genome	GCA_001078535.1	7875	0.804	744
+phylum	Oomycota		Saprolegniales	orthodb_v12	120398_0	120398	Aphanomyces stellatus	genome	GCA_009835185.1	20238	0.88	744
+phylum	Oomycota		Peronosporales	orthodb_v12	53985_0	53985	Phytophthora fragariae	genome	GCA_009732985.1	27792	0.886	744
+phylum	Oomycota		Pythiales	orthodb_v12	114742_0	114742	Pythium insidiosum	genome	GCA_001029375.2	14698	0.88	744
+clade	Opisthokonta			eukprot_v3	EP00127	98351	Corallochytrium_limacisporum	genome				5
+clade	Opisthokonta			eukprot_v3	EP00128	2006709	Syssomonas_multiformis	transcriptome				5
+phylum	Orthonectida	Metazoa		orthodb_v12	1819745_0	1819745	Intoshia linei	genome	GCA_001642005.1	5687	0.797	0
+phylum	Parabasalia		Trichomonadida	orthodb_v12	412133_0	412133	Trichomonas vaginalis G3	genome	GCA_000002825.3	13273	0.688	29
+phylum	Parabasalia		Tritrichomonadida	orthodb_v12	1144522_0	1144522	Tritrichomonas foetus	genome	GCA_001839685.1	11470	0.683	29
+class	Pelagophyceae		Sarcinochrysidales	eukprot_v3	EP00630	1411660	Chrysocystis_fragilis	transcriptome				16
+class	Pelagophyceae		Pelagomonadales	orthodb_v12	2483200_0	2483200	Chrysophaeum taylorii	genome	GCA_029834535.1	9025	0.791	16
+class	Pelagophyceae			orthodb_v12	483370_0	483370	Pelagophyceae sp. CCMP2097	genome	GCA_026770575.1	10759	0.841	16
+phylum	Perkinsozoa		Perkinsida	orthodb_v12	423536_0	423536	Perkinsus marinus ATCC 50983	genome	GCF_000006405.1	10883	0.738	15
+phylum	Perkinsozoa		Perkinsida	orthodb_v12	32597_0	32597	Perkinsus olseni	genome	GCA_013115115.1	6028	0.678	15
+class	Phaeophyceae		Ectocarpales	orthodb_v12	2880_0	2880	Ectocarpus siliculosus	genome	GCA_000310025.1	10550	0.884	153
+class	Phaeophyceae		Laminariales	eukprot_v3	EP00904	74381	Undaria_pinnatifida	genome				153
+phylum	Picozoa		Picomonadida	eukprot_v3	EP01044	1315715	Picomonas_judraskeda	single-cell genome				0
+phylum	Picozoa		Picomonadida	eukprot_v3	EP01043	1315712	Picozoa_sp_COSAG02	single-cell genome				0
+class	Pinguiophyceae		Pinguiochrysidales	eukprot_v3	EP00636	124430	Phaeomonas_parva	transcriptome				4
+class	Pinguiophyceae		Pinguiochrysidales	eukprot_v3	EP00968	172671	Pinguiococcus_pyrenoidosus	genome				4
+phylum	Placozoa	Metazoa	Trichoplacea	orthodb_v12	10228_0	10228	Trichoplax adhaerens	genome	GCA_000150275.1	9847	0.959	0
+phylum	Placozoa	Metazoa	Trichoplacea	orthodb_v12	287889_0	287889	Trichoplax sp. H2	genome	GCA_003344405.1	9002	0.957	0
+phylum	Platyhelminthes	Metazoa	Cyclophyllidea	orthodb_v12	6211_0	6211	Echinococcus multilocularis	genome	GCA_000469725.3	7083	0.905	0
+phylum	Platyhelminthes	Metazoa		orthodb_v12	282301_0	282301	Macrostomum lignano	genome	GCA_002269645.1	27390	0.975	0
+phylum	Platyhelminthes	Metazoa	Opisthorchiida	orthodb_v12	147828_0	147828	Opisthorchis felineus	genome	GCA_004794785.1	8123	0.937	0
+phylum	Platyhelminthes	Metazoa	Polystomatidea	orthodb_v12	117903_0	117903	Protopolystoma xenopodis	genome	GCA_900617795.1	8877	0.742	0
+phylum	Platyhelminthes	Metazoa	Tricladida	orthodb_v12	79327_0	79327	Schmidtea mediterranea	genome	GCA_002600895.1	14538	0.949	0
+class	Polycystinea		Spumellaria	eukprot_v3	EP00497	1329067	Spongosphaera_streptacantha	transcriptome				0
+phylum	Porifera	Metazoa	Haplosclerida	orthodb_v12	400682_1	400682	Amphimedon queenslandica	genome	GCF_000090795.1	11908	0.964	0
+phylum	Porifera	Metazoa	Tetractinellida	orthodb_v12	519541_0	519541	Geodia barretti	genome	GCA_030341885.1	20339	0.913	0
+phylum	Porifera	Metazoa	Lyssacinosida	orthodb_v12	111878_0	111878	Oopsacas minuta	genome	GCA_024704765.1	11857	0.918	0
+phylum	Porifera	Metazoa	Homosclerophorida	eukprot_v3	EP00118	1940113	Oscarella_pearsei	transcriptome				0
+phylum	Porifera	Metazoa	Leucosolenida	eukprot_v3	EP00117	27933	Sycon_ciliatum	genome				0
+phylum	Prasinodermophyta	Viridiplantae	Prasinococcales	eukprot_v3	EP00958	156131	Prasinococcus_capsulatus	genome				2
+phylum	Prasinodermophyta	Viridiplantae	Prasinodermales	eukprot_v3	EP00793	156133	Prasinoderma_coloniale	genome				2
+phylum	Preaxostyla		Oxymonadida	orthodb_v12	2049356_0	2049356	Monocercomonoides exilis	genome	GCA_001643675.2	6079	0.671	6
+phylum	Preaxostyla			orthodb_v12	342808_0	342808	Paratrimastix pyriformis	genome	GCA_027972325.1	5224	0.669	6
+phylum	Preaxostyla			eukprot_v3	EP00771	137419	Trimastix_marina	transcriptome				6
+phylum	Priapulida	Metazoa	Priapulimorphida	orthodb_v12	37621_0	37621	Priapulus caudatus	genome	GCA_000485595.2	13194	0.954	0
+class	Raphidophyceae		Chattonellales	eukprot_v3	EP00638	44440	Chattonella_subsalsa	transcriptome				5
+class	Raphidophyceae		Chattonellales	eukprot_v3	EP00639	2829	Heterosigma_akashiwo	transcriptome				5
+class	Rhodelphea		Rhodelphida	eukprot_v3	EP00735	2583502	Rhodelphis_limneticus	transcriptome				0
+class	Rhodelphea		Rhodelphida	eukprot_v3	EP00736	2584957	Rhodelphis_marinus	transcriptome				0
+phylum	Rhodophyta		Gracilariales	orthodb_v12	448386_0	448386	Gracilariopsis chorda	genome	GCA_003194525.1	7752	0.812	109
+phylum	Rhodophyta		Erythropeltidales	eukprot_v3	EP00179	753684	Madagascaria_erythrocladioides	transcriptome				109
+phylum	Rhodophyta		Porphyridiales	orthodb_v12	35688_0	35688	Porphyridium purpureum	genome	GCA_008690995.1	6676	0.842	109
+phylum	Rhodophyta		Rhodellales	eukprot_v3	EP00187	2801	Rhodella_violacea	transcriptome				109
+phylum	Rhodophyta		Stylonematales	orthodb_v12	101924_0	101924	Rhodosorus marinus	genome	GCA_029953675.1	6482	0.845	109
+order	Rigifilida		Rigifilida	eukprot_v3	EP00004	1122280	Rigifila_ramosa	transcriptome				0
+phylum	Rotifera	Metazoa	Adinetida	orthodb_v12	433720_0	433720	Adineta steineri	genome	GCA_905250065.1	27027	0.976	0
+phylum	Rotifera	Metazoa	Ploima	orthodb_v12	104777_0	104777	Brachionus calyciflorus	genome	GCA_905250105.1	15036	0.955	0
+phylum	Rotifera	Metazoa	Philodinida	orthodb_v12	392030_0	392030	Rotaria magnacalcarata	genome	GCA_905273325.1	24149	0.975	0
+phylum	Rotifera	Metazoa	Seisonacea	orthodb_v12	104778_0	104778	Seison nebaliae	genome	GCA_023231475.1	6936	0.893	0
+order	Rotosphaerida		Rotosphaerida	orthodb_v12	691883_0	691883	Fonticula alba	genome	GCA_000388065.2	3978	0.842	3
+order	Rotosphaerida		Rotosphaerida	eukprot_v3	EP00734	2510584	Pompholyxophrys_sp_LG126	single-cell genome				3
+phylum	Rozellomycota	Fungi		orthodb_v12	1246581_0	1246581	Paramicrosporidium saccamoebae	genome	GCA_002794465.1	2704	0.734	4
+phylum	Rozellomycota	Fungi		orthodb_v12	988480_0	988480	Rozella allomycis CSF55	genome	GCA_000442015.1	4408	0.828	4
+phylum	Sanchytriomycota	Fungi	Sanchytriales	eukprot_v3	EP00835	2109901	Amoeboradix_gromovi	single-cell genome				2
+phylum	Sanchytriomycota	Fungi	Sanchytriales	eukprot_v3	EP00834	2020955	Sanchytrium_tribonematis	single-cell genome				2
+clade	Sar			eukprot_v3	EP00386	155204	Alphamonas_edax	transcriptome				16
+clade	Sar			eukprot_v3	EP00820	505693	Chromera_velia	genome				16
+clade	Sar			eukprot_v3	EP00388	1541798	Colpodella_angusta	transcriptome				16
+clade	Sar			orthodb_v12	1169540_0	1169540	Vitrella brassicaformis CCMP3155	genome	GCA_001179505.1	11434	0.771	16
+clade	Sar			eukprot_v3	EP00389	333133	Voromonas_pontica	transcriptome				16
+phylum	Streptophyta	Viridiplantae	Polypodiales	orthodb_v12	2759587_0	2759587	Adiantum nelumboides	genome	GCA_022343405.2	51024	0.97	0
+phylum	Streptophyta	Viridiplantae	Cupressales	orthodb_v12	3369_0	3369	Cryptomeria japonica	genome	GCF_030272615.1	34638	0.904	0
+phylum	Streptophyta	Viridiplantae	Lycopodiales	orthodb_v12	34168_0	34168	Diphasiastrum complanatum	genome	GCA_029204225.1	23388	0.898	0
+phylum	Streptophyta	Viridiplantae	Fagales	orthodb_v12	58331_0	58331	Quercus suber	genome	GCA_002906115.4	51270	0.968	0
+phylum	Streptophyta	Viridiplantae	Sphagnales	orthodb_v12	53036_0	53036	Sphagnum fallax	genome	GCA_021442195.1	20068	0.9	0
+class	Synchromophyceae		Synchromales	eukprot_v3	EP00608	1181717	Synchroma_pusillum	transcriptome				1
+class	Synurophyceae		Synurales	eukprot_v3	EP01041	52548	Mallomonas_annulata	genome				4
+class	Synurophyceae		Ochromonadales	orthodb_v12	483371_0	483371	Ochromonadaceae sp. CCMP2298	genome	GCA_026770595.1	10484	0.836	4
+phylum	Tardigrada	Metazoa	Parachela	orthodb_v12	2072580_0	2072580	Hypsibius exemplaris	genome	GCA_002082055.1	12101	0.949	0
+phylum	Tardigrada	Metazoa	Parachela	orthodb_v12	947166_0	947166	Ramazzottius varieornatus	genome	GCA_001949185.1	11498	0.955	0
+phylum	Telonemia		Telonemida	eukprot_v3	EP00657	232264	Telonema_sp_P-1	transcriptome				0
+phylum	Telonemia		Telonemida	eukprot_v3	EP00656	232287	Telonema_subtile	transcriptome				0
+class	Tsukubea		Tsukubamonadida	eukprot_v3	EP00695	875863	Tsukubamonas_globosa	transcriptome				0
+phylum	Tubulinea			eukprot_v3	EP01120	1972847	Amphizonella_sp_Union-15-10	transcriptome				4
+phylum	Tubulinea		Arcellinida	eukprot_v3	EP01123	2507089	Difflugia_compressa	transcriptome				4
+phylum	Tubulinea			eukprot_v3	EP01121	1972852	Diplochlamys_sp_Union-15-3	transcriptome				4
+phylum	Tubulinea			eukprot_v3	EP01122	136450	Echinamoeba_exundans	transcriptome				4
+phylum	Tubulinea			eukprot_v3	EP00029	5778	Vermamoeba_vermiformis	transcriptome				4
+class	Xanthophyceae		Tribonematales	orthodb_v12	303371_0	303371	Tribonema minus	genome	GCA_017506865.1	10737	0.858	9
+class	Xanthophyceae		Vaucheriales	eukprot_v3	EP00612	109269	Vaucheria_litorea	transcriptome				9
+phylum	Zoopagomycota	Fungi	Zoopagales	orthodb_v12	1851187_0	1851187	Syncephalis fuscata	genome	GCA_025786725.1	6278	0.952	11
+phylum	Zoopagomycota	Fungi	Zoopagales	orthodb_v12	1851185_0	1851185	Syncephalis plumigaleata	genome	GCA_025201365.1	6026	0.955	11

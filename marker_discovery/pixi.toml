@@ -1,0 +1,42 @@
+[workspace]
+name      = "marker_discovery"
+channels  = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+# default env runs snakemake; one env per tool group under .pixi/envs/<name>
+#   pixi install --all
+
+[dependencies]
+python                                    = "3.12.*"
+snakemake                                 = ">=9.0"
+snakemake-executor-plugin-cluster-generic = "*"
+polars                                    = ">=1.39.3,<2"
+curl                                      = "*"
+
+[activation]
+env = { PATH = "/mnt/weka/pkg/cmr/sw/conda/condabin:$PATH" }
+
+[feature.orthofinder.dependencies]
+python        = "3.12.*"
+orthofinder   = "==3.2"
+# ete4 (OrthoFinder's tree library) imports brotli but the recipe does not depend on it
+brotli-python = "*"
+
+[feature.cdhit.dependencies]
+cd-hit             = "*"
+# extra_ncbi downloads annotated proteins
+ncbi-datasets-cli  = "*"
+unzip              = "*"
+
+[feature.homology.dependencies]
+# Plover's homology detection (github.com/I-Am-Brett/plover, plover_modules/homology_detection.smk)
+mmseqs2  = "*"
+foldseek = ">=10"
+famsa    = "*"
+hmmer    = "*"
+
+[environments]
+default     = { solve-group = "all" }
+orthofinder = { features = ["orthofinder"], no-default-feature = true }
+cdhit       = { features = ["cdhit"], no-default-feature = true }
+homology    = { features = ["homology"], no-default-feature = true }

@@ -1,0 +1,1416 @@
+acc	source	species	group	order	reason	status
+Alaesc1	algae	Alaria esculenta	Phaeophyceae	Laminariales	protist_density	jgi_portal
+Amoce1_1	algae	Amoebophrya sp. AT5.2	Dinophyceae	Syndiniales	protist_density	jgi_portal
+Apafus2523_1	algae	Apatococcus fuscideae	Chlorophyta	Chlorellales	protist_density	jgi_portal
+Apalob2145_1	algae	Apatococcus lobatus	Chlorophyta	Chlorellales	protist_density	jgi_portal
+Aplke1	algae	Aplanochytrium kerguelense	Bigyra	Thraustochytrida	protist_density	jgi_portal
+Astpho2	algae	Asterochloris sp. Cgr/DA1pho	Chlorophyta	Trebouxiales	protist_density	jgi_portal
+Brysp1	algae	Bryopsis sp. (in: green algae)	Chlorophyta	Bryopsidales	protist_density	jgi_portal
+Chacalc1	algae	Chaetoceros calcitrans	Bacillariophyta	Chaetocerotales	protist_density	jgi_portal
+Chamuel1	algae	Chaetoceros muelleri	Bacillariophyta	Chaetocerotales	protist_density	jgi_portal
+Charadi1	algae	Chaetoceros radicans	Bacillariophyta	Chaetocerotales	protist_density	jgi_portal
+ChloA99_1	algae	Chlorella sp. A99	Chlorophyta	Chlorellales	protist_density	jgi_portal
+Chlremi1	algae	Chloromonas remiasii	Chlorophyta	Chlamydomonadales	protist_density	jgi_portal
+Coelo2163b_1	algae	Coccomyxa elongata	Chlorophyta		protist_density	jgi_portal
+DesarB2533_2	algae	Desmodesmus armatus	Chlorophyta	Sphaeropleales	protist_density	jgi_portal
+Dicre1	algae	Symbiochloris reticulata	Chlorophyta	Trebouxiales	protist_density	jgi_portal
+Ellbil24580_1	algae	Elliptochloris bilobata	Chlorophyta		protist_density	jgi_portal
+Galyel1	algae	Galdieria yellowstonensis	Rhodophyta	Galdieriales	protist_density	jgi_portal
+Gracaud1	algae	Gracilaria caudata	Rhodophyta	Gracilariales	protist_density	jgi_portal
+Gragr1	algae	Gracilaria gracilis	Rhodophyta	Gracilariales	protist_density	jgi_portal
+Grave1	algae	Gracilaria vermiculophylla	Rhodophyta	Gracilariales	protist_density	jgi_portal
+Halopt1	algae	Halimeda opuntia	Chlorophyta	Bryopsidales	protist_density	jgi_portal
+Hypcat1	algae	Hyphochytrium catenoides	Hyphochytriomycetes	Hyphochytriales	new_order	jgi_portal
+LabyHa_1	algae	Labyrinthula sp. Ha	Bigyra	Labyrinthulida	protist_density	jgi_portal
+Limspi1	algae	Limnomonas spitsbergensis	Chlorophyta	Chlamydomonadales	protist_density	jgi_portal
+Macpyr2	algae	Macrocystis pyrifera	Phaeophyceae	Laminariales	protist_density	jgi_portal
+MicrYARC1	algae	Microglena sp. YARC	Chlorophyta	Chlamydomonadales	protist_density	jgi_portal
+Mintr2	algae	Minidiscus trioculatus	Bacillariophyta	Thalassiosirales	protist_density	jgi_portal
+Myrbis2043_1	algae	[Myrmecia] bisecta	Chlorophyta	Trebouxiales	protist_density	jgi_portal
+Nanoce1779_2	algae	Nannochloropsis oceanica	Eustigmatophyceae	Eustigmatales	protist_density	jgi_portal
+Nitput1	algae	Nitzschia putrida	Bacillariophyta	Bacillariales	protist_density	jgi_portal
+OstRCC809_2	algae	Ostreococcus sp. RCC809	Chlorophyta	Mamiellales	protist_density	jgi_portal
+Pavlova2550_1	algae	Pavlova sp. RCC2550	Haptophyta	Pavlovales	protist_density	jgi_portal
+Pavlova6257_1	algae	Pavlova sp. RCC6257	Haptophyta	Pavlovales	protist_density	jgi_portal
+Pedmin1	algae	Pedinomonas minor	Chlorophyta	Pedinomonadales	new_order	jgi_portal
+Pico_ML_1	algae	Picocystis sp. ML	Chlorophyta	Picocystales	protist_density	jgi_portal
+Picre1	algae	Picochlorum renovo (nom. nud.)	Chlorophyta		protist_density	jgi_portal
+Picsp_1	algae	Picochlorum sp. 'soloecismus'	Chlorophyta		protist_density	jgi_portal
+Promin1_2	algae	Prorocentrum minimum	Dinophyceae	Prorocentrales	protist_density	jgi_portal
+Sacja1	algae	Saccharina japonica	Phaeophyceae	Laminariales	protist_density	jgi_portal
+Saclat_SLPER63f_V2	algae	Saccharina latissima	Phaeophyceae	Laminariales	protist_density	jgi_portal
+Sarfu1	algae	Sargassum fusiforme	Phaeophyceae	Fucales	new_order	jgi_portal
+Symirr2036_1	algae	Symbiochloris irregularis	Chlorophyta	Trebouxiales	protist_density	jgi_portal
+Trebou4402_1	algae	Chlorellaceae sp.	Chlorophyta	Chlorellales	protist_density	jgi_portal
+Acrth1	fungi	Phialemonium thermophilum	Ascomycota	Cephalothecales	new_order	jgi_portal
+Agahy1	fungi	Sterigmatomyces hyphaenes	Basidiomycota	Agaricostilbales	new_order	jgi_portal
+Alikh1	fungi	Aliquandostipite khaoyaiensis	Ascomycota	Jahnulales	new_order	jgi_portal
+Allafr_NRRLY67623_1	fungi	Alloascoidea africana	Ascomycota	Alloascoideales	new_order	jgi_portal
+Allhyl_JCM7604_1	fungi	Alloascoidea hylecoeti	Ascomycota	Alloascoideales	new_order	jgi_portal
+Basun1	fungi	Basidioascus undulatus	Basidiomycota	Geminibasidiales	new_order	jgi_portal
+Bulin1	fungi	Bulgaria inquinans	Ascomycota	Phacidiales	new_order	jgi_portal
+Calor1	fungi	Caliciopsis orientalis	Ascomycota	Coryneliales	new_order	jgi_portal
+Calth1	fungi	Calcarisporiella thermophila	Calcarisporiellomycota	Calcarisporiellales	new_order	jgi_portal
+Chahya1	fungi	Pyxidiophora hyalina	Ascomycota	Pyxidiophorales	new_order	jgi_portal
+Chiap1	fungi	Chionosphaera apobasidialis	Basidiomycota	Agaricostilbales	new_order	jgi_portal
+Chicu1	fungi	Chionosphaera cuniculicola	Basidiomycota	Agaricostilbales	new_order	jgi_portal
+Cocst1	fungi	Therrya strobi	Ascomycota	Rhytismatales	new_order	jgi_portal
+Cornip1	fungi	Boliniaceae sp. AZ0804	Ascomycota	Boliniales	new_order	jgi_portal
+Dachal1	fungi	Sclerococcum haliotrephum	Ascomycota	Sclerococcales	new_order	jgi_portal
+Darpic1	fungi	Darkera picea	Ascomycota	Phacidiales	new_order	jgi_portal
+Elyde1	fungi	Elytroderma deformans	Ascomycota	Rhytismatales	new_order	jgi_portal
+Eryha1	fungi	Erythrobasidium hasegawianum	Basidiomycota	Erythrobasidiales	new_order	jgi_portal
+Glonio1	fungi	Gloniopsis sp. FL0384	Ascomycota	Hysteriales	new_order	jgi_portal
+Hethyg1	fungi	Heterodoassansia hygrophilae	Basidiomycota	Doassansiales	new_order	jgi_portal
+Hetpy1	fungi	Heterogastridium pycnidioideum	Basidiomycota	Heterogastridiales	new_order	jgi_portal
+Hyabl1	fungi	Hyalopycnis blepharistoma	Basidiomycota	Heterogastridiales	new_order	jgi_portal
+Hyspu1_1	fungi	Hysterium pulicare	Ascomycota	Hysteriales	new_order	jgi_portal
+Jahaq1	fungi	Jahnula aquatica	Ascomycota	Jahnulales	new_order	jgi_portal
+Lopnit1_1	fungi	Lophodermium nitens	Ascomycota	Rhytismatales	new_order	jgi_portal
+Loppic1	fungi	Lophodermium piceae	Ascomycota	Rhytismatales	new_order	jgi_portal
+Melti1	fungi	Melanospora tiffanyae	Ascomycota	Coronophorales	new_order	jgi_portal
+Monili2	fungi	Moniliella sp. MCA 3643	Basidiomycota	Moniliellales	new_order	jgi_portal
+Mrafri1	fungi	Mrakia frigida	Basidiomycota	Cystofilobasidiales	new_order	jgi_portal
+Naifl1	fungi	Classicula fluitans	Basidiomycota	Classiculales	new_order	jgi_portal
+Phiatr1	fungi	Phialemonium atrogriseum	Ascomycota	Cephalothecales	new_order	jgi_portal
+Phiglo1	fungi	Phialemonium globosum	Ascomycota	Cephalothecales	new_order	jgi_portal
+Pseel1	fungi	Pseudographis elatina	Ascomycota	Triblidiales	new_order	jgi_portal
+Rhanym2_1	fungi	Rhamphospora nymphaeae	Basidiomycota	Doassansiales	new_order	jgi_portal
+Rhyru1_1	fungi	Rhytidhysteron rufulum	Ascomycota	Hysteriales	new_order	jgi_portal
+Sepsp1	fungi	Septobasidium sp. PNB30-8B	Basidiomycota	Septobasidiales	new_order	jgi_portal
+Spafl1	fungi	Spathularia flavida	Ascomycota	Rhytismatales	new_order	jgi_portal
+Spocer_NRRLY7798_1	fungi	Sporopachydermia cereana	Ascomycota	Sporopachydermiales	new_order	jgi_portal
+Spola1	fungi	Sporopachydermia lactativora	Ascomycota	Sporopachydermiales	new_order	jgi_portal
+Spoli1	fungi	Phyllozyma linderae	Basidiomycota	Spiculogloeales	new_order	jgi_portal
+Spoque_NRRLY17847_1	fungi	Sporopachydermia quercuum	Ascomycota	Sporopachydermiales	new_order	jgi_portal
+Symko1	fungi	Symbiotaphrina kochii	Ascomycota	Symbiotaphrinales	new_order	jgi_portal
+Tilalb1	fungi	Robbauera albescens	Basidiomycota	Robbauerales	new_order	jgi_portal
+Torra1	fungi	Torpedospora radiata	Ascomycota	Torpedosporales	new_order	jgi_portal
+Trisp1	fungi	Tritirachium sp. CBS 265.96	Basidiomycota	Tritirachiales	new_order	jgi_portal
+Uroocc1	fungi	Urocystis occulta	Basidiomycota	Urocystidales	new_order	jgi_portal
+Uropr1	fungi	Urocystis primulicola	Basidiomycota	Urocystidales	new_order	jgi_portal
+Verped1	fungi	Vermiculariopsis pediculata	Ascomycota	Vermiculariopsiellales	new_order	jgi_portal
+XandeAX4_1	fungi	Phaffia rhodozyma	Basidiomycota	Cystofilobasidiales	new_order	jgi_portal
+GCA_000259855.1	ncbi	uncultured Bathycoccus	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_000812005.1	ncbi	Coccomyxa sp. LA000219	Chlorophyta		protist_density	ncbi_unannotated
+GCA_000818905.1	ncbi	Trebouxia gelatinosa	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_000876415.1	ncbi	Picochlorum sp. SENEW3	Chlorophyta		protist_density	ncbi_unannotated
+GCA_000950635.1	ncbi	Mrakia blollopis	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_001244535.1	ncbi	Coccomyxa sp. SUA001	Chlorophyta		protist_density	ncbi_unannotated
+GCA_001430725.1	ncbi	Micromonas sp. ASP10-01a	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_001430745.1	ncbi	Auxenochlorella pyrenoidosa	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_001586965.3	ncbi	Sphaeroforma sirkka	Ichthyosporea	Ichthyophonida	protist_density	ncbi_unannotated
+GCA_001598975.1	ncbi	Parachlorella kessleri	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_001599655.1	ncbi	Golubevia pallescens	Basidiomycota	Golubeviales	new_order	ncbi_unannotated
+GCA_001599915.1	ncbi	Symbiotaphrina buchneri	Ascomycota	Symbiotaphrinales	new_order	ncbi_unannotated
+GCA_001599935.1	ncbi	Holtermannia corniformis	Basidiomycota	Holtermanniales	new_order	ncbi_unannotated
+GCA_001599975.1	ncbi	Cystobasidiopsis lactophilus	Basidiomycota	Agaricostilbales	new_order	ncbi_unannotated
+GCA_001600035.1	ncbi	Holtermanniella nyarrowii	Basidiomycota	Holtermanniales	new_order	ncbi_unannotated
+GCA_001600175.1	ncbi	Erythrobasidium yunnanense	Basidiomycota	Erythrobasidiales	new_order	ncbi_unannotated
+GCA_001630525.1	ncbi	Coelastrella sp. M60	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_001662365.1	ncbi	Chlamydomonas applanata	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_001662385.1	ncbi	Chlamydomonas asymmetrica	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_001662425.1	ncbi	Chlamydomonas sphaeroides	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_001724245.1	ncbi	Fonticula-like sp. SCN 57-25	Rotosphaerida	Rotosphaerida	protist_density	ncbi_unannotated
+GCA_001889225.1	ncbi	Mrakia psychrophila	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_002118135.1	ncbi	Trebouxia sp. TZW2008	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_002205965.3	ncbi	Kappaphycus alvarezii	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_002317545.1	ncbi	Scenedesmus quadricauda	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_002588565.1	ncbi	Coelastrella sp. UTEX B 3026	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_002794665.1	ncbi	Prototheca stagnorum	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_002814315.1	ncbi	Monoraphidium sp. 549	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_002896455.3	ncbi	Chlorella sp. ArM0029B	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_002897115.2	ncbi	Prototheca cutis	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_002917775.1	ncbi	Glaciozyma antarctica	Basidiomycota	Kriegeriales	new_order	ncbi_unannotated
+GCA_003116995.1	ncbi	Yamagishiella unicocca	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_003117095.1	ncbi	Eudorina sp. 2006-703-Eu-15	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_003255715.1	ncbi	Prototheca wickerhamii	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_003346895.1	ncbi	Gracilariopsis lemaneiformis	Rhodophyta	Gracilariales	protist_density	ncbi_unannotated
+GCA_003568905.1	ncbi	Trebouxiophyceae sp. KSI-1	Chlorophyta		protist_density	ncbi_unannotated
+GCA_003612995.1	ncbi	Prototheca bovis	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_003613005.1	ncbi	Prototheca ciferrii	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_003971905.1	ncbi	Moniliella sp. 'wahieum'	Basidiomycota	Moniliellales	new_order	ncbi_unannotated
+GCA_004115355.1	ncbi	Mamiellophyceae sp. 2017MT	Chlorophyta		protist_density	ncbi_unannotated
+GCA_004138255.1	ncbi	Ulva prolifera	Chlorophyta	Ulvales	protist_density	ncbi_unannotated
+GCA_004335555.1	ncbi	Nannochloris sp. X1	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_004335565.1	ncbi	Nannochloris sp. RS	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_004335575.1	ncbi	Haematococcus sp. NG2	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335615.1	ncbi	Chloroidium sp. JM	Chlorophyta	Watanabeales	new_order	ncbi_unannotated
+GCA_004335625.1	ncbi	Chloroidium sp. CF	Chlorophyta	Watanabeales	new_order	ncbi_unannotated
+GCA_004335635.1	ncbi	Chloromonas sp. AAM2	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335645.1	ncbi	Dunaliella sp. WIN1	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335685.1	ncbi	Dunaliella sp. YS1	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335715.2	ncbi	Chlamydomonas sp. WS7	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335735.1	ncbi	Chlorella sp. KRBP	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_004335755.2	ncbi	Chlamydomonas sp. WS3	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335775.1	ncbi	Dunaliella sp. RO	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335795.1	ncbi	Chlamydomonas sp. 3222	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335835.1	ncbi	Scenedesmus sp. ARA3	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_004335845.1	ncbi	Characiochloris sp. AAM3	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335865.1	ncbi	Chlamydomonas sp. 3112	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335885.1	ncbi	Dunaliella sp. M2	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335895.1	ncbi	Chlamydomonas sp. AIC	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_004335915.1	ncbi	Scenedesmus sp. ARA	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_004764505.1	ncbi	Scenedesmus vacuolatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_004798425.1	ncbi	Digenea simplex	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_006782975.1	ncbi	Chlorella sp. Dachan	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_007760615.1	ncbi	Chlorophyta sp.	Chlorophyta		protist_density	ncbi_unannotated
+GCA_008037345.1	ncbi	Messastrum gracile	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_008729055.1	ncbi	Pyropia haitanensis	Rhodophyta	Bangiales	protist_density	ncbi_unannotated
+GCA_009193075.1	ncbi	Mychonastes homosphaera	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_009618055.1	ncbi	Micromonas sp. SAG5	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618065.1	ncbi	Bathycoccus sp. SAG4	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618075.1	ncbi	Bathycoccus sp. SAG1	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618085.1	ncbi	Bathycoccus sp. SAG3	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618095.1	ncbi	Bathycoccus sp. SAG2	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618155.1	ncbi	Micromonas sp. SAG6	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618165.1	ncbi	Micromonas sp. SAG7	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618195.1	ncbi	Micromonas sp. SAG8	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618205.1	ncbi	Ostreococcus sp. SAG9	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618215.1	ncbi	Ostreococcus sp. SAG10	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618245.1	ncbi	Ostreococcus sp. SAG12	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009618255.1	ncbi	Ostreococcus sp. SAG11	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_009733715.1	ncbi	Herpomyces periplanetae	Ascomycota	Herpomycetales	new_order	ncbi_unannotated
+GCA_009928355.1	ncbi	Chlorella sp. CH2018	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_010646915.1	ncbi	Tetratostichococcus sp. P1	Chlorophyta	Prasiolales	protist_density	ncbi_unannotated
+GCA_010909725.1	ncbi	Picochlorum sp. 'celeri'	Chlorophyta		protist_density	ncbi_unannotated
+GCA_011316045.1	ncbi	Picochlorum costavermella	Chlorophyta		protist_density	ncbi_unannotated
+GCA_011319215.2	ncbi	Scortechinia acanthostroma	Ascomycota	Coronophorales	new_order	ncbi_unannotated
+GCA_011801745.1	ncbi	Phyllachora maydis	Ascomycota	Phyllachorales	new_order	ncbi_unannotated
+GCA_012976205.1	ncbi	Golubevia sp. BC0902	Basidiomycota	Golubeviales	new_order	ncbi_unannotated
+GCA_012976215.1	ncbi	Golubevia sp. BC0812	Basidiomycota	Golubeviales	new_order	ncbi_unannotated
+GCA_012976225.1	ncbi	Golubevia sp. BC0850	Basidiomycota	Golubeviales	new_order	ncbi_unannotated
+GCA_013372465.2	ncbi	Nitzschia sp. Nitz4	Bacillariophyta	Bacillariales	protist_density	ncbi_annotated
+GCA_013372505.1	ncbi	Chlorella sp. BAC 9706	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_013416795.1	ncbi	Prasinococcaceae sp. CCMP 1430	Prasinodermophyta	Prasinococcales	protist_density	ncbi_unannotated
+GCA_013435795.1	ncbi	Chlamydomonas sp. ICE-L	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_014466055.1	ncbi	Bathycoccus sp. NIOZ-UU96	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_014825535.1	ncbi	Cystofilobasidium bisporidii	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_014825545.1	ncbi	Cystofilobasidium capitatum	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_014825565.1	ncbi	Phaffia tasmanica	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_014825575.1	ncbi	Phaffia australis	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_014825675.1	ncbi	Cystofilobasidium ferigula	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_014825745.1	ncbi	Cystofilobasidium macerans	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_014825775.1	ncbi	Krasilnikovozyma curviuscula	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_016906335.1	ncbi	Novakomyces olei	Ascomycota	Novakomycetales	new_order	ncbi_unannotated
+GCA_017654745.1	ncbi	Mrakia gelida	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_017654785.1	ncbi	Phenoliferia glacialis	Basidiomycota	Kriegeriales	new_order	ncbi_unannotated
+GCA_018290735.1	ncbi	Coelastrella sp. MACC-549	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_018397955.1	ncbi	Asparagopsis taxiformis	Rhodophyta	Bonnemaisoniales	new_order	ncbi_unannotated
+GCA_019693375.1	ncbi	Asterochloris erici	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_019693395.1	ncbi	Ettlia oleoabundans	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_019693495.1	ncbi	Axilococcus clingmanii	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_019702555.1	ncbi	Prasinocladus sp. malaysianus	Chlorophyta	Chlorodendrales	protist_density	ncbi_unannotated
+GCA_019775845.1	ncbi	Myrmaecium sp. VS I D KN 1	Ascomycota	Valsariales	new_order	ncbi_unannotated
+GCA_020087025.1	ncbi	Mrakiaceae sp. VS III B KN 2	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_020975725.1	ncbi	Picocystis sp. L7	Chlorophyta	Picocystales	protist_density	ncbi_unannotated
+GCA_021030905.1	ncbi	Pyrenula massariospora	Ascomycota	Pyrenulales	new_order	ncbi_unannotated
+GCA_021030945.1	ncbi	Pyrenula aspistea	Ascomycota	Pyrenulales	new_order	ncbi_unannotated
+GCA_021030975.1	ncbi	Lichenothelia convexa	Ascomycota	Lichenotheliales	new_order	ncbi_unannotated
+GCA_021653855.1	ncbi	Chondria armata	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_022609375.1	ncbi	Xenosphaeropsis pyriputrescens	Ascomycota	Phacidiales	new_order	ncbi_unannotated
+GCA_022813145.1	ncbi	Barbatosphaeria neglecta	Ascomycota	Barbatosphaeriales	new_order	ncbi_unannotated
+GCA_024500015.1	ncbi	Ulva compressa	Chlorophyta	Ulvales	protist_density	ncbi_unannotated
+GCA_024606485.1	ncbi	Tausonia pullulans	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_024752435.1	ncbi	Allantophomopsis cytisporea	Ascomycota	Phacidiales	new_order	ncbi_unannotated
+GCA_024752465.1	ncbi	Allantophomopsis lycopodina	Ascomycota	Phacidiales	new_order	ncbi_unannotated
+GCA_025758715.1	ncbi	Glaciozyma martinii	Basidiomycota	Kriegeriales	new_order	ncbi_unannotated
+GCA_025772305.1	ncbi	Chlorella sp. LC-ALGAE-MAG	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_025802115.2	ncbi	Bertia moriformis	Ascomycota	Coronophorales	new_order	ncbi_unannotated
+GCA_026284005.1	ncbi	Thecaphora frezii	Basidiomycota	Urocystidales	new_order	ncbi_unannotated
+GCA_026413255.1	ncbi	Fereydounia khargensis	Basidiomycota	Urocystidales	new_order	ncbi_unannotated
+GCA_026636295.1	ncbi	Medakamo hakoo	Chlorophyta		protist_density	ncbi_unannotated
+GCA_026745395.1	ncbi	Tympanopsis confertula	Ascomycota	Coronophorales	new_order	ncbi_unannotated
+GCA_029286985.1	ncbi	Chlorella sp.	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_029297815.1	ncbi	Bathycoccaceae sp.	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_029297915.1	ncbi	Mamiellaceae sp.	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_029339195.1	ncbi	Micractinium sp. NFX-FRZ	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_029407785.1	ncbi	Porolithon onkodes	Rhodophyta	Corallinales	protist_density	ncbi_unannotated
+GCA_029717545.1	ncbi	Peribolospora baueri	Basidiomycota	Peribolosporales	new_order	ncbi_unannotated
+GCA_029717565.1	ncbi	Peribolospora kevripleyi	Basidiomycota	Peribolosporales	new_order	ncbi_unannotated
+GCA_029853055.1	ncbi	Scenedesmus sp. KT-U	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_032270325.1	ncbi	Rhodymenia pacifica	Rhodophyta	Rhodymeniales	new_order	ncbi_unannotated
+GCA_032270465.1	ncbi	Chlorocystis dangeardii	Chlorophyta	Chlorocystidales	new_order	ncbi_unannotated
+GCA_032270525.1	ncbi	Callophyllis flabellulata	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_032270645.1	ncbi	Opuntiella californica	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_032274145.1	ncbi	Herpochondria borealis	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_032355485.1	ncbi	Bonnemaisonia californica	Rhodophyta	Bonnemaisoniales	new_order	ncbi_unannotated
+GCA_032355985.1	ncbi	Sarcodiotheca gaudichaudii	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_032356005.1	ncbi	Ulothrix subflaccida	Chlorophyta	Ulotrichales	new_order	ncbi_unannotated
+GCA_032356065.1	ncbi	Blastophysa rhizopus	Chlorophyta		protist_density	ncbi_unannotated
+GCA_032356145.1	ncbi	Mastocarpus papillatus	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_032356245.1	ncbi	Endocladia muricata	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_032356285.1	ncbi	Smithsoniella earleae	Chlorophyta		protist_density	ncbi_unannotated
+GCA_032356305.1	ncbi	Prasiola linearis	Chlorophyta	Prasiolales	protist_density	ncbi_unannotated
+GCA_032356425.1	ncbi	Cumathamnion decipiens	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_032358165.1	ncbi	Diplosphaera chodatii	Chlorophyta	Prasiolales	protist_density	ncbi_unannotated
+GCA_032358215.1	ncbi	Chondracanthus exasperatus	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_032358235.1	ncbi	Odonthalia washingtoniensis	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_032358295.1	ncbi	Pterothamnion heteromorphum	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_032359135.1	ncbi	Ulvella scutata	Chlorophyta	Ulvales	protist_density	ncbi_unannotated
+GCA_032360965.1	ncbi	Ulva armoricana	Chlorophyta	Ulvales	protist_density	ncbi_unannotated
+GCA_032361265.1	ncbi	Devaleraea mollis	Rhodophyta	Palmariales	protist_density	ncbi_unannotated
+GCA_033439295.1	ncbi	Deuterostichococcus epilithicus	Chlorophyta	Prasiolales	protist_density	ncbi_unannotated
+GCA_035048795.1	ncbi	Parachlorella sp. MACC-38	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_035521515.1	ncbi	Phenoliferia sp. Uapishka_3	Basidiomycota	Kriegeriales	new_order	ncbi_annotated
+GCA_036245725.1	ncbi	Mrakia hoshinonis	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_036784835.1	ncbi	Phaeophila floridearum	Chlorophyta	Ulvales	protist_density	ncbi_unannotated
+GCA_036939675.2	ncbi	Cyclostephanos invisitatus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939695.2	ncbi	Thalassiosira ordinaria	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939735.2	ncbi	Discostella stelligera	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939795.2	ncbi	Thalassiosira mediterranea	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939835.2	ncbi	Thalassiosira delicatula	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939855.2	ncbi	Cyclotella choctawhatcheeana	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939875.2	ncbi	Thalassiosira pacifica	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036984285.1	ncbi	Chlamydomonas sp. KOR1	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_037044075.1	ncbi	Phialemonium inflatum	Ascomycota	Cephalothecales	new_order	ncbi_unannotated
+GCA_037179225.1	ncbi	Cyclaneusma minus	Ascomycota	Marthamycetales	new_order	ncbi_unannotated
+GCA_037356255.2	ncbi	Thalassiosira tumida	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_039545235.1	ncbi	Mrakia aquatica	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_039545295.1	ncbi	Udeniomyces pyricola	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_039545315.1	ncbi	Kondoa malvinella	Basidiomycota	Agaricostilbales	new_order	ncbi_unannotated
+GCA_039545335.1	ncbi	Kondoa subrosea	Basidiomycota	Agaricostilbales	new_order	ncbi_unannotated
+GCA_039545415.1	ncbi	Udeniomyces megalosporus	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_039880955.1	ncbi	Chlamydomonas urium	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_040182775.1	ncbi	Sphaerocystis sp. CCCryo_101-99	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_040206735.1	ncbi	Trebouxia sp. C0004	Chlorophyta	Trebouxiales	protist_density	ncbi_annotated
+GCA_040206745.1	ncbi	Trebouxia sp. C0006	Chlorophyta	Trebouxiales	protist_density	ncbi_annotated
+GCA_040206755.1	ncbi	Trebouxia sp. C0005	Chlorophyta	Trebouxiales	protist_density	ncbi_annotated
+GCA_040357565.2	ncbi	Cercozoa sp. M6MM	Cercozoa		protist_density	ncbi_annotated
+GCA_040368585.1	ncbi	Tausonia pamirica	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_040369945.1	ncbi	Chaetomella raphigera	Ascomycota	Chaetomellales	new_order	ncbi_unannotated
+GCA_040437705.1	ncbi	Amphiroa fragilissima	Rhodophyta	Corallinales	protist_density	ncbi_unannotated
+GCA_040746505.1	ncbi	Sanguina aurantia	Chlorophyta	Chlamydomonadales	protist_density	ncbi_annotated
+GCA_040759835.1	ncbi	Lithothamnion corallioides	Rhodophyta	Hapalidiales	new_order	ncbi_unannotated
+GCA_040759855.1	ncbi	Phymatolithon calcareum	Rhodophyta	Hapalidiales	new_order	ncbi_unannotated
+GCA_040954715.1	ncbi	Trebouxia lynnae	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_041228635.1	ncbi	Pewenomyces lalenivora	Ascomycota	Coryneliales	new_order	ncbi_unannotated
+GCA_041228645.1	ncbi	Pewenomyces tapulicola	Ascomycota	Coryneliales	new_order	ncbi_unannotated
+GCA_041228655.1	ncbi	Pewenomyces kalosus	Ascomycota	Coryneliales	new_order	ncbi_unannotated
+GCA_041228665.1	ncbi	Pewenomyces kutranfy	Ascomycota	Coryneliales	new_order	ncbi_unannotated
+GCA_041315385.1	ncbi	Bathycoccus sp. UST710	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_041380225.1	ncbi	Scenedesmaceae sp. WYC1	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_041430165.1	ncbi	Prototheca zopfii	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_041642675.1	ncbi	Bathycoccus sp.	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_041642815.1	ncbi	Bathycoccus calidus	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_041682605.1	ncbi	Desmodesmus sp. SZ-1	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_042855435.1	ncbi	Pyropia vietnamensis	Rhodophyta	Bangiales	protist_density	ncbi_annotated
+GCA_042902725.1	ncbi	Gracilaria parvispora	Rhodophyta	Gracilariales	protist_density	ncbi_unannotated
+GCA_043090175.1	ncbi	Acanthophora spicifera	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_043172585.1	ncbi	Micromonas sp. Eukbin12	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043172595.1	ncbi	Ostreococcus sp. Co_Eukbin7	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043172625.1	ncbi	Ostreococcus sp. Eukbin16	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043250835.1	ncbi	Picochlorum sp. Eukbin17	Chlorophyta		protist_density	ncbi_unannotated
+GCA_043250855.1	ncbi	Picochlorum sp. Co_Eukbin9	Chlorophyta		protist_density	ncbi_unannotated
+GCA_043250925.1	ncbi	Ostreococcus sp. Co_Eukbin8	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043250975.1	ncbi	Ostreococcus sp. Co_Eukbin6	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251035.1	ncbi	Micromonas sp. Eukbin15	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251055.1	ncbi	Micromonas sp. Eukbin14	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251075.1	ncbi	Micromonas sp. Eukbin13	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251135.1	ncbi	Micromonas sp. Co_Eukbin5	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251175.1	ncbi	Micromonas sp. Co_Eukbin4	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251235.1	ncbi	Micromonas sp. Co_Eukbin3	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043251295.1	ncbi	Micromonas sp. Eukbin11	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_043380735.1	ncbi	Tetradesmus sp. 198 NB-2024a	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_043790055.1	ncbi	Kappaphycus striatus	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_045269255.1	ncbi	Trebouxia sp. C0009 RCD-2024	Chlorophyta	Trebouxiales	protist_density	ncbi_annotated
+GCA_045269315.1	ncbi	Trebouxia sp. C0010 RCD-2024	Chlorophyta	Trebouxiales	protist_density	ncbi_annotated
+GCA_046056165.1	ncbi	Chlorella sp. UMT-B8	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_046056195.1	ncbi	Ceratostomella sordida	Ascomycota	Barbatosphaeriales	new_order	ncbi_unannotated
+GCA_046056215.1	ncbi	Ceratostomella crypta	Ascomycota	Barbatosphaeriales	new_order	ncbi_unannotated
+GCA_046056245.1	ncbi	Ceratostomella melanospora	Ascomycota	Barbatosphaeriales	new_order	ncbi_unannotated
+GCA_047301145.1	ncbi	Coelastrum proboscideum	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_047372805.1	ncbi	Micractinium sp. CCAP 211/92	Chlorophyta	Chlorellales	protist_density	ncbi_annotated
+GCA_047372815.1	ncbi	Micractinium tetrahymenae	Chlorophyta	Chlorellales	protist_density	ncbi_annotated
+GCA_047653755.1	ncbi	Trebouxia sp. C0007	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_047655145.1	ncbi	Chloroidium saccharophilum	Chlorophyta	Watanabeales	new_order	ncbi_unannotated
+GCA_047671155.1	ncbi	Chlorophyta sp. JHNC1	Chlorophyta		protist_density	ncbi_unannotated
+GCA_047772335.1	ncbi	Cystofilobasidium infirmominiatum	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_048987025.1	ncbi	Coelastrum sp. PABB 002	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_048987325.1	ncbi	Chlamydomonas pacifica	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_049174655.1	ncbi	Gracilaria salicornia	Rhodophyta	Gracilariales	protist_density	ncbi_unannotated
+GCA_049488355.1	ncbi	Pseudoscourfieldia marina	Chlorophyta	Pseudoscourfieldiales	protist_density	ncbi_annotated
+GCA_050494495.1	ncbi	Mrakia stelviica	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_050630625.1	ncbi	Bostrychia moritziana	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_050947055.1	ncbi	Auxenochlorella protothecoides x Auxenochlorella symbiontica	Chlorophyta	Chlorellales	protist_density	ncbi_annotated
+GCA_051107615.1	ncbi	Scenedesmus bijugus	Chlorophyta	Sphaeropleales	protist_density	ncbi_annotated
+GCA_051356775.1	ncbi	Meredithblackwellia eburnea	Basidiomycota	Kriegeriales	new_order	ncbi_annotated
+GCA_051820765.1	ncbi	Phaeoisaria parallela	Ascomycota	Pleurotheciales	new_order	ncbi_unannotated
+GCA_051903525.1	ncbi	Coelastrella tenuitheca	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_051911615.1	ncbi	Phenoliferia psychrophenolica	Basidiomycota	Kriegeriales	new_order	ncbi_annotated
+GCA_051942085.1	ncbi	Pyrenula ochraceoflavens	Ascomycota	Pyrenulales	new_order	ncbi_annotated
+GCA_051943115.1	ncbi	Picochlorum tauri	Chlorophyta		protist_density	ncbi_unannotated
+GCA_051996615.1	ncbi	Echinodenticula allantospora	Ascomycota	Pleurotheciales	new_order	ncbi_unannotated
+GCA_051996655.1	ncbi	Pleurotheciella sp. MK-2025a	Ascomycota	Pleurotheciales	new_order	ncbi_unannotated
+GCA_052059035.1	ncbi	Pyrenula sp. 1 TL-2023	Ascomycota	Pyrenulales	new_order	ncbi_annotated
+GCA_052818915.1	ncbi	Auxenochlorella symbiontica	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_054051705.1	ncbi	Chlorella sp. MEM25	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_054073135.1	ncbi	Coelastrella sp. UAM-C/S07	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_054122255.1	ncbi	Desmodesmus sp. YG-2025a	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_054471085.1	ncbi	Kurtzmanomyces sp. YL-2025a	Basidiomycota	Agaricostilbales	new_order	ncbi_unannotated
+GCA_054600415.1	ncbi	Neophaeotheca triangularis	Ascomycota	Neophaeothecales	new_order	ncbi_unannotated
+GCA_054643315.1	ncbi	Blastocystis sp. subtype 1	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_054654935.1	ncbi	Asterochloris sp. astero_kon2022	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_054660675.1	ncbi	Chlorella sp. NIG-J1	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_054660715.1	ncbi	Chrysotila carterae	Haptophyta	Isochrysidales	protist_density	ncbi_unannotated
+GCA_054661495.1	ncbi	Zygophlyctis sp. KS116	Chytridiomycota	Zygophlyctidales	new_order	ncbi_unannotated
+GCA_054733055.1	ncbi	Paramecium calkinsi	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_054771755.1	ncbi	Erythrobasidium elongatum	Basidiomycota	Erythrobasidiales	new_order	ncbi_unannotated
+GCA_054785265.1	ncbi	Glaciozyma watsonii	Basidiomycota	Kriegeriales	new_order	ncbi_unannotated
+GCA_054786475.1	ncbi	Globisporangium polare	Oomycota	Pythiales	protist_density	ncbi_annotated
+GCA_054859025.1	ncbi	Dictyostelium dimigraforme	Evosea	Dictyosteliales	protist_density	ncbi_annotated
+GCA_054859145.1	ncbi	Dictyostelium citrinum	Evosea	Dictyosteliales	protist_density	ncbi_annotated
+GCA_054859205.1	ncbi	Dictyostelium cf. discoideum	Evosea	Dictyosteliales	protist_density	ncbi_annotated
+GCA_055256115.1	ncbi	Haplosporidium nelsoni	Endomyxa	Haplosporida	new_order	ncbi_unannotated
+GCA_055305815.1	ncbi	Phytophthora austrocedri	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_055472655.1	ncbi	Plasmopara viticola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_055514835.1	ncbi	Tetradesmus lagerheimii	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055514855.1	ncbi	Desmodesmus hystrix	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055514875.1	ncbi	Desmodesmus elegans	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055514955.1	ncbi	Tetradesmus wisconsinensis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055514995.1	ncbi	Halochlorella rubescens	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_055515095.1	ncbi	Tetradesmus distendus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515115.1	ncbi	Scenedesmus hindakii	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515155.1	ncbi	Acutodesmus raciborskii	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515215.1	ncbi	Scenedesmus obtusus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515225.1	ncbi	Scenedesmus producto-capitatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515275.1	ncbi	Pectinodesmus pectinatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515315.1	ncbi	Neodesmus danubialis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515335.1	ncbi	Pectinodesmus holtmannii	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515355.1	ncbi	Desmodesmus ultrasquamatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515375.1	ncbi	Desmodesmus pannonicus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515395.1	ncbi	Enallax coelastroides	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515415.1	ncbi	Desmodesmus multiformis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515435.1	ncbi	Desmodesmus lunatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515455.1	ncbi	Desmodesmus intermedius	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515495.1	ncbi	Desmodesmus costatogranulatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515515.1	ncbi	Desmodesmus denticulatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515595.1	ncbi	Desmodesmus communis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515615.1	ncbi	Desmodesmus bicellularis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515635.1	ncbi	Desmodesmus abundans	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515655.1	ncbi	Coelastrum sphaericum	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515695.1	ncbi	Coelastrum pseudomicroporum	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515755.1	ncbi	Coelastrum microporum	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515775.1	ncbi	Coelastrum astroideum	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515835.1	ncbi	Coelastrella terrestris	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515855.1	ncbi	Coelastrella striolata	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515895.1	ncbi	Coelastrella oocystiformis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055515955.1	ncbi	Chodatodesmus mucronulatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055615895.1	ncbi	Desmodesmus perforatus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055615955.1	ncbi	Verrucodesmus verrucosus	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_055690235.1	ncbi	Leishmania peruviana	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_055755495.1	ncbi	Holtermanniella festucosa	Basidiomycota	Holtermanniales	new_order	ncbi_annotated
+GCA_056139075.1	ncbi	Vischeria sp. NIBR-HCW20	Eustigmatophyceae	Eustigmatales	protist_density	ncbi_unannotated
+GCA_056151395.1	ncbi	Fragilariopsis sp. RCC5511	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_056151425.1	ncbi	Fragilariopsis sp. RCC5501	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_056151455.1	ncbi	Fragilariopsis sp. RCC5325	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_056151475.1	ncbi	Fragilariopsis sp. RCC5208	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_056151495.1	ncbi	Fragilariopsis sp. RCC4289	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_056152665.1	ncbi	Actinocyclus actinochilus	Bacillariophyta	Coscinodiscales	protist_density	ncbi_unannotated
+GCA_056247815.1	ncbi	Trypanosoma carassii	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_056278765.1	ncbi	Cryptosporidium proliferans	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_056320265.1	ncbi	Tritrichomonas sp. MEG-2016a ic1	Parabasalia	Tritrichomonadida	protist_density	ncbi_unannotated
+GCA_056320305.1	ncbi	Tritrichomonas casperi	Parabasalia	Tritrichomonadida	protist_density	ncbi_unannotated
+GCA_056364845.1	ncbi	Phytophthora medicaginis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_056412565.1	ncbi	Chaetoceros socialis	Bacillariophyta	Chaetocerotales	protist_density	ncbi_unannotated
+GCA_056506435.1	ncbi	Phaeococcomyces sp. EXF-18165	Ascomycota	Lichenostigmatales	new_order	ncbi_annotated
+GCA_056783695.1	ncbi	Trypanosoma congolense	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_056824635.1	ncbi	Vischeria sp. WL1	Eustigmatophyceae	Eustigmatales	protist_density	ncbi_unannotated
+GCA_056868315.1	ncbi	Paralagenidium karlingii	Oomycota		protist_density	ncbi_annotated
+GCA_057128195.1	ncbi	Desmodesmus sp. Petrobras/FURG	Chlorophyta	Sphaeropleales	protist_density	ncbi_annotated
+GCA_057165405.1	ncbi	Galdieria mesoamericana	Rhodophyta	Galdieriales	protist_density	ncbi_unannotated
+GCA_057190395.1	ncbi	Polystigma amygdalinum	Ascomycota	Phyllachorales	new_order	ncbi_annotated
+GCA_057375155.1	ncbi	Tetraselmis sp. NKG400013	Chlorophyta	Chlorodendrales	protist_density	ncbi_unannotated
+GCA_057381155.1	ncbi	Margolisiella sp. 23004-MA1	Apicomplexa		protist_density	ncbi_unannotated
+GCA_057381285.1	ncbi	Pseudo-nitzschia sp. YHN1	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_057533505.1	ncbi	Pythium aphanidermatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_057557395.1	ncbi	Chloromonas typhlos	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_057657675.1	ncbi	Trypanosoma evansi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_057986245.1	ncbi	Balamuthia mandrillaris	Discosea	Longamoebia	protist_density	ncbi_annotated
+GCA_058129815.1	ncbi	Coelastrella saipanensis	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_058130045.1	ncbi	Trypanosoma grosi	Euglenozoa	Trypanosomatida	protist_density	ncbi_annotated
+GCA_058218795.1	ncbi	Leishmania lainsoni	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_058382955.1	ncbi	Eucampia zodiacus	Bacillariophyta	Eucampiales	protist_density	ncbi_unannotated
+GCA_059052045.1	ncbi	Echinamoeba silvestris	Tubulinea		protist_density	ncbi_unannotated
+GCA_059609475.1	ncbi	Dictyostelium giganteum	Evosea	Dictyosteliales	protist_density	ncbi_annotated
+GCA_059696245.1	ncbi	Coccomyxa sp. KJ	Chlorophyta		protist_density	ncbi_annotated
+GCA_059698945.1	ncbi	Ulva partita	Chlorophyta	Ulvales	protist_density	ncbi_unannotated
+GCA_059699025.1	ncbi	Fistulifera saprophila	Bacillariophyta	Naviculales	protist_density	ncbi_annotated
+GCA_059712795.1	ncbi	Symbiodinium thermophilum	Dinophyceae	Suessiales	protist_density	ncbi_annotated
+GCA_059731245.1	ncbi	Skeletonema tropicum	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_059731275.1	ncbi	Skeletonema subsalsum	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_059731305.1	ncbi	Skeletonema pseudocostatum	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_059731395.1	ncbi	Skeletonema grevillei	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_059731545.1	ncbi	Skeletonema costatum	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_059731665.1	ncbi	Skeletonema ardens	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_059794355.1	ncbi	Bacillariophyta sp. B1	Bacillariophyta		protist_density	ncbi_unannotated
+GCA_059794385.1	ncbi	Bacillariophyta sp. B2	Bacillariophyta		protist_density	ncbi_unannotated
+GCA_059928095.1	ncbi	Phytophthora sp. P3 RZ-2026	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_060229705.1	ncbi	Holtermanniella sp. CLIB4445	Basidiomycota	Holtermanniales	new_order	ncbi_unannotated
+GCA_060229745.1	ncbi	Holtermanniella sp. CLIB4447	Basidiomycota	Holtermanniales	new_order	ncbi_unannotated
+GCA_060229825.1	ncbi	Holtermanniella sp. CLIB4448	Basidiomycota	Holtermanniales	new_order	ncbi_unannotated
+GCA_060308245.1	ncbi	Phytopythium helicoides	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_060308645.1	ncbi	Phytophthora theobromicola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_060697425.1	ncbi	Blastocystis sp. HerGr	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_060697475.1	ncbi	Blastocystis sp. RusS	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_060752705.1	ncbi	Micractinium simplicissimum	Chlorophyta	Chlorellales	protist_density	ncbi_annotated
+GCA_061099435.1	ncbi	Caulerpa racemosa	Chlorophyta	Bryopsidales	protist_density	ncbi_annotated
+GCA_061228355.1	ncbi	Synedropsis sp.	Bacillariophyta	Fragilariales	protist_density	ncbi_unannotated
+GCA_061232385.1	ncbi	Chrysotila haptonemofera	Haptophyta	Isochrysidales	protist_density	ncbi_annotated
+GCA_061346505.1	ncbi	Cryptosporidium serpentis	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_061538305.1	ncbi	Coccomyces australis	Ascomycota	Rhytismatales	new_order	ncbi_unannotated
+GCA_061597355.1	ncbi	Trichomonas tenax	Parabasalia	Trichomonadida	protist_density	ncbi_annotated
+GCA_062004751.1	ncbi	Hysteriaceae sp. 121F	Ascomycota	Hysteriales	new_order	ncbi_unannotated
+GCA_062034326.1	ncbi	Ophryocystis sp. AM-2026a	Apicomplexa	Neogregarinorida	new_order	ncbi_unannotated
+GCA_062042566.1	ncbi	Phytophthora quercina	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042567.1	ncbi	Phytophthora syringae	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042568.1	ncbi	Phytophthora parsiana	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042569.1	ncbi	Phytophthora honggalleglyana	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042570.1	ncbi	Phytophthora pseudocryptogea	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042571.1	ncbi	Phytophthora kelmanii	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042573.1	ncbi	Phytophthora asparagi	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042574.1	ncbi	Phytophthora riparia	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042575.1	ncbi	Phytophthora sp. 'cadmea'	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042576.1	ncbi	Phytophthora bilorbang	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042577.1	ncbi	Phytophthora lacustris	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042578.1	ncbi	Phytophthora taxon raspberry	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042579.1	ncbi	Phytophthora thermophila	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042580.1	ncbi	Phytophthora thermophila x Phytophthora amnicola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042581.1	ncbi	Phytophthora megasperma	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042582.1	ncbi	Phytophthora chlamydospora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042583.1	ncbi	Phytophthora amnicola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042584.1	ncbi	Phytophthora crassamura	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042585.1	ncbi	Phytophthora inundata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042586.1	ncbi	Phytophthora rosacearum	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042587.1	ncbi	Phytophthora humicola x Phytophthora inundata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042588.1	ncbi	Phytophthora humicola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042589.1	ncbi	Phytophthora condilina	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042590.1	ncbi	Phytophthora taxon walnut	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042591.1	ncbi	Phytophthora quercetorum	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042593.1	ncbi	Phytophthora psychrophila	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042595.1	ncbi	Phytophthora pini	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042596.1	ncbi	Phytophthora acerina	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042597.1	ncbi	Phytophthora multivora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042598.1	ncbi	Phytophthora occultans	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_062042599.1	ncbi	Phytophthora hedraiandra	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_900128745.1	ncbi	Bathycoccus sp. TOSAG39-1	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_900260175.1	ncbi	Thecaphora thlaspeos	Basidiomycota	Urocystidales	new_order	ncbi_unannotated
+GCA_914767515.2	ncbi	Dunaliella primolecta	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_937867275.1	ncbi	uncultured Chlorellales	Chlorophyta		protist_density	ncbi_unannotated
+GCA_937872675.1	ncbi	uncultured Trebouxiophyceae	Chlorophyta		protist_density	ncbi_unannotated
+GCA_943704425.1	ncbi	Ministeria vibrans	Filasterea	Ministeriida	protist_density	ncbi_unannotated
+GCA_958009055.1	ncbi	Choricystis sp. odSpoLacu1	Chlorophyta		protist_density	ncbi_unannotated
+GCA_958009085.1	ncbi	Protoeuglena noctilucae	Chlorophyta	Marsupiomonadales	new_order	ncbi_unannotated
+GCA_963556185.1	ncbi	Pseudopediastrum boryanum	Chlorophyta	Sphaeropleales	protist_density	ncbi_unannotated
+GCA_963575595.1	ncbi	Coccomyxa viridis	Chlorophyta		protist_density	ncbi_annotated
+GCA_963693365.1	ncbi	Amoebidium appalachense	Ichthyosporea	Ichthyophonida	protist_density	ncbi_unannotated
+GCA_963694935.1	ncbi	Marvania coccoides	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_963968315.1	ncbi	Ostreococcus sp.	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_963969315.1	ncbi	Asterochloris sp. CNOR1	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_964019905.2	ncbi	Epithemia catenata	Bacillariophyta	Surirellales	protist_density	ncbi_unannotated
+GCA_964036045.2	ncbi	Eutreptiella sp. 'Long Island Sound 2002'	Euglenozoa	Eutreptiales	protist_density	ncbi_unannotated
+GCA_964198605.1	ncbi	Asterochloris sp. CNOR2	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_964200055.2	ncbi	Sphaerotrichia firma	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200095.2	ncbi	Ectocarpus sp. 2 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200105.2	ncbi	Myriotrichia clavaeformis	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200115.2	ncbi	Ectocarpus crouaniorum	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200125.2	ncbi	Ectocarpus sp. 3 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200135.2	ncbi	Pleurocladia lacustris	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200145.2	ncbi	Laminarionema elsbetiae	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200165.2	ncbi	Ectocarpus sp. 1 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200225.2	ncbi	Schizocladia ischiensis	Schizocladiophyceae	Schizocladiales	new_order	ncbi_annotated
+GCA_964200245.2	ncbi	Fucus distichus	Phaeophyceae	Fucales	new_order	ncbi_annotated
+GCA_964200285.2	ncbi	Ectocarpus fasciculatus	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200305.2	ncbi	Ectocarpus sp. 9 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200325.2	ncbi	Himanthalia elongata	Phaeophyceae	Fucales	new_order	ncbi_annotated
+GCA_964200355.2	ncbi	Saccorhiza dermatodea	Phaeophyceae	Tilopteridales	new_order	ncbi_annotated
+GCA_964200365.2	ncbi	Scytosiphon promiscuus	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200415.2	ncbi	Pelvetia canaliculata	Phaeophyceae	Fucales	new_order	ncbi_annotated
+GCA_964200435.2	ncbi	Ectocarpus sp. 5 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200445.2	ncbi	Halopteris paniculata	Phaeophyceae	Sphacelariales	new_order	ncbi_annotated
+GCA_964200465.2	ncbi	Porterinema fluviatile	Phaeophyceae	Ralfsiales	new_order	ncbi_annotated
+GCA_964200475.2	ncbi	Desmarestia herbacea	Phaeophyceae	Desmarestiales	new_order	ncbi_annotated
+GCA_964200505.2	ncbi	Desmarestia dudresnayi	Phaeophyceae	Desmarestiales	new_order	ncbi_annotated
+GCA_964200525.2	ncbi	Saccorhiza polyschides	Phaeophyceae	Tilopteridales	new_order	ncbi_annotated
+GCA_964200535.2	ncbi	Feldmannia mitchelliae	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200555.2	ncbi	Dictyota dichotoma	Phaeophyceae	Dictyotales	new_order	ncbi_annotated
+GCA_964200565.2	ncbi	Hapterophycus canaliculatus	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200575.2	ncbi	Fucus serratus	Phaeophyceae	Fucales	new_order	ncbi_annotated
+GCA_964200625.2	ncbi	Heribaudiella fluviatilis	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200645.2	ncbi	Chordaria linearis	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964212155.1	ncbi	Sarcocystis calchasi	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_964249495.1	ncbi	Spironucleus barkhanus	Fornicata	Diplomonadida	protist_density	ncbi_annotated
+GCA_964254495.1	ncbi	Mycocalicium subtile	Ascomycota	Mycocaliciales	new_order	ncbi_unannotated
+GCA_964254595.1	ncbi	Trebouxia sp.	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_964254675.1	ncbi	Trebouxiophyceae sp.	Chlorophyta		protist_density	ncbi_unannotated
+GCA_964254725.1	ncbi	Lecidea sp. Lendemer_46382_NY-2795264	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964254925.1	ncbi	Porpidia contraponenda	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964255105.1	ncbi	Porpidia crustulata	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964255285.1	ncbi	Ionaspis alba	Ascomycota	Hymeneliales	new_order	ncbi_unannotated
+GCA_964255335.1	ncbi	Pyrenula pseudobufonia	Ascomycota	Pyrenulales	new_order	ncbi_unannotated
+GCA_964255695.1	ncbi	Leprocaulales sp.	Ascomycota	Leprocaulales	new_order	ncbi_unannotated
+GCA_964255995.1	ncbi	Symbiochloris sp.	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_964256045.1	ncbi	uncultured Coccomyxa	Chlorophyta		protist_density	ncbi_unannotated
+GCA_964256205.1	ncbi	Lecidea tessellata	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964256365.1	ncbi	Porpidia albocaerulescens	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964256825.1	ncbi	Leprocaulon nicholsiae	Ascomycota	Leprocaulales	new_order	ncbi_unannotated
+GCA_964257415.1	ncbi	Ionaspis lacustris	Ascomycota	Hymeneliales	new_order	ncbi_unannotated
+GCA_964257605.1	ncbi	Porpidia macrocarpa	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964257625.1	ncbi	Porpidia subsimplex	Ascomycota	Lecideales	new_order	ncbi_unannotated
+GCA_964274485.1	ncbi	Draparnaldia sp. CCAC 6921	Chlorophyta	Chaetophorales	new_order	ncbi_unannotated
+GCA_965154485.1	ncbi	Trebouxia sp. SL0000003	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_965246695.1	ncbi	Gulsonia nodulosa	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_965362265.2	ncbi	Osmundea hybrida	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_965607605.1	ncbi	Trebouxia sp. SL0000017	Chlorophyta	Trebouxiales	protist_density	ncbi_unannotated
+GCA_965637345.1	ncbi	Haemoproteus majoris	Apicomplexa	Haemosporida	protist_density	ncbi_annotated
+GCA_965649775.1	ncbi	Penicillus capitatus	Chlorophyta	Bryopsidales	protist_density	ncbi_unannotated
+GCA_973845125.1	ncbi	Paramecium nephridiatum	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_975972555.1	ncbi	Tubeufia hainanensis	Ascomycota	Tubeufiales	new_order	ncbi_unannotated
+GCA_976925385.1	ncbi	Paramecium bursaria	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_976927705.1	ncbi	Plagiopyla sp. strain OYSTR	Ciliophora	Plagiopylida	protist_density	ncbi_unannotated
+GCA_977005135.1	ncbi	Mrakia robertii	Basidiomycota	Cystofilobasidiales	new_order	ncbi_unannotated
+GCA_977012205.1	ncbi	Micromonas sp. RCC1109	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_977017525.1	ncbi	Nephroselmis sp. RCC6846	Chlorophyta	Nephroselmidales	protist_density	ncbi_unannotated
+GCA_977017555.1	ncbi	Plagiopyla sp. strain JUDRED	Ciliophora	Plagiopylida	protist_density	ncbi_unannotated
+GCA_977017595.1	ncbi	Maristentor dinoferus	Ciliophora	Heterotrichida	protist_density	ncbi_unannotated
+GCA_977018885.1	ncbi	Plagiopyla sp. strain F1A	Ciliophora	Plagiopylida	protist_density	ncbi_unannotated
+GCA_977020485.2	ncbi	Freudenthalidium heronense	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977035975.1	ncbi	Euplotes octocarinatus	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_977861565.1	ncbi	Mantoniella sp. RCC395	Chlorophyta	Mamiellales	protist_density	ncbi_unannotated
+GCA_977862235.1	ncbi	Dudresnaya verticillata	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_977872435.1	ncbi	Pseudoscourfieldia sp. RCC10579	Chlorophyta	Pseudoscourfieldiales	protist_density	ncbi_unannotated
+GCA_977880125.1	ncbi	Chloropicon sp. RCC7702	Chlorophyta	Chloropicales	protist_density	ncbi_unannotated
+GCA_977966335.1	ncbi	Plagiopyla sp. F26	Ciliophora	Plagiopylida	protist_density	ncbi_unannotated
+GCA_977966355.1	ncbi	Paramecium deuterobursaria	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_977966395.1	ncbi	Paramecium tetratobursaria	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_977966405.1	ncbi	Spirorhynchus verrucosus	Ciliophora	Muranotrichida	protist_density	ncbi_unannotated
+GCA_977966515.1	ncbi	Bodo sp.	Euglenozoa	Eubodonida	protist_density	ncbi_annotated
+GCA_977969835.1	ncbi	Symbiodinium sp. clade D	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977969885.1	ncbi	Gerakladium sp. JEP-2021	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977969955.2	ncbi	Symbiodinium sp. 240-249	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977969985.1	ncbi	Asterionellopsis sp. RCC1712	Bacillariophyta	Rhaphoneidales	protist_density	ncbi_unannotated
+GCA_978015465.1	ncbi	Sargassum wightii	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_978019225.1	ncbi	Delisea pulchra	Rhodophyta	Bonnemaisoniales	new_order	ncbi_annotated
+GCA_978020535.1	ncbi	Helminthora divaricata	Rhodophyta	Nemaliales	new_order	ncbi_unannotated
+GCA_978021015.2	ncbi	Penicillus lamourouxii	Chlorophyta	Bryopsidales	protist_density	ncbi_unannotated
+GCA_978041885.1	ncbi	Pelagomonas sp. RCC986	Pelagophyceae	Pelagomonadales	protist_density	ncbi_unannotated
+GCA_978143355.2	ncbi	Acanthamoeba sp. GP39-C1	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_978489235.1	ncbi	Plagiogrammopsis vanheurckii	Bacillariophyta	Cymatosirales	protist_density	ncbi_unannotated
+GCA_978795795.1	ncbi	Hydrurus foetidus	Chrysophyceae	Hydrurales	new_order	ncbi_unannotated
+GCA_979252865.1	ncbi	Pyramimonas sp. RCC4209	Chlorophyta	Pyramimonadales	protist_density	ncbi_unannotated
+GCA_979612505.1	ncbi	Freudenthalidium endolithicum	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_980268085.1	ncbi	Tetraselmis sp. RCC6047	Chlorophyta	Chlorodendrales	protist_density	ncbi_unannotated
+GCA_980437035.1	ncbi	Alsidium corallinum	Rhodophyta	Ceramiales	protist_density	ncbi_unannotated
+GCA_980645855.1	ncbi	Paramecium sexaurelia	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_980646935.1	ncbi	Paramecium biaurelia	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_980915175.1	ncbi	Tabularia sp. RCC1743	Bacillariophyta	Fragilariales	protist_density	ncbi_unannotated
+GCA_981451205.1	ncbi	Caulerpa prolifera	Chlorophyta	Bryopsidales	protist_density	ncbi_unannotated
+GCA_981602585.1	ncbi	Porphyra dioica	Rhodophyta	Bangiales	protist_density	ncbi_annotated
+GCA_981691865.1	ncbi	Porphyra linearis	Rhodophyta	Bangiales	protist_density	ncbi_annotated
+GCA_982374245.1	ncbi	Cryptomonas baltica	Cryptophyceae	Cryptomonadales	protist_density	ncbi_unannotated
+GCA_982384165.1	ncbi	Lithophyllum stictiforme	Rhodophyta	Corallinales	protist_density	ncbi_unannotated
+GCA_982494125.1	ncbi	Chaetopeltis orbicularis	Chlorophyta	Chaetopeltidales	new_order	ncbi_unannotated
+GCA_982552305.1	ncbi	Pseudochloris wilhelmii	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_982557675.1	ncbi	Meristiella gelidium	Rhodophyta	Gigartinales	protist_density	ncbi_unannotated
+GCA_982586505.1	ncbi	Psammodictyon sp. RCC7710	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_982935615.1	ncbi	Breviolum psygmophilum	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_982936675.1	ncbi	Paramoeba invadens	Discosea	Dactylopodida	protist_density	ncbi_unannotated
+GCA_983203555.1	ncbi	Sphaerocystis schroeteri	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_984074515.1	ncbi	Euplotes aediculatus	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_984579735.1	ncbi	Chloropicon sieburthii	Chlorophyta	Chloropicales	protist_density	ncbi_unannotated
+GCA_984582945.1	ncbi	Minidiscus variabilis	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_984658155.1	ncbi	Chlorochytrium lemnae	Chlorophyta	Chlamydomonadales	protist_density	ncbi_unannotated
+GCA_986264825.1	ncbi	Minidiscus spinulatus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_986264995.1	ncbi	Thalassiosira sp. RCC11478	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_986450015.1	ncbi	Hyalosira sp. RCC1860	Bacillariophyta	Rhabdonematales	protist_density	ncbi_unannotated
+GCA_987342285.1	ncbi	Pseudochloris sp. RCC4743	Chlorophyta	Chlorellales	protist_density	ncbi_unannotated
+GCA_988225505.1	ncbi	Mediolabrus comicus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_988277055.1	ncbi	Gomphonema sp. RCC431	Bacillariophyta	Cymbellales	new_order	ncbi_unannotated
+GCA_988277065.1	ncbi	Aureoumbra sp. RCC10688	Pelagophyceae	Sarcinochrysidales	protist_density	ncbi_unannotated
+GCA_988277115.1	ncbi	Halimeda cylindracea	Chlorophyta	Bryopsidales	protist_density	ncbi_unannotated
+GCA_988290205.1	ncbi	Staurosirella pinnata	Bacillariophyta	Staurosirales	new_order	ncbi_unannotated
+GCA_988427225.1	ncbi	Fragilariaceae sp. RCC3059	Bacillariophyta	Fragilariales	protist_density	ncbi_unannotated
+GCF_000194455.1	ncbi	Cryptomonas paramaecium	Cryptophyceae	Cryptomonadales	protist_density	ncbi_few_genes
+GCF_028658345.1	ncbi	Babesia duncani	Apicomplexa	Piroplasmida	protist_density	ncbi_annotated
+GCA_000143045.1	p10k	Globisporangium ultimum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_000211355.2	p10k	Astrammina rara	Foraminifera		protist_density	ncbi_unannotated
+GCA_000231825.2	p10k	Tetrahymena elliotti	Ciliophora	Hymenostomatida	protist_density	ncbi_unannotated
+GCA_000231845.2	p10k	Tetrahymena malaccensis	Ciliophora	Hymenostomatida	protist_density	ncbi_unannotated
+GCA_000252605.1	p10k	Pseudoperonospora cubensis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000260095.1	p10k	Tetrahymena borealis	Ciliophora	Hymenostomatida	protist_density	ncbi_unannotated
+GCA_000277465.1	p10k	Dictyostelium intermedium	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_000277485.1	p10k	Dictyostelium firmibasis	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_000286095.1	p10k	Chroomonas mesostigmatica	Cryptophyceae	Pyrenomonadales	protist_density	ncbi_few_genes
+GCA_000318465.1	p10k	Phytophthora lateralis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000331125.1	p10k	Phytomonas serpens	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000331325.1	p10k	Crithidia fasciculata	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000333855.1	p10k	Endotrypanum monterogeii	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000387425.2	p10k	Globisporangium irregulare	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_000387465.2	p10k	Globisporangium iwayamae	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_000409445.1	p10k	Leishmania sp. MAR LEM2494	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000410695.1	p10k	Leishmania arabica	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000410715.1	p10k	Leishmania tropica	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000413255.3	p10k	Badhamia polycephala	Evosea	Physariida	protist_density	ncbi_unannotated
+GCA_000438535.1	p10k	Leishmania amazonensis	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000439335.1	p10k	Phytophthora x alni	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000441995.1	p10k	Leishmania turanica	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000443025.1	p10k	Leishmania gerbilli	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000443045.1	p10k	Phytophthora x cambivora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000444285.1	p10k	Leishmania aethiopica	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000468175.1	p10k	Phytophthora cryptogea	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000482105.1	p10k	Crithidia acanthocephali	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000482125.1	p10k	Strigomonas galati	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000482165.1	p10k	Strigomonas oncopelti	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000482185.1	p10k	Angomonas desouzai	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000482205.1	p10k	Herpetomonas muscarum	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000498555.1	p10k	Heterococcus sp. DN1	Xanthophyceae	Tribonematales	protist_density	ncbi_unannotated
+GCA_000500225.1	p10k	Phytophthora pinifolia	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000635995.1	p10k	Lotmaria passim	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_000715435.1	p10k	Paramecium caudatum	Ciliophora	Peniculida	protist_density	ncbi_unannotated
+GCA_000727475.1	p10k	Sarcocystis neurona	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_000751395.1	p10k	Phytophthora pisi	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_000818945.1	p10k	Schizochytrium sp. CCTCC M209059	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_000826245.1	p10k	Acanthamoeba astronyxis	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826265.1	p10k	Acanthamoeba culbertsoni	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826285.1	p10k	Acanthamoeba lenticulata	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826305.1	p10k	Acanthamoeba healyi	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826325.1	p10k	Acanthamoeba palestinensis	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826345.1	p10k	Acanthamoeba polyphaga	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826365.1	p10k	Acanthamoeba royreba	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826385.1	p10k	Acanthamoeba rhysodes	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826405.1	p10k	Acanthamoeba divionensis	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826425.1	p10k	Acanthamoeba lugdunensis	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826445.1	p10k	Acanthamoeba quina	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826465.1	p10k	Acanthamoeba mauritaniensis	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826505.1	p10k	Acanthamoeba pearcei	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_000826945.1	p10k	Eimeria nieschulzi	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_000831705.1	p10k	Cryptosporidium sp. chipmunk LX-2015	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_000963365.1	p10k	Blastocystis sp. subtype 2	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_000963385.1	p10k	Blastocystis sp. subtype 3	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_000963415.1	p10k	Blastocystis sp. subtype 6	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_000963455.1	p10k	Blastocystis sp. subtype 8	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_000963465.1	p10k	Blastocystis sp. subtype 9	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_000981925.1	p10k	Leishmania sp. AIIMS/LM/SS/PKDL/LD-974	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_001077455.1	p10k	Babesia divergens	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_001272955.1	p10k	Urostyla sp. PUJRC_G1	Ciliophora	Urostylida	protist_density	ncbi_unannotated
+GCA_001272965.1	p10k	Paraurostyla sp. PUJRC_G6	Ciliophora	Stichotrichida	new_order	ncbi_unannotated
+GCA_001272975.1	p10k	Laurentiella sp. PUJRC_G5	Ciliophora	Sporadotrichida	protist_density	ncbi_unannotated
+GCA_001273295.1	p10k	Tetmemena sp. SeJ-2015	Ciliophora	Sporadotrichida	protist_density	ncbi_unannotated
+GCA_001314375.1	p10k	Phytophthora podocarpi	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_001314425.1	p10k	Phytophthora pluvialis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_001314435.1	p10k	Phytophthora agathidicida	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_001462505.1	p10k	Aurantiochytrium sp. T66	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_001593455.1	p10k	Cryptosporidium baileyi	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_001600475.1	p10k	Pilasporangium apinafurcum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_001614225.1	p10k	Nannochloropsis limnetica	Eustigmatophyceae	Eustigmatales	protist_density	ncbi_unannotated
+GCA_001625125.1	p10k	Haemoproteus tartakovskyi	Apicomplexa	Haemosporida	protist_density	ncbi_unannotated
+GCA_001653735.1	p10k	Uroleptopsis citrina	Ciliophora	Urostylida	protist_density	ncbi_unannotated
+GCA_001712635.1	p10k	Phytophthora sp. Chile5	Oomycota	Peronosporales	protist_density	ncbi_annotated
+GCA_001724265.1	p10k	Rhizaria sp. SCN 62-66	Sar		protist_density	ncbi_unannotated
+GCA_001887855.1	p10k	Sclerospora graminicola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_001922765.1	p10k	Pythium periplocum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_002025285.1	p10k	Acanthamoeba comandoni	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_002081555.1	p10k	Protostelium mycophagum	Evosea	Protosteliida	protist_density	ncbi_unannotated
+GCA_002087855.1	p10k	Entodinium caudatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_002099245.1	p10k	Peronospora tabacina	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_002151225.1	p10k	Paramoeba pemaquidensis	Discosea	Dactylopodida	protist_density	ncbi_unannotated
+GCA_002154235.1	p10k	Thraustochytrium sp. ATCC 26185	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_002216535.1	p10k	Crithidia mellificae	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_002216585.1	p10k	Crithidia bombi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_002245135.1	p10k	Proteromonas lacertae	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_002247145.1	p10k	Phytophthora plurivora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_002256025.1	p10k	Asterionella formosa	Bacillariophyta	Tabellariales	new_order	ncbi_unannotated
+GCA_002271815.1	p10k	Eimeria falciformis	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_002288995.1	p10k	Phytophthora colocasiae	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_002812785.1	p10k	Phytophthora litchii	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_002914575.1	p10k	Entamoeba moshkovskii	Evosea	Mastigamoebida	protist_density	ncbi_unannotated
+GCA_002921335.1	p10k	Paratrypanosoma confusum	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_003116975.1	p10k	Aurantiochytrium sp. KH105	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_003297005.1	p10k	Symbiodinium sp. clade A	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_003297045.1	p10k	Cladocopium sp. clade C	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_003354225.1	p10k	Globobulimina sp.	Foraminifera	Rotaliida	protist_density	ncbi_unannotated
+GCA_003640485.1	p10k	Plasmopara obducens	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_003664525.1	p10k	Leishmania guyanensis	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_003667245.1	p10k	Heterostelium multicystogenum	Evosea	Acytosteliales	protist_density	ncbi_unannotated
+GCA_003667305.1	p10k	Speleostelium caveatum	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_003671325.1	p10k	Trypanosomatidae sp. JR-2017a	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_003676415.1	p10k	Plasmopara muralis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_003693705.1	p10k	Polymyxa betae	Endomyxa	Plasmodiophorida	protist_density	ncbi_unannotated
+GCA_003730235.1	p10k	Pythium guiyangense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_003991265.1	p10k	Pseudoperonospora humuli	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_004332575.1	p10k	Aurantiochytrium acetophilum	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_004335455.1	p10k	Nannochloropsis oculata	Eustigmatophyceae	Eustigmatales	protist_density	ncbi_unannotated
+GCA_004335815.1	p10k	Halamphora sp. MG8b	Bacillariophyta	Naviculales	protist_density	ncbi_unannotated
+GCA_004335955.1	p10k	Halamphora sp. AAB	Bacillariophyta	Naviculales	protist_density	ncbi_unannotated
+GCA_004337795.1	p10k	Cryptosporidium viatorum	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_004337835.1	p10k	Cryptosporidium cuniculus	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_004369235.1	p10k	Perkinsus sp. BL_2016	Perkinsozoa	Perkinsida	protist_density	ncbi_few_genes
+GCA_004523865.1	p10k	Nephromyces sp. ex Molgula occidentalis	Apicomplexa	Nephromycida	protist_density	ncbi_unannotated
+GCA_004764655.1	p10k	Ectocarpus sp. Ec32	Phaeophyceae	Ectocarpales	protist_density	ncbi_unannotated
+GCA_004764695.1	p10k	Schizochytrium sp. TIO01	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_006503475.1	p10k	Stentor roeselii	Ciliophora	Heterotrichida	protist_density	ncbi_unannotated
+GCA_006510565.1	p10k	Diophrys appendiculata	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_006510595.1	p10k	Pseudokeronopsis carnea	Ciliophora	Urostylida	protist_density	ncbi_unannotated
+GCA_007655245.1	p10k	Phytophthora citricola	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_008369845.1	p10k	Trichomonas gallinae	Parabasalia	Trichomonadida	protist_density	ncbi_unannotated
+GCA_008553785.1	p10k	Phytophthora melonis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_008632985.1	p10k	Psammoneis japonica	Bacillariophyta	Plagiogrammales	new_order	ncbi_unannotated
+GCA_009767595.1	p10k	Symbiodinium kawagutii	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_010367165.1	p10k	Bacillariophyta sp.	Bacillariophyta		protist_density	ncbi_unannotated
+GCA_010577775.1	p10k	Strombidium stylifer	Ciliophora		protist_density	ncbi_unannotated
+GCA_011320135.1	p10k	Phytophthora betacei	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_011947325.1	p10k	Phytophthora macrochlamydospora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_011947335.1	p10k	Phytophthora constricta	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_011947345.1	p10k	Phytophthora quininea	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_012295475.1	p10k	Phytophthora gonapodyides	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_012656075.1	p10k	Phytophthora hibernalis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_012862495.1	p10k	Thraustochytrium aureum	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_012862575.1	p10k	Parietichytrium sp. I65-24A	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_013306675.1	p10k	Thraustochytrium sp. TN22	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_013375675.1	p10k	Dictyostelium rosarium	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_013375695.1	p10k	Dictyostelium brefeldianum	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_013420745.1	p10k	Pseudokeronopsis flava	Ciliophora	Urostylida	protist_density	ncbi_unannotated
+GCA_014466935.1	p10k	Leishmania chagasi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_014706115.1	p10k	Phytophthora castanetorum	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_014706125.1	p10k	Phytophthora ohioensis (nom. inval.)	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_014706135.1	p10k	Phytophthora tubulina	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_014706145.1	p10k	Phytophthora sp. ST_20190627	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_014706215.1	p10k	Phytophthora versiformis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_014849475.1	p10k	Fucus vesiculosus	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_015143705.1	p10k	Dinobryon sp. LO226KS	Chrysophyceae	Chromulinales	protist_density	ncbi_unannotated
+GCA_015143735.1	p10k	Synura sp. LO234KE	Synurophyceae	Synurales	protist_density	ncbi_unannotated
+GCA_015144975.1	p10k	Epipyxis sp. PR26KG	Chrysophyceae	Chromulinales	protist_density	ncbi_unannotated
+GCA_015145745.1	p10k	Poterioochromonas sp. DS	Synurophyceae	Ochromonadales	protist_density	ncbi_unannotated
+GCA_015146115.1	p10k	Spumella sp. AR4D6	Chrysophyceae	Chromulinales	protist_density	ncbi_unannotated
+GCA_015146655.1	p10k	Ochromonas danica	Chrysophyceae	Chromulinales	protist_density	ncbi_unannotated
+GCA_015252635.1	p10k	Dictyostelium capitatum	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_015252675.1	p10k	Dictyostelium gargantuum	Evosea	Dictyosteliales	protist_density	ncbi_unannotated
+GCA_015657535.1	p10k	Nephromyces sp. MM_2019	Apicomplexa	Nephromycida	protist_density	ncbi_unannotated
+GCA_016169925.1	p10k	Phytophthora vignae	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_016643115.1	p10k	Trypanosomatidae sp. JR-2017b	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_018295905.1	p10k	Euplotes sp.	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_018606705.1	p10k	Malawimonas sp.	Malawimonada	Malawimonadida	protist_density	ncbi_unannotated
+GCA_018683835.1	p10k	Porcisia deanei	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_019188245.1	p10k	Novymonas esmeraldas	Euglenozoa	Trypanosomatida	protist_density	ncbi_annotated
+GCA_019593585.1	p10k	Nitzschia palea	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_019693425.1	p10k	Fistulifera pelliculosa	Bacillariophyta	Naviculales	protist_density	ncbi_unannotated
+GCA_019695575.1	p10k	Angomonas ambiguus	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_020086505.1	p10k	Thalassiosira sundarbana	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_020283715.1	p10k	Cytauxzoon felis	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_020509355.1	p10k	Blechomonas ayalai	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_020976625.1	p10k	Pythium myriotylum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_021439945.1	p10k	Euplotes woodruffi	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021439955.1	p10k	Certesia quadrinucleata	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021439965.1	p10k	Uronychia setigera	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021440005.1	p10k	Euplotes weissei	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021440025.1	p10k	Euplotes parawoodruffi	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021441625.1	p10k	Diophrys sp. 3 WChen-2021	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021441645.1	p10k	Uronychia binucleata	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_021441665.1	p10k	Euplotes cf. woodruffi 2 WChen-2021	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_022244645.1	p10k	Thraustochytrium striatum	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_022496025.1	p10k	Willaertia magna	Heterolobosea	Acrasida	protist_density	ncbi_unannotated
+GCA_023091115.1	p10k	Trypanosomatidae sp. Fi-14	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_023333695.1	p10k	Globisporangium yorkense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333705.1	p10k	Globisporangium viniferum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333735.1	p10k	Globisporangium takayamanum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333755.1	p10k	Globisporangium uncinulatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333775.1	p10k	Pythium sp. CBS 101876	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333795.1	p10k	Globisporangium rhizosaccharum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333815.1	p10k	Globisporangium recalcitrans	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333825.1	p10k	Globisporangium radiosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333865.1	p10k	Globisporangium perplexum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333885.1	p10k	Globisporangium parvum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023333955.1	p10k	Globisporangium paroecandrum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334005.1	p10k	Globisporangium orthogonon	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334015.1	p10k	Globisporangium paddicum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334035.1	p10k	Globisporangium okanoganense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334055.1	p10k	Globisporangium ornacarpum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334075.1	p10k	Globisporangium nunn	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334085.1	p10k	Globisporangium middletonii	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334105.1	p10k	Globisporangium nodosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334115.1	p10k	Globisporangium megalacanthum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334135.1	p10k	Globisporangium erinaceum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334155.1	p10k	Globisporangium heterothallicum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334175.1	p10k	Globisporangium debaryanum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334195.1	p10k	Globisporangium emineosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334215.1	p10k	Globisporangium cystogenes	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334245.1	p10k	Globisporangium cederbergense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334255.1	p10k	Globisporangium cylindrosporum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334275.1	p10k	Globisporangium carolinianum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334305.1	p10k	Globisporangium canariense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334315.1	p10k	Globisporangium alternatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334355.1	p10k	Globisporangium abappressorium	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334365.1	p10k	Globisporangium acanthophoron	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334395.1	p10k	Phytopythium sindhum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334415.1	p10k	Phytopythium chamaehyphon	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334535.1	p10k	Pythium vanterpoolii	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334545.1	p10k	Salisapilia sapeloensis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_023334555.1	p10k	Elongisporangium undulatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334575.1	p10k	Pythium volutum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334595.1	p10k	Pythium utonaiense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334615.1	p10k	Pythium torulosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334975.1	p10k	Globisporangium sylvaticum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023334995.1	p10k	Pythium sukuiense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335535.1	p10k	Globisporangium spinosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335655.1	p10k	Globisporangium spiculum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335675.1	p10k	Globisporangium solare	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335835.1	p10k	Elongisporangium senticosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335855.1	p10k	Pythium scleroteichum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335875.1	p10k	Elongisporangium prolatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335885.1	p10k	Pythium porphyrae	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335895.1	p10k	Pythium rishiriense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335905.1	p10k	Pythium pyrilobum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335925.1	p10k	Pythium phragmitis	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023335935.1	p10k	Pythium phragmiticola	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336015.1	p10k	Pythium ornamentatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336035.1	p10k	Pythium plurisporium	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336095.1	p10k	Pythium pectinolyticum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336105.1	p10k	Pythium lycopersici	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336125.1	p10k	Globisporangium mamillatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336165.1	p10k	Pythium monospermum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336175.1	p10k	Globisporangium lucens	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336225.1	p10k	Pythium hydnosporum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336255.1	p10k	Pythium graminicola	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336285.1	p10k	Pythium grandisporangium	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336295.1	p10k	Pythium folliculosum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336345.1	p10k	Pythium inflatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336355.1	p10k	Pythium dissotocum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336395.1	p10k	Elongisporangium dimorphum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336405.1	p10k	Globisporangium echinulatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336425.1	p10k	Phytopythium cucurbitacearum (nom. inval.)	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023336445.1	p10k	Pythium dissimile	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337495.1	p10k	Pythium diclinum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337535.1	p10k	Globisporangium cryptoirregulare	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337545.1	p10k	Pythium coloratum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337575.1	p10k	Pythium chondricola	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337595.1	p10k	Globisporangium camurandrum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337615.1	p10k	Pythium brachiatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337735.1	p10k	Pythium biforme	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337755.1	p10k	Pythium aristosporum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337775.1	p10k	Pythium aquatile	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337805.1	p10k	Globisporangium barbulae	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337825.1	p10k	Globisporangium apiculatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337875.1	p10k	Pythium apleroticum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337905.1	p10k	Pythium amasculinum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337915.1	p10k	Pythium angustatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337935.1	p10k	Elongisporangium anandrum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023337975.1	p10k	Phytopythium ostracodes	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338025.1	p10k	Phytopythium oedochilum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338055.1	p10k	Phytopythium mirpurense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338065.1	p10k	Phytopythium montanum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338075.1	p10k	Phytopythium litorale	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338115.1	p10k	Phytopythium boreale	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338125.1	p10k	Phytopythium aichiense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338135.1	p10k	Phytopythium kandeliae	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338175.1	p10k	Phytopythium delawarense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338185.1	p10k	Lagenidium sp. CBS 127285	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_023338205.1	p10k	Halophytophthora polymorphica	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_023338225.1	p10k	Halophytophthora batemanensis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_023345645.1	p10k	Thalassiosira sp.	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_023345925.1	p10k	Vannella sp.	Discosea		protist_density	ncbi_unannotated
+GCA_023345975.1	p10k	Ochromonas sp.	Chrysophyceae	Chromulinales	protist_density	ncbi_unannotated
+GCA_023346065.1	p10k	Eukaryota sp.	unclassified eukaryotes		protist_density	ncbi_unannotated
+GCA_023346165.1	p10k	Fragilariophycidae sp.	Bacillariophyta		protist_density	ncbi_unannotated
+GCA_023658685.1	p10k	Schmidingerella meunieri	Ciliophora	Tintinnida	protist_density	ncbi_unannotated
+GCA_023783155.1	p10k	Ophryoscolex caudatus	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023783175.1	p10k	Diplodinium dentatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023783215.1	p10k	Enoploplastron triloricatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023783255.1	p10k	Ostracodinium gracile	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023783315.1	p10k	Polyplastron multivesiculatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023805455.1	p10k	Dasytricha ruminantium	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_023805485.1	p10k	Epidinium cattanei	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023805525.1	p10k	Ostracodinium dentatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023805565.1	p10k	Diplodinium flabellum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023805655.1	p10k	Isotricha sp. YL-2021b	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_023805665.1	p10k	Entodinium bursa	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023805705.1	p10k	Epidinium caudatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023805755.1	p10k	Eremoplastron rostratum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023806865.1	p10k	Isotricha sp. YL-2021a	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_023806885.1	p10k	Isotricha intestinalis	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_023806925.1	p10k	Isotricha prostoma	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_023807265.1	p10k	Metadinium minorum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_023807305.1	p10k	Entodinium longinucleatum	Ciliophora	Entodiniomorphida	new_order	ncbi_unannotated
+GCA_024679045.1	p10k	Phytophthora brassicae	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024679075.1	p10k	Phytophthora uliginosa	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024679115.1	p10k	Phytophthora pistaciae	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024679135.1	p10k	Phytophthora foliorum	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024679175.1	p10k	Phytophthora cajani	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024679275.1	p10k	Phytophthora niederhauseri	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024679295.1	p10k	Phytophthora parvispora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_024741955.1	p10k	Nannochloropsis sp. QH25	Eustigmatophyceae	Eustigmatales	protist_density	ncbi_unannotated
+GCA_025330925.1	p10k	Haplosporidium pinnae	Endomyxa	Haplosporida	new_order	ncbi_unannotated
+GCA_026419775.1	p10k	Acrasis kona	Heterolobosea	Acrasida	protist_density	ncbi_annotated
+GCA_026724395.1	p10k	Theileria sp. buffalo	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_026936335.1	p10k	Mantamonas sphyraenae	CRuMs		protist_density	ncbi_unannotated
+GCA_027406465.1	p10k	Blastocystis sp. subtype 7	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_027475705.1	p10k	Pythium catenulatum	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_027475725.1	p10k	Pythium rhizo-oryzae	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_027943245.1	p10k	Acanthamoeba sp. SK_2022b	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_027943295.1	p10k	Acanthamoeba sp. SK_2022a	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_027944975.1	p10k	Acanthamoeba sp. SK_2022c	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_028554745.1	p10k	Blastocrithidia nonstop	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_029379255.1	p10k	Theileria luwenshuni	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_029452305.1	p10k	Hyaloperonospora parasitica	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_029747635.1	p10k	Cryptosporidium sp. SCAU42500	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_030078075.1	p10k	Crithidia sp. LVH-60A	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030141585.1	p10k	Ophryocystis elektroscirrha	Apicomplexa	Neogregarinorida	new_order	ncbi_unannotated
+GCA_030159295.1	p10k	Thraustochytriaceae sp. 12B	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_030347455.1	p10k	Kentomonas sorsogonicus	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030463285.1	p10k	Phytophthora europaea	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_030849045.1	p10k	Wallacemonas rigidus	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849055.1	p10k	Crithidia thermophila	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849065.1	p10k	Jaenimonas drosophilae	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849075.1	p10k	Zelonia costaricensis	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849085.1	p10k	Borovskyia barvae	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849525.1	p10k	Babesia gibsoni	Apicomplexa	Piroplasmida	protist_density	ncbi_annotated
+GCA_030849605.1	p10k	Wallacemonas sp. 195SL	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849615.1	p10k	Wallacemonas collosoma	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849625.1	p10k	Wallacemonas sp. TrypX	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849635.1	p10k	Wallacemonas sp. MBr04	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849645.1	p10k	Wallacemonas sp. Wsd	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849675.1	p10k	Trypanosoma platydactyli	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849715.1	p10k	Trypanosoma mega	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849725.1	p10k	Trypanosoma boissoni	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849745.1	p10k	Trypanosoma scelopori	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849755.1	p10k	Trypanosoma avium	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849805.1	p10k	Sergeia podlipaevii	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849815.1	p10k	Vickermania spadyakhi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849825.1	p10k	Herpetomonas tarakana	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849835.1	p10k	Herpetomonas samuelpessoai	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_030849845.1	p10k	Crithidia brevicula	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_031213475.1	p10k	Nereocystis luetkeana	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_031305395.1	p10k	Phytophthora citrophthora	Oomycota	Peronosporales	protist_density	ncbi_annotated
+GCA_031892065.1	p10k	Cryptosporidium sp. 43IA8	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_032158285.1	p10k	Phytophthora sansomeana	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_032270885.1	p10k	Saccharina sessilis	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_032273045.1	p10k	Chloridella minuta	Xanthophyceae	Mischococcales	new_order	ncbi_unannotated
+GCA_032273145.1	p10k	Pterygophora californica	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_032273165.1	p10k	Chlorellidium tetrabotrys	Xanthophyceae	Mischococcales	new_order	ncbi_unannotated
+GCA_032358255.1	p10k	Heterotrichella gracilis	Xanthophyceae	Tribonematales	protist_density	ncbi_unannotated
+GCA_032358265.1	p10k	Vaucheria bursata	Xanthophyceae	Vaucheriales	protist_density	ncbi_unannotated
+GCA_032358315.1	p10k	Ophiocytium majus	Xanthophyceae	Mischococcales	new_order	ncbi_unannotated
+GCA_032432875.1	p10k	Phytophthora meadii	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_033042605.1	p10k	Pleurophycus gardneri	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_033064195.1	p10k	Blattamonas nauphoetae	Preaxostyla	Oxymonadida	protist_density	ncbi_annotated
+GCA_033557915.1	p10k	Phytophthora tentaculata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_033558005.1	p10k	Phytophthora taxon juncus	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_033558025.1	p10k	Phytophthora sp. 'mugwort'	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_035584435.1	p10k	Egregia menziesii	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_035584555.1	p10k	Cymathaere triplicata	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_036321165.1	p10k	Trypanosoma musculi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_036321185.1	p10k	Trypanosoma lewisi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_036321205.1	p10k	Trypanosoma caninum	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_036325645.1	p10k	Balantidium ctenopharyngodoni	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_036784875.1	p10k	Internoretia fryeana	Phaeophyceae	Ectocarpales	protist_density	ncbi_unannotated
+GCA_036873665.1	p10k	Laminaria sinclairii	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_036873775.1	p10k	Costaria costata	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_036873875.1	p10k	Laminaria ephemera	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_036873965.1	p10k	Neoagarum fimbriatum	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_036939335.1	p10k	Conticribra guillardii	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939355.1	p10k	Thalassiosira profunda	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939395.1	p10k	Porosira glacialis	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939435.1	p10k	Stephanodiscus minutulus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939455.1	p10k	Cyclotella distinguenda	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939495.1	p10k	Thalassiosira hispida	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939535.1	p10k	Cyclotella kingstonii	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939555.1	p10k	Discostella stelligeroides	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939575.1	p10k	Cyclotella atomus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939595.1	p10k	Thalassiosira livingstoniorum	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939605.1	p10k	Stephanocyclus meneghinianus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939635.1	p10k	Cyclotella baltica	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939655.1	p10k	Thalassiosira allenii	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939715.1	p10k	Shionodiscus oestrupii	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_036939755.1	p10k	Stephanodiscus triporus	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939895.1	p10k	Thalassiosira exigua	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939915.1	p10k	Discostella pseudostelligera	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939945.1	p10k	Thalassiosira sp. AJA248-18	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036939975.1	p10k	Cyclostephanos tholiformis	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036940065.1	p10k	Cyclotella cf. meneghiniana	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_036940105.1	p10k	Skeletonema potamos	Bacillariophyta	Thalassiosirales	protist_density	ncbi_annotated
+GCA_037039495.1	p10k	Cryptosporidium xiaoi	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_037039875.1	p10k	Miamiensis avidus	Ciliophora	Philasterida	protist_density	ncbi_unannotated
+GCA_037356235.1	p10k	Bacterosira constricta	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_037575995.1	p10k	Lingulaulax polyedra	Dinophyceae	Gonyaulacales	protist_density	ncbi_unannotated
+GCA_037576205.1	p10k	Pyrocystis lunula	Dinophyceae	Gonyaulacales	protist_density	ncbi_unannotated
+GCA_037833945.1	p10k	Alaria marginata	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_037834295.1	p10k	Postelsia palmaeformis	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_037834435.1	p10k	Laminaria setchellii	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_038050625.1	p10k	Pythium sp. MPC-2022a	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_038496445.1	p10k	Trichosphaerium sp. ATCC 40318	Discosea		protist_density	ncbi_unannotated
+GCA_039096195.1	p10k	Blastocystis sp. BT1	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_039096215.1	p10k	Blastocystis sp. NMH	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_039096225.1	p10k	Blastocystis sp. Blastoise	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_039096365.1	p10k	Blastocystis sp. JDR	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_039096925.1	p10k	Blastocystis sp. DL	Bigyra	Opalinata	protist_density	ncbi_annotated
+GCA_039105265.1	p10k	Tritrichomonas musculus	Parabasalia	Tritrichomonadida	protist_density	ncbi_annotated
+GCA_039583845.1	p10k	Marteilia pararefringens	Endomyxa	Paramyxida	new_order	ncbi_annotated
+GCA_040182905.1	p10k	Barthelona sp. PAP020	Metamonada		protist_density	ncbi_unannotated
+GCA_040285745.1	p10k	Barthelona sp. PCE	Metamonada		protist_density	ncbi_annotated
+GCA_040285805.1	p10k	Eukaryota sp. TZLM3-RCL	unclassified eukaryotes		protist_density	ncbi_annotated
+GCA_040285825.1	p10k	Eukaryota sp. TZLM1-RC	unclassified eukaryotes		protist_density	ncbi_annotated
+GCA_040285855.1	p10k	Eukaryota sp. GEM-RC1	unclassified eukaryotes		protist_density	ncbi_annotated
+GCA_040357525.1	p10k	Bonamia ostreae	Endomyxa	Haplosporida	new_order	ncbi_annotated
+GCA_040357535.1	p10k	Paramarteilia canceri	Endomyxa	Paramyxida	new_order	ncbi_annotated
+GCA_040363505.1	p10k	Leishmania utingensis	Euglenozoa	Trypanosomatida	protist_density	ncbi_annotated
+GCA_040363515.1	p10k	Leishmania shawi	Euglenozoa	Trypanosomatida	protist_density	ncbi_annotated
+GCA_040363635.1	p10k	Leishmania naiffi	Euglenozoa	Trypanosomatida	protist_density	ncbi_annotated
+GCA_040363675.1	p10k	Leishmania lindenbergi	Euglenozoa	Trypanosomatida	protist_density	ncbi_annotated
+GCA_040581585.1	p10k	Pythium cedri	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_040966275.1	p10k	Alaria nana	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_040966315.1	p10k	Lessoniopsis littoralis	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_041146295.1	p10k	Paralia guyana	Bacillariophyta	Paraliales	new_order	ncbi_unannotated
+GCA_041154985.1	p10k	Aurantiochytrium sp. L3W	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_041155005.1	p10k	Aurantiochytrium sp. 10LW	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_041155025.1	p10k	Aurantiochytrium sp. 10W	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_041155045.1	p10k	Aurantiochytrium sp. 9LR	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_041155065.1	p10k	Aurantiochytrium sp. 8W	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_041682205.1	p10k	Leishmania cf. guyanensis/panamensis	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_041734975.1	p10k	Babesia sp.	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_042082265.1	p10k	Nothophytophthora amphigynosa	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082275.1	p10k	Phytophthora asiatica	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082295.1	p10k	Phytophthora attenuata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082345.1	p10k	Phytophthora elongata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082425.1	p10k	Phytophthora flexuosa	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082445.1	p10k	Phytophthora formosa	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082505.1	p10k	Phytophthora gibbosa	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082525.1	p10k	Phytophthora gregata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082625.1	p10k	Phytophthora intricata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082645.1	p10k	Phytophthora litoralis	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082865.1	p10k	Phytophthora nagaii	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042082885.1	p10k	Phytophthora ornamentata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042083055.1	p10k	Phytophthora pseudolactucae	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042083115.1	p10k	Phytophthora x heterohybrida	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042083155.1	p10k	Phytophthora x incrassata	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_042220005.1	p10k	Tritrichomonas sp. LL5	Parabasalia	Tritrichomonadida	protist_density	ncbi_unannotated
+GCA_043172635.1	p10k	Skeletonema sp.	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_043176875.1	p10k	Pseudo-nitzschia sp.	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_043251255.1	p10k	Phaeocystis sp.	Haptophyta	Phaeocystales	protist_density	ncbi_unannotated
+GCA_043251375.1	p10k	Geminigera sp.	Cryptophyceae	Pyrenomonadales	protist_density	ncbi_unannotated
+GCA_043251635.1	p10k	Chaetoceros sp.	Bacillariophyta	Chaetocerotales	protist_density	ncbi_unannotated
+GCA_044231605.1	p10k	Globisporangium huanghuaiense	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_045269395.1	p10k	Babesia canis	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_045837705.1	p10k	Naegleria clarki	Heterolobosea	Acrasida	protist_density	ncbi_unannotated
+GCA_046055985.1	p10k	Acanthamoeba terricola	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_046056075.1	p10k	Acanthamoeba griffini	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_046056295.1	p10k	Lafontella sp. GMO-01	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_046127205.1	p10k	Phytophthora oleae	Oomycota	Peronosporales	protist_density	ncbi_annotated
+GCA_046244995.1	p10k	Sargassum natans	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_046254795.1	p10k	Blastocrithidia triatomae	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_046255035.1	p10k	Bacillariaceae sp.	Bacillariophyta	Bacillariales	protist_density	ncbi_annotated
+GCA_046255225.1	p10k	Prymnesium sp.	Haptophyta	Prymnesiales	protist_density	ncbi_annotated
+GCA_046269345.1	p10k	Hedophyllum nigripes	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_046269565.1	p10k	Sargassum obtusifolium	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_046269665.1	p10k	Phaeostrophion irregulare	Phaeophyceae	Sphacelariales	new_order	ncbi_unannotated
+GCA_046270385.1	p10k	Sargassum fluitans	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_046270705.1	p10k	Sargassum platycarpum	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_046529125.1	p10k	Colpoda cucullus	Ciliophora	Colpodida	new_order	ncbi_unannotated
+GCA_047301545.1	p10k	Pentatrichomonas hominis	Parabasalia	Trichomonadida	protist_density	ncbi_unannotated
+GCA_047372375.1	p10k	Trichomonas sp. genotype 2a	Parabasalia	Trichomonadida	protist_density	ncbi_unannotated
+GCA_047372395.1	p10k	Trichomonas sp. genotype 1c	Parabasalia	Trichomonadida	protist_density	ncbi_unannotated
+GCA_047372865.1	p10k	Tetrahymena utriculariae	Ciliophora	Hymenostomatida	protist_density	ncbi_annotated
+GCA_047404095.1	p10k	Padina boergesenii	Phaeophyceae	Dictyotales	new_order	ncbi_unannotated
+GCA_047404155.1	p10k	Dictyopteris delicatula	Phaeophyceae	Dictyotales	new_order	ncbi_unannotated
+GCA_047430905.1	p10k	Amoebophrya sp. ex Karlodinium veneficum	Dinophyceae	Syndiniales	protist_density	ncbi_unannotated
+GCA_047456565.1	p10k	Nitzschia sp. sing1	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_047495925.1	p10k	Strombidium cf. sulcatum	Ciliophora		protist_density	ncbi_unannotated
+GCA_047655155.1	p10k	Aurantiochytrium sp. AURO_iCABeR20	Bigyra	Thraustochytrida	protist_density	ncbi_unannotated
+GCA_047748095.1	p10k	Scytosiphon lomentaria	Phaeophyceae	Ectocarpales	protist_density	ncbi_unannotated
+GCA_048569255.1	p10k	Euplotes amieti	Ciliophora	Euplotida	protist_density	ncbi_unannotated
+GCA_048772705.1	p10k	Leidyana gryllorum	Apicomplexa	Eugregarinorida	protist_density	ncbi_unannotated
+GCA_049481335.1	p10k	Obscuromonas eliasi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_049481355.1	p10k	Obscuromonas volfi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_049481365.1	p10k	Obscuromonas oborniki	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_049481415.1	p10k	Blastocrithidia frustrata	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_049481475.1	p10k	Blastocrithidia raabei	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_049901795.1	p10k	Isotricha sp. SAG1	Ciliophora	Vestibuliferida	protist_density	ncbi_unannotated
+GCA_050329265.1	p10k	Theileria haneyi	Apicomplexa	Piroplasmida	protist_density	ncbi_unannotated
+GCA_050575225.1	p10k	Plasmodium simium	Apicomplexa	Haemosporida	protist_density	ncbi_unannotated
+GCA_051313705.1	p10k	Tetramitus sp.	Heterolobosea	Acrasida	protist_density	ncbi_unannotated
+GCA_051400955.1	p10k	Epithemia clementina (nom. ined.)	Bacillariophyta	Surirellales	protist_density	ncbi_annotated
+GCA_051620835.1	p10k	Entamoeba marina	Evosea	Mastigamoebida	protist_density	ncbi_annotated
+GCA_051911505.1	p10k	Eimeria stiedae	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_051911515.1	p10k	Eimeria flavescens	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_051911535.1	p10k	Eimeria intestinalis	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_051911575.1	p10k	Eimeria magna	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_051911595.1	p10k	Eimeria media	Apicomplexa	Eucoccidiorida	protist_density	ncbi_annotated
+GCA_052056835.1	p10k	Saccharina sculpera	Phaeophyceae	Laminariales	protist_density	ncbi_unannotated
+GCA_052057305.1	p10k	Fragilariopsis sp. K-0637	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_052057345.1	p10k	Fragilariopsis sp. RCC4612	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_052057425.1	p10k	Fragilariopsis sp. RCC4608	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_052057445.1	p10k	Fragilariopsis sp. RCC4604	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_052057465.1	p10k	Fragilariopsis sp. CCMP1102	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_052575295.1	p10k	Phytophthora abietivora	Oomycota	Peronosporales	protist_density	ncbi_unannotated
+GCA_054083355.1	p10k	Pythium sp. B7052-1	Oomycota	Pythiales	protist_density	ncbi_unannotated
+GCA_054345675.1	p10k	Trypanosoma larimichthysi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_900092235.1	p10k	Rostrostelium ellipticum	Evosea	Acytosteliales	protist_density	ncbi_unannotated
+GCA_900092245.1	p10k	Acytostelium leptosomum	Evosea	Acytosteliales	protist_density	ncbi_unannotated
+GCA_900092275.1	p10k	Cavenderia deminutiva	Evosea	Acytosteliales	protist_density	ncbi_unannotated
+GCA_900128395.1	p10k	Stramenopiles sp. TOSAG23-2	Sar		protist_density	ncbi_unannotated
+GCA_900128565.1	p10k	Stramenopiles sp. TOSAG23-6	Sar		protist_density	ncbi_unannotated
+GCA_900128575.1	p10k	Stramenopiles sp. TOSAG41-1	Sar		protist_density	ncbi_unannotated
+GCA_900128585.1	p10k	Stramenopiles sp. TOSAG23-3	Sar		protist_density	ncbi_unannotated
+GCA_900240875.1	p10k	Crithidia expoeki	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_900291995.1	p10k	Licmophora abbreviata	Bacillariophyta	Licmophorales	protist_density	ncbi_unannotated
+GCA_900642245.1	p10k	Fragilaria radians	Bacillariophyta	Fragilariales	protist_density	ncbi_unannotated
+GCA_902369305.1	p10k	Leishmania adleri	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_902749335.1	p10k	Acanthamoeba triangularis	Discosea	Longamoebia	protist_density	ncbi_unannotated
+GCA_904066245.1	p10k	Eimeria sp. OTU-Y	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_904066265.1	p10k	Eimeria zaria	Apicomplexa	Eucoccidiorida	protist_density	ncbi_unannotated
+GCA_935749045.1	p10k	uncultured Blastocystis sp.	Bigyra	Opalinata	protist_density	ncbi_unannotated
+GCA_935750815.1	p10k	uncultured eukaryote	environmental samples		protist_density	ncbi_unannotated
+GCA_937625935.1	p10k	Tetramitus jugosus	Heterolobosea	Acrasida	protist_density	ncbi_unannotated
+GCA_937871795.1	p10k	uncultured Bacillariales	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_946699065.1	p10k	Loxodes magnus	Ciliophora	Loxodida	new_order	ncbi_unannotated
+GCA_946965045.1	p10k	Epithemia pelagica	Bacillariophyta	Surirellales	protist_density	ncbi_unannotated
+GCA_947331455.1	p10k	Plasmodium cf. malariae	Apicomplexa	Haemosporida	protist_density	ncbi_unannotated
+GCA_947538825.1	p10k	uncultured Thalassiosira	Bacillariophyta	Thalassiosirales	protist_density	ncbi_unannotated
+GCA_947538835.1	p10k	uncultured Chrysochromulina	Haptophyta	Prymnesiales	protist_density	ncbi_unannotated
+GCA_947538865.1	p10k	uncultured Cryptomonadales	Cryptophyceae	Cryptomonadales	protist_density	ncbi_unannotated
+GCA_947596155.1	p10k	uncultured Oligohymenophorea	Ciliophora		protist_density	ncbi_unannotated
+GCA_949319515.1	p10k	uncultured ciliate	Ciliophora		protist_density	ncbi_unannotated
+GCA_949751825.1	p10k	Blepharisma undulans	Ciliophora	Heterotrichida	protist_density	ncbi_unannotated
+GCA_951393995.1	p10k	Nitzschia sp. DOCU1	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_956465555.1	p10k	Nitzschia sp. pyKryTriq1	Bacillariophyta	Bacillariales	protist_density	ncbi_unannotated
+GCA_963988835.1	p10k	Hexamita inflata	Fornicata	Diplomonadida	protist_density	ncbi_annotated
+GCA_964019375.1	p10k	Flectonema sp. DT1601	Euglenozoa	Diplonemida	protist_density	ncbi_unannotated
+GCA_964019655.1	p10k	Perkinsela sp. pyNocScin1	Euglenozoa	Prokinetoplastida	protist_density	ncbi_unannotated
+GCA_964026335.1	p10k	uncultured Cafeteriaceae	Bigyra	Bicosoecida	protist_density	ncbi_unannotated
+GCA_964035565.1	p10k	Rhynchopus sp. YZ270_cl-10	Euglenozoa	Diplonemida	protist_density	ncbi_unannotated
+GCA_964197905.1	p10k	Trypanosoma pestanai	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_964197915.1	p10k	Trypanosoma erneyi	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_964197925.1	p10k	Trypanosoma suis	Euglenozoa	Trypanosomatida	protist_density	ncbi_unannotated
+GCA_964200075.1	p10k	Sphacelaria rigidula	Phaeophyceae	Sphacelariales	new_order	ncbi_annotated
+GCA_964200085.1	p10k	Ectocarpus sp. 13 AM-2016	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200185.1	p10k	Choristocarpus tenellus	Phaeophyceae	Sphacelariales	new_order	ncbi_annotated
+GCA_964200195.1	p10k	Phaeothamnion confervicola	Phaeothamniophyceae	Phaeothamniales	new_order	ncbi_annotated
+GCA_964200235.1	p10k	Discosporangium mesarthrocarpum	Phaeophyceae	Sphacelariales	new_order	ncbi_annotated
+GCA_964200265.2	p10k	Ectocarpus sp. 12 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200295.1	p10k	Pylaiella littoralis	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200345.1	p10k	Ascophyllum nodosum	Phaeophyceae	Fucales	new_order	ncbi_annotated
+GCA_964200375.1	p10k	Ectocarpus sp. 6 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200425.1	p10k	Chrysoparadoxa australica	Sar		protist_density	ncbi_annotated
+GCA_964200485.1	p10k	Ectocarpus sp. 4 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_964200495.1	p10k	Ectocarpus sp. 8 AP-2014	Phaeophyceae	Ectocarpales	protist_density	ncbi_annotated
+GCA_965112735.1	p10k	Phaeosaccion multiseriatum	Phaeosacciophyceae	Phaeosacciales	new_order	ncbi_unannotated
+GCA_965119555.1	p10k	Cryptomonas pyrenoidifera	Cryptophyceae	Cryptomonadales	protist_density	ncbi_unannotated
+GCA_965120255.1	p10k	Rhinomonas nottbeckii	Cryptophyceae	Pyrenomonadales	protist_density	ncbi_unannotated
+GCA_965120265.1	p10k	Rhodomonas lacustris	Cryptophyceae	Pyrenomonadales	protist_density	ncbi_unannotated
+GCA_965120275.1	p10k	Storeatula major	Cryptophyceae	Pyrenomonadales	protist_density	ncbi_unannotated
+GCA_965178095.1	p10k	Bilabrum cf. latius	Bigyra	Bicosoecida	protist_density	ncbi_unannotated
+GCA_965233945.1	p10k	Cryptomonas borealis	Cryptophyceae	Cryptomonadales	protist_density	ncbi_unannotated
+GCA_965240325.1	p10k	Rebecca billardiae	Haptophyta	Pavlovales	protist_density	ncbi_unannotated
+GCA_965279495.1	p10k	Symbiodinium tridacnidarum	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_965615335.1	p10k	Ericaria zosteroides	Phaeophyceae	Fucales	new_order	ncbi_unannotated
+GCA_965644295.1	p10k	Paraphysomonas bandaiensis	Chrysophyceae	Chromulinales	protist_density	ncbi_unannotated
+GCA_965644315.1	p10k	Caecitellus pseudoparvulus	Bigyra	Bicosoecida	protist_density	ncbi_unannotated
+GCA_965644455.1	p10k	Perkinsela sp. CCAP 1560/9	Euglenozoa	Prokinetoplastida	protist_density	ncbi_unannotated
+GCA_966172865.1	p10k	Caenomorpha sp.	Ciliophora	Armophorida	new_order	ncbi_unannotated
+GCA_977016805.1	p10k	Halluxium pauxillum	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977016855.1	p10k	Symbiodinium sp. 259-268	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977018835.1	p10k	Minutocellus sp. GHC0000111	Bacillariophyta	Cymatosirales	protist_density	ncbi_unannotated
+GCA_977035865.1	p10k	Cruzella marina	Euglenozoa	Neobodonida	protist_density	ncbi_unannotated
+GCA_977036045.1	p10k	Symbiodinium sp. UOBC0000020	Dinophyceae	Suessiales	protist_density	ncbi_unannotated
+GCA_977089945.1	p10k	uncultured freshwater cryptophyte	Cryptophyceae		protist_density	ncbi_unannotated
+GCA_977862215.1	p10k	Veerella sp. RCC6043	Pelagophyceae	Pelagomonadales	protist_density	ncbi_unannotated
+GDKX00000000.1	tsa	Choanocystis sp. FB-2015	Centroplasthelida	Pterocystida	protist_density	tsa_transcriptome
+GEHA00000000.1	tsa	Sargassum vulgare	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GEMP00000000.1	tsa	Hematodinium sp. SG-2012	Dinophyceae	Syndiniales	protist_density	tsa_transcriptome
+GETK00000000.1	tsa	Gambierdiscus polynesiensis	Dinophyceae	Gonyaulacales	protist_density	tsa_transcriptome
+GETL00000000.1	tsa	Gambierdiscus excentricus	Dinophyceae	Gonyaulacales	protist_density	tsa_transcriptome
+GEWC00000000.1	tsa	Ecklonia radiata	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GEWF00000000.1	tsa	Lessonia nigrescens	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GEWG00000000.1	tsa	Chorda filum	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GEWM00000000.1	tsa	Lessonia variegata	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GEWO00000000.1	tsa	Agarum clathratum	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GEWQ00000000.1	tsa	Ecklonia arborea	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GEZU00000000.1	tsa	Amoeba sp. BB2	Tubulinea	Euamoebida	protist_density	tsa_transcriptome
+GFDR00000000.3	tsa	Symbiodinium muscatinei (nom. inval.)	Dinophyceae	Suessiales	protist_density	tsa_transcriptome
+GFKC00000000.1	tsa	Ishige okamurae	Phaeophyceae	Ectocarpales	protist_density	tsa_transcriptome
+GFKD00000000.1	tsa	Punctaria latifolia	Phaeophyceae	Ectocarpales	protist_density	tsa_transcriptome
+GFKE00000000.1	tsa	Sargassum henslowianum	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GFKF00000000.1	tsa	Desmarestia viridis	Phaeophyceae	Desmarestiales	new_order	tsa_transcriptome
+GFKG00000000.1	tsa	Sargassum vachellianum	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GFKI00000000.1	tsa	Sargassum muticum	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GFKK00000000.1	tsa	Dictyopteris undulata	Phaeophyceae	Dictyotales	new_order	tsa_transcriptome
+GFKL00000000.1	tsa	Colpomenia sinuosa	Phaeophyceae	Ectocarpales	protist_density	tsa_transcriptome
+GFKM00000000.1	tsa	Sargassum horneri	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GFKN00000000.1	tsa	Scytosiphon dotyi	Phaeophyceae	Ectocarpales	protist_density	tsa_transcriptome
+GFKO00000000.1	tsa	Petalonia fascia	Phaeophyceae	Ectocarpales	protist_density	tsa_transcriptome
+GFKP00000000.1	tsa	Betaphycus philippinensis	Rhodophyta	Gigartinales	protist_density	tsa_transcriptome
+GFKQ00000000.1	tsa	Dumontia simplex	Rhodophyta	Gigartinales	protist_density	tsa_transcriptome
+GFKR00000000.1	tsa	Prionitis livida	Rhodophyta	Halymeniales	new_order	tsa_transcriptome
+GFKX00000000.1	tsa	Sargassum hemiphyllum	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GFLA00000000.1	tsa	Phyllymenia turuturu	Rhodophyta	Halymeniales	new_order	tsa_transcriptome
+GFLB00000000.1	tsa	Mazzaella japonica	Rhodophyta	Gigartinales	protist_density	tsa_transcriptome
+GFLC00000000.1	tsa	Grateloupia catenata	Rhodophyta	Halymeniales	new_order	tsa_transcriptome
+GFLE00000000.1	tsa	Sargassum integerrimum	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GFLG00000000.1	tsa	Grateloupia filicina	Rhodophyta	Halymeniales	new_order	tsa_transcriptome
+GFLH00000000.1	tsa	Heterosiphonia pulchra	Rhodophyta	Ceramiales	protist_density	tsa_transcriptome
+GFSV00000000.1	tsa	Acrochaetium humile	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFSW00000000.1	tsa	Acrochaetium luxurians	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFSX00000000.1	tsa	Acrochaetium secundatum	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFSY00000000.1	tsa	Audouinella sp. 1hermannii	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFSZ00000000.1	tsa	Grania efflorescens	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFTA00000000.1	tsa	Rhodochorton purpureum	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFTB00000000.1	tsa	Rhodochorton sp. 1SJuan	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFTC00000000.1	tsa	Meiodiscus spetsbergensis	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTD00000000.1	tsa	Rubrointrusa membranacea	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTF00000000.1	tsa	Devaleraea ramentacea	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTG00000000.1	tsa	Palmaria hecatensis	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTI00000000.1	tsa	Rhodonematella subimmersa	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTJ00000000.1	tsa	Rhodophysema elegans	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTK00000000.1	tsa	Rhodothamniella floridula	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTM00000000.1	tsa	Camontagnea oxyclada	Rhodophyta	Palmariales	protist_density	tsa_transcriptome
+GFTN00000000.1	tsa	Acrochaetiales sp. 1Aus	Rhodophyta	Acrochaetiales	new_order	tsa_transcriptome
+GFWH00000000.1	tsa	Gloiopeltis furcata	Rhodophyta	Gigartinales	protist_density	tsa_transcriptome
+GFZU00000000.1	tsa	Laurencia pacifica	Rhodophyta	Ceramiales	protist_density	tsa_transcriptome
+GGGV00000000.1	tsa	Stentor polymorphus	Ciliophora	Heterotrichida	protist_density	tsa_transcriptome
+GGNT00000000.1	tsa	Spirostomum semivirescens	Ciliophora	Heterotrichida	protist_density	tsa_transcriptome
+GGNU00000000.1	tsa	Spirostomum sp. Valltjaern	Ciliophora	Heterotrichida	protist_density	tsa_transcriptome
+GHIN00000000.1	tsa	Sporolithon sp.	Rhodophyta	Sporolithales	new_order	tsa_transcriptome
+GHIO00000000.1	tsa	Porolithon sp.	Rhodophyta	Corallinales	protist_density	tsa_transcriptome
+GHIP00000000.1	tsa	Lithothamnion proliferum	Rhodophyta	Hapalidiales	new_order	tsa_transcriptome
+GHIV00000000.1	tsa	Lithophyllum sp.	Rhodophyta	Corallinales	protist_density	tsa_transcriptome
+GHMV00000000.1	tsa	Prorocentrum micans	Dinophyceae	Prorocentrales	protist_density	tsa_transcriptome
+GHMW00000000.1	tsa	Prorocentrum donghaiense	Dinophyceae	Prorocentrales	protist_density	tsa_transcriptome
+GHOB00000000.1	tsa	Trypanoplasma borreli	Euglenozoa	Parabodonida	protist_density	tsa_transcriptome
+GHVP00000000.1	tsa	Polyrhabdina sp. WS-2016	Apicomplexa	Eugregarinorida	protist_density	tsa_transcriptome
+GHVQ00000000.1	tsa	Rhytidocystis sp. ex Ophelia limacina	Apicomplexa	Agamococcidiorida	protist_density	tsa_transcriptome
+GHVR00000000.1	tsa	Apicomplexa sp. symbiont X	Apicomplexa		protist_density	tsa_transcriptome
+GHVS00000000.1	tsa	Rhytidocystis sp. ex Travisia forbesii	Apicomplexa	Agamococcidiorida	protist_density	tsa_transcriptome
+GIDR00000000.1	tsa	Ammonia sp.	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIGY00000000.1	tsa	Sorites sp.	Foraminifera	Miliolida	protist_density	tsa_transcriptome
+GIHC00000000.1	tsa	Bolivina costata	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHD00000000.1	tsa	Bolivina spissa	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHE00000000.1	tsa	Bolivinella seminuda	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHF00000000.1	tsa	Bolivina plicata	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHG00000000.1	tsa	Cancris carmenensis	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHH00000000.1	tsa	Cassidulina limbata	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHI00000000.1	tsa	Globobulimina pacifica	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHJ00000000.1	tsa	Nonionella auris	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHK00000000.1	tsa	Uvigerina striata	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHL00000000.1	tsa	Valvulineria inflata	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIHM00000000.1	tsa	Rosalina sp.	Foraminifera	Rotaliida	protist_density	tsa_transcriptome
+GIJQ00000000.1	tsa	Gambierdiscus pacificus	Dinophyceae	Gonyaulacales	protist_density	tsa_transcriptome
+GILJ00000000.1	tsa	Colponemidia sp. Colp-10	Colponemida	Colponemida	protist_density	tsa_transcriptome
+GILK00000000.1	tsa	Colponemidia sp. Colp-15	Colponemida	Colponemida	protist_density	tsa_transcriptome
+GIOH00000000.1	tsa	Cavenderia bifurcata	Evosea	Acytosteliales	protist_density	tsa_transcriptome
+GIOI00000000.1	tsa	Cavenderia multistipes	Evosea	Acytosteliales	protist_density	tsa_transcriptome
+GIOM00000000.1	tsa	Cavenderia parvispora	Evosea	Acytosteliales	protist_density	tsa_transcriptome
+GION00000000.1	tsa	Raperostelium australe	Evosea	Dictyosteliales	protist_density	tsa_transcriptome
+GIOO00000000.1	tsa	Raperostelium gracile	Evosea	Dictyosteliales	protist_density	tsa_transcriptome
+GIOX00000000.1	tsa	Raperostelium potamoides	Evosea	Dictyosteliales	protist_density	tsa_transcriptome
+GIOY00000000.1	tsa	Hagiwaraea rhizopodium	Evosea	Dictyosteliales	protist_density	tsa_transcriptome
+GIPA00000000.1	tsa	Heterostelium gloeosporum	Evosea	Acytosteliales	protist_density	tsa_transcriptome
+GIPF00000000.1	tsa	Tieghemostelium menorah	Evosea	Dictyosteliales	protist_density	tsa_transcriptome
+GIQG00000000.1	tsa	Tunicaraptor unikontum	Opisthokonta		protist_density	tsa_transcriptome
+GIVJ00000000.1	tsa	Retortamonas dobelli	Fornicata		protist_density	tsa_transcriptome
+GIVK00000000.1	tsa	Retortamonas cf. caviae	Fornicata		protist_density	tsa_transcriptome
+GJHR00000000.1	tsa	Fucus spiralis	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+GJPZ00000000.1	tsa	Tryblionella levidensis	Bacillariophyta	Bacillariales	protist_density	tsa_transcriptome
+GJQZ00000000.1	tsa	Karlodinium sp. RCC3446	Dinophyceae	Gymnodiniales	protist_density	tsa_transcriptome
+GJRA00000000.1	tsa	Karlodinium armiger	Dinophyceae	Gymnodiniales	protist_density	tsa_transcriptome
+GJRB00000000.1	tsa	Karenia papilionacea	Dinophyceae	Gymnodiniales	protist_density	tsa_transcriptome
+GJRC00000000.1	tsa	Karenia mikimotoi	Dinophyceae	Gymnodiniales	protist_density	tsa_transcriptome
+GJWM00000000.1	tsa	Roundia cardiophora	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJWN00000000.1	tsa	Cyclostephanos sp. AJA066-13	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJWO00000000.1	tsa	Bellerochea sp. AJA141-15	Bacillariophyta	Lithodesmiales	protist_density	tsa_transcriptome
+GJXC00000000.1	tsa	Coscinodiscus sp. AJA212-04	Bacillariophyta	Coscinodiscales	protist_density	tsa_transcriptome
+GJXD00000000.1	tsa	Cyclotella nana	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJXI00000000.1	tsa	Lineaperpetua lacustris	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJXJ00000000.1	tsa	Porosira pseudodenticulata	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJXN00000000.1	tsa	Lithodesmium intricatum	Bacillariophyta	Lithodesmiales	protist_density	tsa_transcriptome
+GJXO00000000.1	tsa	Eunotogramma lunatum	Bacillariophyta	Anaulales	new_order	tsa_transcriptome
+GJXP00000000.1	tsa	Thalassiosira bioculata	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJXQ00000000.1	tsa	Detonula pumila	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GJXR00000000.1	tsa	Lauderia annulata	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+GKBT00000000.1	tsa	Dinophysis ovum	Dinophyceae	Dinophysales	protist_density	tsa_transcriptome
+GKKW00000000.1	tsa	Rhizomastix vacuolata	Evosea		protist_density	tsa_transcriptome
+GKKX00000000.1	tsa	Endolimax sp. ZUBR	Evosea	Mastigamoebida	protist_density	tsa_transcriptome
+GKLA00000000.1	tsa	Mantamonas vickermani	CRuMs		protist_density	tsa_transcriptome
+GKLH00000000.1	tsa	Euplotes raikovi	Ciliophora	Euplotida	protist_density	tsa_transcriptome
+GKLL00000000.1	tsa	Moneuplotes minuta	Ciliophora	Euplotida	protist_density	tsa_transcriptome
+GKLN00000000.1	tsa	Euplotes euryhalinus	Ciliophora	Euplotida	protist_density	tsa_transcriptome
+GKLO00000000.1	tsa	Euplotes rariseta	Ciliophora	Euplotida	protist_density	tsa_transcriptome
+GKOX00000000.1	tsa	Pavlova pinguis	Haptophyta	Pavlovales	protist_density	tsa_transcriptome
+GKOZ00000000.1	tsa	Glossomastix chrysoplasta	Pinguiophyceae	Pinguiochrysidales	protist_density	tsa_transcriptome
+GKPB00000000.1	tsa	Chrysoxys sp. RCC6677	Chrysophyceae	Chromulinales	protist_density	tsa_transcriptome
+GKPZ00000000.1	tsa	Pavlomulina ranunculiformis	Haptophyta	Pavlomulinales	new_order	tsa_transcriptome
+GKQJ00000000.1	tsa	Myriokaryon lieberkuehnii	Ciliophora	Haptorida	new_order	tsa_transcriptome
+GKSN00000000.1	tsa	Laminaria hyperborea	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GKSO00000000.1	tsa	Laminaria ochroleuca	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+GKXJ00000000.1	tsa	Leucomyxa plasmidifera	Synchromophyceae	Leucomyxales	new_order	tsa_transcriptome
+GLAG00000000.1	tsa	Picophagus flagellatus	Sar		protist_density	tsa_transcriptome
+GLAQ00000000.1	tsa	Obscuromonas modryi	Euglenozoa	Trypanosomatida	protist_density	tsa_transcriptome
+GLGP00000000.1	tsa	Vannella septentrionalis	Discosea		protist_density	tsa_transcriptome
+GLGQ00000000.1	tsa	Apostamoeba explorator	Discosea	Apostamoebida	new_order	tsa_transcriptome
+GLGU00000000.1	tsa	Symbiodinium linucheae	Dinophyceae	Suessiales	protist_density	tsa_transcriptome
+GLHI00000000.1	tsa	Acanthocorbis camarensis	Choanoflagellata	Acanthoecida	protist_density	tsa_transcriptome
+GLHJ00000000.1	tsa	Metopus sp.	Ciliophora	Metopida	protist_density	tsa_transcriptome
+GLIR00000000.1	tsa	Physarum rigidum	Evosea	Physariida	protist_density	tsa_transcriptome
+GLKX00000000.1	tsa	Prodiscophrya collini	Ciliophora	Evaginogenida	new_order	tsa_transcriptome
+GLMT00000000.1	tsa	Neobodonida sp.	Euglenozoa	Neobodonida	protist_density	tsa_transcriptome
+GLMU00000000.1	tsa	Allobodo yubaba	Euglenozoa	Neobodonida	protist_density	tsa_transcriptome
+GLNA00000000.1	tsa	Rhynchomonadidae sp.	Euglenozoa	Neobodonida	protist_density	tsa_transcriptome
+GLNN00000000.1	tsa	Alexandrium catenella	Dinophyceae	Gonyaulacales	protist_density	tsa_transcriptome
+GLPR00000000.1	tsa	Coolia malayensis	Dinophyceae	Peridiniales	protist_density	tsa_transcriptome
+HACY00000000.1	tsa	Fucus ceranoides	Phaeophyceae	Fucales	new_order	tsa_transcriptome
+HAFR00000000.1	tsa	Spumella-like flagellate JBNZ39	Chrysophyceae		protist_density	tsa_transcriptome
+HAFU00000000.1	tsa	Spumella-like flagellate JBL14	Chrysophyceae		protist_density	tsa_transcriptome
+HAFV00000000.1	tsa	Spumella-like flagellate JBC/S23	Chrysophyceae		protist_density	tsa_transcriptome
+HAFZ00000000.1	tsa	Spumella-like flagellate JBC07	Chrysophyceae		protist_density	tsa_transcriptome
+HAGB00000000.1	tsa	Spumella-like flagellate JBNZ41	Chrysophyceae		protist_density	tsa_transcriptome
+HBFS00000000.1	tsa	Bicosoecida sp. CB-2014	Bigyra	Bicosoecida	protist_density	tsa_transcriptome
+HBGD00000000.1	tsa	Percolomonas cosmopolitus	Heterolobosea	Percolomonadida	protist_density	tsa_transcriptome
+HBGU00000000.1	tsa	Haptolina brevifila	Haptophyta	Prymnesiales	protist_density	tsa_transcriptome
+HBHJ00000000.1	tsa	Rhizochromulina marina	Dictyochophyceae	Rhizochromulinales	protist_density	tsa_transcriptome
+HBIC00000000.1	tsa	Spumella elongata	Chrysophyceae	Chromulinales	protist_density	tsa_transcriptome
+HBJA00000000.1	tsa	Eutreptiella gymnastica	Euglenozoa	Eutreptiales	protist_density	tsa_transcriptome
+HBLA00000000.1	tsa	Filamoeba nolandi	Evosea		protist_density	tsa_transcriptome
+HBLK00000000.1	tsa	Kryptoperidinium triquetrum	Dinophyceae	Peridiniales	protist_density	tsa_transcriptome
+HBME00000000.1	tsa	Synedropsis cf. recta	Bacillariophyta	Fragilariales	protist_density	tsa_transcriptome
+HBMN00000000.1	tsa	Chaetoceros cf. neogracilis	Bacillariophyta	Chaetocerotales	protist_density	tsa_transcriptome
+HBOE00000000.1	tsa	Durinskia baltica	Dinophyceae	Peridiniales	protist_density	tsa_transcriptome
+HBPE00000000.1	tsa	Rhodomonas sp. CCMP768	Cryptophyceae	Pyrenomonadales	protist_density	tsa_transcriptome
+HBPQ00000000.1	tsa	Scrippsiella trochoidea	Dinophyceae	Peridiniales	protist_density	tsa_transcriptome
+HBPU00000000.1	tsa	Scrippsiella hangoei	Dinophyceae	Peridiniales	protist_density	tsa_transcriptome
+HBPY00000000.1	tsa	Pelagodinium bei	Dinophyceae	Suessiales	protist_density	tsa_transcriptome
+HBQE00000000.1	tsa	Gymnoxanthella radiolariae	Dinophyceae	Gymnodiniales	protist_density	tsa_transcriptome
+HBQF00000000.1	tsa	Chroodactylon ornatum	Rhodophyta	Stylonematales	protist_density	tsa_transcriptome
+HBQH00000000.1	tsa	Ochromonas triangulata	Chrysophyceae	Chromulinales	protist_density	tsa_transcriptome
+HBQJ00000000.1	tsa	Bigelowiella sp. RCC560	Cercozoa		protist_density	tsa_transcriptome
+HBQM00000000.1	tsa	Minidiscus sp. RCC1721	Bacillariophyta	Thalassiosirales	protist_density	tsa_transcriptome
+HBQN00000000.1	tsa	Naviculales sp. RCC2677	Bacillariophyta	Naviculales	protist_density	tsa_transcriptome
+HBQR00000000.1	tsa	Guinardia flaccida	Bacillariophyta	Rhizosoleniales	protist_density	tsa_transcriptome
+HBQT00000000.1	tsa	Navicula sp. RCC3092	Bacillariophyta	Naviculales	protist_density	tsa_transcriptome
+HBQV00000000.1	tsa	Synedra sp. RCC2510	Bacillariophyta	Fragilariales	protist_density	tsa_transcriptome
+HBQW00000000.1	tsa	Phaeocystis jahnii	Haptophyta	Phaeocystales	protist_density	tsa_transcriptome
+HBRE00000000.1	tsa	Pleurosigma sp. RCC3090	Bacillariophyta	Naviculales	protist_density	tsa_transcriptome
+HBRT00000000.1	tsa	Gephyrocapsa muellerae	Haptophyta	Isochrysidales	protist_density	tsa_transcriptome
+HBSA00000000.1	tsa	Mesopedinella arctica	Dictyochophyceae	Pedinellales	protist_density	tsa_transcriptome
+HBSS00000000.1	tsa	Aplanochytrium sp. PBS07	Bigyra	Thraustochytrida	protist_density	tsa_transcriptome
+HBSV00000000.1	tsa	uncultured Dinobryon	Chrysophyceae	Chromulinales	protist_density	tsa_transcriptome
+HBSX00000000.1	tsa	uncultured Isochrysis	Haptophyta	Isochrysidales	protist_density	tsa_transcriptome
+HBSY00000000.1	tsa	Pavlova sp. CCMP459	Haptophyta	Pavlovales	protist_density	tsa_transcriptome
+HBTQ00000000.1	tsa	Prymnesium neolepis	Haptophyta	Prymnesiales	protist_density	tsa_transcriptome
+HBWB00000000.1	tsa	Paramikrocytos canceri	Endomyxa	Mikrocytida	protist_density	tsa_transcriptome
+HBWU00000000.1	tsa	Orciraptor agilis	Cercozoa	Glissomonadida	new_order	tsa_transcriptome
+HBXS00000000.1	tsa	uncultured Vannella	Discosea		protist_density	tsa_transcriptome
+HBXY00000000.1	tsa	uncultured Bolidomonas	Bolidophyceae		protist_density	tsa_transcriptome
+HBYW00000000.1	tsa	Foraminifera environmental sample	Foraminifera		protist_density	tsa_transcriptome
+HBZP00000000.1	tsa	uncultured Symbiodinium	Dinophyceae	Suessiales	protist_density	tsa_transcriptome
+HCGA00000000.1	tsa	Pseudo-nitzschia galaxiae	Bacillariophyta	Bacillariales	protist_density	tsa_transcriptome
+HCKS00000000.1	tsa	Chaetoceros protuberans	Bacillariophyta	Chaetocerotales	protist_density	tsa_transcriptome
+HCKX00000000.1	tsa	Pseudo-nitzschia mannii	Bacillariophyta	Bacillariales	protist_density	tsa_transcriptome
+HCLA00000000.1	tsa	Chaetoceros danicus	Bacillariophyta	Chaetocerotales	protist_density	tsa_transcriptome
+IABJ00000000.1	tsa	Alaria crassifolia	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+IABK00000000.1	tsa	Aureophycus aleuticus	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+IABM00000000.1	tsa	Pseudochorda nagaii	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+IABN00000000.1	tsa	Saccharina angustata	Phaeophyceae	Laminariales	protist_density	tsa_transcriptome
+IADA00000000.1	tsa	Naegleria sp. KDN1	Heterolobosea	Acrasida	protist_density	tsa_transcriptome
+IADM00000000.1	tsa	uncultured clade C Symbiodinium sp.	Dinophyceae	Suessiales	protist_density	tsa_transcriptome
+IADN00000000.1	tsa	uncultured clade D Symbiodinium sp.	Dinophyceae	Suessiales	protist_density	tsa_transcriptome
+ICPR00000000.1	tsa	Chroomonas sp. Dc01	Cryptophyceae	Pyrenomonadales	protist_density	tsa_transcriptome
+ICRI00000000.1	tsa	Raphidocystis contractilis	Centroplasthelida	Acanthocystida	protist_density	tsa_transcriptome
+ICTH00000000.1	tsa	Trepomonas sp. NIES-1444	Fornicata	Diplomonadida	protist_density	tsa_transcriptome
+ICTI00000000.1	tsa	Hexamita sp. NIES-1440	Fornicata	Diplomonadida	protist_density	tsa_transcriptome

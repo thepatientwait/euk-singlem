@@ -1,0 +1,6 @@
+.pixi/
+.snakemake/
+outputs/
+logs/
+__pycache__/
+benchmarks/
