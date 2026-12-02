@@ -130,38 +130,38 @@ class TestExtent(unittest.TestCase):
 
 
 class TestChoose(unittest.TestCase):
-    def scan(self, spans, scores, valid=100):
-        n = len(spans)
-        return {"n_span": np.array(spans), "aligned_bases": np.array(scores), "n_cover_valid": np.full(n, valid),
-                "n_cover": np.full(n, valid)}
+    def scan(self, covers, spans, scores):
+        covers, spans = np.array(covers, bool), np.array(spans, bool)
+        return {"covers": covers, "spans": spans, "aligned_bases": np.array(scores),
+                "n_cover_valid": covers.sum(axis=0)}
 
-    def test_best_coverage_wins_when_clean(self):
-        start, reason, violation, best = iu.choose_window(self.scan([0, 0, 0], [100, 120, 98]), 0.05)
-        self.assertEqual((start, reason, violation, best), (1, "best_coverage", False, 1))
+    def choose(self, scan, phyla, **kwargs):
+        valid = np.ones(len(phyla), bool)
+        _, fractions = iu.phylum_usable(scan, phyla, valid, min_genomes=1)
+        return iu.choose_window(scan, fractions, min_valid=1, **kwargs)
 
-    def test_intron_crossing_best_window_is_skipped(self):
-        scan = self.scan([20, 30, 1, 0], [100, 120, 90, 80])
-        start, reason, violation, best = iu.choose_window(scan, 0.05)
-        self.assertEqual((start, reason, violation, best), (2, "moved_for_introns", False, 1))
+    def test_phyla_weigh_equally_not_genomes(self):
+        # window 0 suits the 3 genomes of phylum A, window 1 the single genomes of B and C
+        scan = self.scan([[1, 1]] * 5, [[0, 1]] * 3 + [[1, 0]] * 2, [100, 90])
+        self.assertEqual(self.choose(scan, ["A", "A", "A", "B", "C"]), (1, "moved_for_phyla", 0))
 
-    def test_equally_covered_windows_prefer_fewer_introns(self):
-        scan = self.scan([3, 1, 2], [100, 100, 100])
-        start, reason, _, _ = iu.choose_window(scan, 0.05)
-        self.assertEqual((start, reason), (1, "best_coverage_fewer_introns"))
+    def test_uncovered_counts_like_spanned(self):
+        scan = self.scan([[1, 0], [1, 1]], [[0, 0], [0, 0]], [100, 120])
+        self.assertEqual(self.choose(scan, ["A", "B"])[:2], (0, "moved_for_phyla"))
 
-    def test_near_best_coverage_counts_as_equal(self):
-        scan = self.scan([4, 0], [1000, 996])           # 0.4% lower coverage, no introns
-        self.assertEqual(iu.choose_window(scan, 0.05, score_tolerance=0.005)[0], 1)
-        self.assertEqual(iu.choose_window(scan, 0.05, score_tolerance=0.001)[0], 0)
+    def test_tie_goes_to_better_coverage(self):
+        scan = self.scan([[1, 1, 1]], [[0, 0, 0]], [100, 120, 98])
+        self.assertEqual(self.choose(scan, ["A"]), (1, "best_coverage", 1))
 
-    def test_no_window_under_threshold_takes_least_spanning(self):
-        scan = self.scan([40, 25, 30], [100, 50, 90])
-        start, reason, violation, _ = iu.choose_window(scan, 0.05)
-        self.assertEqual((start, violation, reason), (1, True, "no_window_under_threshold"))
+    def test_small_unmapped_and_unlabelled_genomes_do_not_vote(self):
+        scan = self.scan([[1]] * 5, [[0]] * 5, [1])
+        names, fractions = iu.phylum_usable(scan, ["A", "A", "B", "", "A"], np.array([1, 1, 1, 1, 0], bool), min_genomes=2)
+        self.assertEqual((names, fractions.shape), (["A"], (1, 1)))
 
     def test_too_little_data_falls_back_to_best_coverage(self):
-        scan = self.scan([0, 0], [10, 20], valid=5)
-        self.assertEqual(iu.choose_window(scan, 0.05, min_valid=20)[:3], (1, "insufficient_intron_data", False))
+        scan = self.scan([[1, 1]], [[0, 0]], [10, 20])
+        _, fractions = iu.phylum_usable(scan, ["A"], np.ones(1, bool), min_genomes=4)
+        self.assertEqual(iu.choose_window(scan, fractions, min_valid=1), (1, "insufficient_intron_data", 1))
 
 
 if __name__ == "__main__":

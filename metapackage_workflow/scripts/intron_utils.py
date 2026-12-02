@@ -269,36 +269,40 @@ def window_scan(matrix: np.ndarray, introns: Sequence[Sequence[int]], valid: np.
     }
 
 
-def choose_window(scan: dict, max_span_fraction: float, score_tolerance: float = 0.005, min_valid: int = 20):
-    """Choose the window start (0-based) in HMM columns, avoiding introns.
+def phylum_usable(scan: dict, phyla: Sequence[str], valid: np.ndarray, min_genomes: int = 4):
+    """Per phylum and window start, the fraction of genomes whose reads can show the window.
 
-    ``singlem seqs`` picks the window covered by the most aligned bases (earliest on ties). This
-    does the same in HMM coordinates, restricted to windows that cross an intron in at most
-    ``max_span_fraction`` of the valid genomes covering them. Windows scoring within
-    ``score_tolerance`` of the best allowed score count as equally well covered; among those the
-    one crossing introns least wins (then the earliest). With no allowed window the least-spanning
-    one wins (``violation=True``).
+    Usable = the genome covers the window and has no intron in it. Only ``valid`` genomes (mapped gene
+    model) with a phylum count, and only phyla with at least ``min_genomes`` of them.
 
-    Returns ``(start, reason, violation, best_coverage_start)`` where the last item is the
-    unconstrained SingleM-style choice, for comparison.
+    Returns ``(names, fractions)`` with ``fractions[phylum, start]``.
+    """
+    usable = scan["covers"] & ~scan["spans"]
+    labels = np.array([p if p and v else "" for p, v in zip(phyla, valid)])
+    names, counts = np.unique(labels, return_counts=True)
+    names = [str(p) for p, n in zip(names, counts) if p and n >= min_genomes]
+    fractions = [usable[labels == p].mean(axis=0) for p in names]
+    return names, np.array(fractions).reshape(len(names), usable.shape[1])
+
+
+def choose_window(scan: dict, fractions: np.ndarray, min_valid: int = 20):
+    """Choose the window start (0-based) in HMM columns that the most clades can be seen with.
+
+    The score of a window is the mean over phyla of ``phylum_usable``, so every phylum weighs the same
+    however many genomes it has. Ties go to the better-covered window, then the earliest. Windows covered
+    by fewer than ``min_valid`` mapped genomes are not considered.
+
+    Returns ``(start, reason, best_coverage_start)``; the last item is the window ``singlem seqs`` would
+    take (most aligned bases, introns and phyla ignored), for comparison.
     """
     score = scan["aligned_bases"].astype(float)
-    valid = scan["n_cover_valid"]
-    span_frac = np.where(valid >= min_valid, scan["n_span"] / np.maximum(valid, 1), 1.0)
     best_coverage = int(np.argmax(score))  # earliest maximum, like singlem seqs
-    allowed = (span_frac <= max_span_fraction) & (valid >= min_valid)
-    if allowed.any():
-        top = score[allowed].max()
-        near = np.nonzero(allowed & (score >= (1 - score_tolerance) * top))[0]
-        start = int(near[np.lexsort((near, span_frac[near]))[0]])
-        unconstrained_ok = bool(allowed[best_coverage])
-        return start, ("best_coverage" if unconstrained_ok and start == best_coverage else
-                       "moved_for_introns" if not unconstrained_ok else "best_coverage_fewer_introns"), False, best_coverage
-    candidates = np.nonzero(valid >= min_valid)[0]
-    if len(candidates) == 0:
-        return best_coverage, "insufficient_intron_data", False, best_coverage
-    order = np.lexsort((candidates, -score[candidates], span_frac[candidates]))
-    return int(candidates[order[0]]), "no_window_under_threshold", True, best_coverage
+    candidates = np.nonzero(scan["n_cover_valid"] >= min_valid)[0]
+    if len(candidates) == 0 or len(fractions) == 0:
+        return best_coverage, "insufficient_intron_data", best_coverage
+    mean = fractions.mean(axis=0)
+    start = int(candidates[np.lexsort((candidates, -score[candidates], -mean[candidates]))[0]])
+    return start, "best_coverage" if start == best_coverage else "moved_for_phyla", best_coverage
 
 
 def spans_intron(first_residue: int, last_residue: int, offsets: Iterable[int]) -> bool:

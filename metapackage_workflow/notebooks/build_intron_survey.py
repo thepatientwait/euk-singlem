@@ -312,14 +312,14 @@ Two windows per marker are compared, always in **HMM match columns** (the number
 
 * **naive** - the window covered by the most aligned bases, introns ignored. This is the negative control: a metapackage built with it
   (`singlem.introns.build_naive`) shows what ignoring introns costs.
-* **corrected** - the window the workflow uses: the best-covered window that crosses an intron in at most `max_span_fraction` of the genomes
-  covering it (dashed line in the figures).
+* **corrected** - the window the workflow uses: the highest mean, over phyla, of the fraction of genomes that cover it without an intron,
+  so every phylum weighs the same. The dashed `max_span_fraction` line in the figures is a reference only, not a constraint.
 
 **Question.** For each marker, in what fraction of the genomes a window covers does it span an intron?
 
 **How to read it.** Each panel is a histogram over the markers of one window type; the x-axis is the fraction of covering genomes
 in which that window spans an intron. Markers to the right of the dashed limit line cannot be seen in more than the allowed share of
-genomes. The naive panel has a long right tail; the corrected panel should sit almost entirely left of the line.
+genomes. This counts genomes, so large phyla dominate it; the per-phylum table below is what the window choice optimises.
 """)
 
 code("""
@@ -350,10 +350,30 @@ show_all(order.select("busco_id", "name", "naive_start", "naive_span_fraction", 
 """)
 
 md("""
+### Which phyla can be seen
+
+Per phylum, the fraction of its mapped genomes that cover a window without an intron, averaged over the genes where the phylum has at least
+4 such genomes.
+""")
+
+code("""
+usable = (genomes.filter(pl.col("mapped") & (pl.col("phylum") != "unclassified"))
+          .group_by("phylum", "gene")
+          .agg(pl.len().alias("n"), (pl.col("covers_naive") & ~pl.col("spans_naive")).mean().alias("naive"),
+               (pl.col("covers_corrected") & ~pl.col("spans_corrected")).mean().alias("corrected"))
+          .filter(pl.col("n") >= 4)
+          .group_by("phylum")
+          .agg(pl.len().alias("n_genes"), pl.col("naive").mean(), pl.col("corrected").mean())
+          .sort("corrected", "phylum"))
+save_table(usable, "window_usable_by_phylum")
+show_all(usable)
+""")
+
+md("""
 ### Cost of avoiding introns
 
 `corrected_score_ratio` is the coverage score of the corrected window relative to the best-covered (naive) window of the gene (1 = as well covered as
-the naive window). Avoiding an intron usually costs a little coverage; a large drop means the gene has no good intron-free region.
+the naive window). Favouring small phyla or avoiding an intron usually costs some coverage of the genome total.
 """)
 
 code("""

@@ -1,0 +1,89 @@
+# PLAN: SingleM fork for eukaryotes (assessment 2026-11-27)
+
+**Status 2026-11-27:** steps 1 and 2 are applied (uncommitted), not yet run. Equal weight
+per phylum, phyla with >= 4 mapped genomes for a gene; genomes without a phylum and transcriptomes do not weigh. Steps 3-5 not started.
+- Step 1 check: three ciliates, own table (6) vs default (4): markers found 12 -> 28, 23 -> 61, 21 -> 38 of 129.
+- Step 2 check on the 2026-11-23 survey, 129 genes: 86 windows move; mean usable over 37 phyla 0.962 -> 0.977, worst 0.825 -> 0.889;
+  counted per genome instead it drops 0.986 -> 0.979.
+- orfm lacks tables 26-31 and DIAMOND 27-31: `scripts/translation_table.py` maps 26 -> 1 and 27, 28, 29, 31 -> 6.
+
+Line numbers refer to the local checkout `singlem/` (`thepatientwait/singlem`, main). The pipeline env runs a DIFFERENT build (conda,
+patched by `patch_singlem_domain.py`), so the fork has to be installed into the env. The fork can spell `Eukarya` itself and drop the patch.
+
+## A. Genetic codes
+
+Genomes by NCBI code (`taxonomy_mapping.tsv` + `nodes.dmp`): 1: 38,462; 12: 988 (yeasts); 6: 119; 10: 28; 26: 19; 4: 5; 31: 4; 28: 2; 29: 1.
+
+Trial (scratch, 2026-11-27): 150 bp reads every 30 bp from the marker CDS of 5 genomes per code, `singlem pipe` against the draft
+metapackage (the genomes may be in it, so this isolates translation; no introns, no bacteria, no non-coding reads).
+
+| genomes | table | reads past prefilter | reads giving a window OTU |
+|---|---|---|---|
+| code 6 | 4 (default) | 2,188 | 567 |
+| code 6 | 6 | 3,105 | 1,021 |
+| code 10 | 1 / 10 | 4,200 / 4,264 | 1,218 / 1,278 |
+| code 1 | 1 / 4 / 6 | 6,144 / 6,149 / 6,147 | 1,787 / 1,789 / 1,798 |
+| code 12 | 1 / 12 | 5,857 / 5,860 | 1,662 / 1,664 |
+
+So code 6 loses 44 % of window hits; code 10 is covered by table 4; code 12 does not matter. Running tables 4 and 6 covers nearly all.
+
+### Everything the table touches
+
+| step | where | effect | change |
+|---|---|---|---|
+| DIAMOND prefilter | `pipe.py:316`, `diamond_spkg_searcher.py` | one `--query-gencode` per run | run once per table, keep the best bitscore per (read, marker), remember the table |
+| HMM filter | `pipe_sequence_extractor.py:187` (`orfm -c`) | stops split the ORF | group reads by their table |
+| HMM align + window | `pipe_sequence_extractor.py:307` | same | group by table; the window step already works per chunk |
+| nucleotide window extraction | `sequence_classes.py` `orfm_nucleotides` | coordinates only | none |
+| query assignment (smafa, nucleotide) | `pipe_taxonomy_assigner_by_query.py` | code-independent | none |
+| DIAMOND taxonomy assignment | `pipe.py:1450-1459` | one `--query-gencode` | use the read's table |
+| renew | `renew.py:161` | sets one table | accept the list |
+| protein-space query, `makedb` protein table, translated OTU summary | `sequence_database.py:975`, `summariser.py:322` | standard code only: `X` / `*` | leave (not on the default path) |
+| `--no-diamond-prefilter`, pplacer | `pipe.py` `_search`, `_separate_searches` | graftM `--translation_table` | unsupported in the fork |
+| supplement | `supplement.py` (prodigal 4/11) | prokaryote only | not used |
+| **nucleotide SDB build** | `generate_metapackage.smk` `eukaryotic_transcripts` | default table 4: reference windows of code-6 genomes are lost | pass `--translation-table` per genome (`run_busco.genetic_code`). No fork needed; do before the SDB is built |
+| BUSCO on TSA (MetaEuk) | `run_busco.py` | only the miniprot wrapper adds the code (read from the code, not tested) | check TSA ciliates |
+| package proteins | `run_busco.py` | fixed 2026-11-20 | check the reruns of RUNBOOK 1b finished |
+
+### Encoding in the metapackage
+The code of a read is unknown before it is classified, and DIAMOND translates the query, not the database. So store only the list to try
+(`CONTENTS.json`: `translation_tables: [4, 6]`), used when `--translation-table` is not given. A per-taxon code is not needed.
+Open: cost (the prefilter runs twice) and false positives on real metagenomes under table 6.
+
+## B. Marker occupancy (from lyrebird)
+
+Lyrebird: the metapackage stores marker counts per species (`metapackage.py:331`); `condense.py:130` uses them as the denominator when
+`viral_mode` is set. `singlem pipe` sets it False (`main.py:813`, `:1373`), although `create_final_metapackage` already passes
+`--calculate-average-num-genes-per-species`.
+
+To take, with fixes:
+1. Count per genome, then average per species. Now it counts sequences per taxonomy string, so a species with n genomes gets about n times
+   the count (353 species in the current gene input have >1 genome, max 20). Blank species strings are pooled the same way.
+2. Count only markers the reads can recover: window covered and not crossed by an intron (`outputs/singlem/introns/*.genomes.tsv`).
+3. Store means for every rank. Lyrebird uses per-taxon counts only at species level; genus EM and higher ranks use one global average.
+4. Switch it on from the metapackage in `pipe`, `condense`, `renew`.
+
+## C. Intron-aware windows weighted by phylum
+
+Now: `intron_utils.choose_window` maximises genome-summed coverage with at most 5 % spanning genomes (Ascomycota: 5,988 genomes).
+Trial on the full survey of 2026-11-23 (129 genes; usable = window covered and no intron; mean over 37 phyla):
+
+| windows per gene | mean usable | worst phylum | phyla < 0.9 |
+|---|---|---|---|
+| current | 0.962 | 0.825 | 5 |
+| 1, phylum-weighted (86 genes move) | 0.977 | 0.889 | 1 |
+| 2, phylum-weighted (greedy) | 0.998 | 0.986 | 0 |
+
+Plan: replace the objective by `argmax mean over phyla of P(covered and not spanned)` (replaces `max_span_fraction` and `score_tolerance`);
+report the per-phylum table in `window_intron_summary` and the notebook; snapshot before and after.
+Open: minimum genomes per phylum (trial: 4), where genomes without a phylum go (224).
+Two windows per gene is NOT free: the prefilter keeps one target per read and marker packages would compete for the same reads
+(`diamond_spkg_searcher.py`). Later, if one window is not enough.
+Intron calls are miniprot's and are not validated against RNA-seq at the window level.
+
+## Order
+1. SDB translation table (snakemake only).
+2. Phylum-weighted windows (before the final metapackage: packages, off-target, draft, transcripts and SDB depend on them).
+3. Fork: two-table search.
+4. Fork: occupancy correction.
+5. Acceptance test for 2-4: simulated genomic reads (introns included, held-out genomes) -> recovery and abundance error per phylum.

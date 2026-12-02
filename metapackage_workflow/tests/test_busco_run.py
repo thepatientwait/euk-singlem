@@ -6,6 +6,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
@@ -15,6 +16,7 @@ import aggregate_busco_sequences as agg  # noqa: E402
 import busco_run as br  # noqa: E402
 import extract_busco_transcripts as ex  # noqa: E402
 import run_busco  # noqa: E402
+import translation_table  # noqa: E402
 from Bio import SeqIO  # noqa: E402
 
 TABLE = ("# BUSCO version is: 6.1.0\n# The lineage dataset is: eukaryota_odb12\n"
@@ -239,6 +241,9 @@ class GeneticCodeTest(unittest.TestCase):
             self.assertEqual(run_busco.genetic_code("NOID", config), 1)
             self.assertEqual(run_busco.genetic_code("UNKNOWN", config), 1)
             self.assertEqual(run_busco.genetic_code("TET", {}), 1)
+            self.assertEqual(translation_table.translation_table("TET", config), 6)
+            with mock.patch.object(translation_table, "genetic_code", return_value=29):    # no tool has table 29
+                self.assertEqual(translation_table.translation_table("TET", config), 6)
 
             # a fake miniprot that prints its arguments stands in for the real one
             real = tmp / "real_bin"

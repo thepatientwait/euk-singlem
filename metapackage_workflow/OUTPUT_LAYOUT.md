@@ -10,7 +10,7 @@ The workflow keeps generated products under `outputs/` and separates metadata fr
 - `outputs/metadata/manifests/`: `unified_download_manifest.tsv` (all sources, with tax IDs) and `genomes_to_process.paths` (genomes on disk with a taxonomy row).
 - `outputs/metadata/taxonomy/`: `taxonomy_mapping.tsv` (ranks, `tax_status`, lineage string) and lineage records.
 - `outputs/metadata/qc/`: BUSCO QC manifest (`busco_quality_control_results.tsv`), the CheckM2-style quality report used by dereplication, `genome_clusters.tsv`, `dereplicated_genome_representatives.txt`.
-- `outputs/metadata/reports/`: cleanup and download reports (`download_summary.tsv`), `window_intron_summary.tsv`.
+- `outputs/metadata/reports/`: cleanup and download reports (`download_summary.tsv`), `window_intron_summary.tsv`, `window_phylum_summary.tsv` (per phylum: how often the windows can be seen).
 
 ## Genomes, BUSCO, dereplication
 

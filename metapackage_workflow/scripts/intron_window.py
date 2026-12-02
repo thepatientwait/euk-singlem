@@ -8,8 +8,8 @@ coordinate ``singlem create --hmm-position`` and ``singlem pipe`` use. It writes
 metapackage variant (wildcard ``introns``):
 
 * ``naive``     - the best-covered window, introns ignored (ties: the earliest);
-* ``corrected`` - the best-covered window that crosses an intron in at most ``max_span_fraction``
-  of the genomes covering it;
+* ``corrected`` - the window with the highest mean, over phyla, of the fraction of genomes that cover it
+  without an intron (every phylum weighs the same);
 
 as ``window_position.<variant>.txt`` (1-based), plus
 
@@ -110,6 +110,12 @@ def gene_model(full_table: Path, busco_id: str, use_multi_copy: bool):
     return ("ok", model) if model is not None else ("no_model", None)
 
 
+def read_phyla(taxonomy: Path) -> dict:
+    """genome accession -> phylum ("" when the taxonomy gives none)."""
+    table = pl.read_csv(taxonomy, separator="\t", infer_schema_length=0)
+    return {acc: phylum or "" for acc, phylum in zip(table["acc"], table["phylum"])}
+
+
 def run(a) -> dict:
     busco_id = a.busco_id
     proteins_raw = read_fasta(a.sequences)
@@ -163,8 +169,9 @@ def run(a) -> dict:
     window_cols = a.window_nt // 3
     scan = iu.window_scan(matrix, introns, valid, window_cols)
 
-    corrected, reason, violation, naive = iu.choose_window(
-        scan, a.max_span_fraction, a.score_tolerance, a.min_valid)
+    phylum_of = read_phyla(a.taxonomy)
+    phyla, fractions = iu.phylum_usable(scan, [phylum_of.get(genome_of[x], "") for x in names], valid, a.min_phylum_genomes)
+    corrected, reason, naive = iu.choose_window(scan, fractions, a.min_valid)
 
     def frac(start):
         v = scan["n_cover_valid"][start]
@@ -231,6 +238,9 @@ def run(a) -> dict:
     def ratio(start):
         return float(scan["aligned_bases"][start]) / best_score if best_score else float("nan")
 
+    def usable(start, stat=np.mean):
+        return float(stat(fractions[:, start])) if phyla else float("nan")
+
     choice = {
         "busco_id": busco_id, "hmm_columns": ncol, "n_genomes": n, "n_mapped": int(valid.sum()),
         "n_with_intron": int(sum(1 for x in introns if x)),
@@ -238,11 +248,15 @@ def run(a) -> dict:
         "corrected_start": corrected + 1, "corrected_span_fraction": corrected_frac,
         "corrected_score_ratio": ratio(corrected), "reason": reason,
         "max_span_fraction": a.max_span_fraction, "violation": corrected_violation,
+        "n_phyla": len(phyla), "naive_phylum_usable": usable(naive), "corrected_phylum_usable": usable(corrected),
+        "corrected_worst_phylum_usable": usable(corrected, np.min),
     }
     pl.DataFrame([choice]).write_csv(a.out_choice, separator="\t")
     logger.info("%s: naive window %d spans an intron in %.1f%% of %d genomes; corrected window %d (%.1f%%, %.1f%% of best score): %s",
                 busco_id, naive + 1, 100 * choice["naive_span_fraction"], choice["naive_n_cover"],
                 corrected + 1, 100 * corrected_frac, 100 * choice["corrected_score_ratio"], reason)
+    logger.info("%s: usable window, mean over %d phyla: %.3f naive, %.3f corrected (worst phylum %.3f)", busco_id, len(phyla),
+                choice["naive_phylum_usable"], choice["corrected_phylum_usable"], choice["corrected_worst_phylum_usable"])
     if corrected_violation:
         logger.warning("%s: window %d still spans an intron in %.1f%% of genomes (limit %.1f%%)",
                        busco_id, corrected + 1, 100 * corrected_frac, 100 * a.max_span_fraction)
@@ -253,12 +267,12 @@ def args_from_snakemake(smk):
     p = smk.params
     return argparse.Namespace(
         busco_id=smk.wildcards.busco_gene, sequences=smk.input.sequences, hmm=smk.input.hmm,
-        busco_manifest=smk.input.busco_manifest,
+        busco_manifest=smk.input.busco_manifest, taxonomy=smk.input.taxonomy,
         out_position_naive=smk.output.position_naive, out_position_corrected=smk.output.position_corrected,
         out_introns=smk.output.introns, out_genomes=smk.output.genomes,
         out_scan=smk.output.scan, out_choice=smk.output.choice,
         min_intron=int(p.min_intron), max_span_fraction=float(p.max_span_fraction),
-        score_tolerance=float(p.score_tolerance), min_valid=int(p.min_valid), window_nt=int(p.window_nt),
+        min_phylum_genomes=int(p.min_phylum_genomes), min_valid=int(p.min_valid), window_nt=int(p.window_nt),
         use_multi_copy=bool(p.use_multi_copy), hmmalign="hmmalign", threads=int(smk.threads))
 
 
@@ -268,10 +282,11 @@ def args_from_cli():
     ap.add_argument("--sequences", required=True, help="aggregated gene FASTA (outputs/singlem/input/<gene>.faa)")
     ap.add_argument("--hmm", required=True)
     ap.add_argument("--busco-manifest", required=True)
+    ap.add_argument("--taxonomy", required=True, help="taxonomy_mapping.tsv (acc, phylum)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--min-intron", type=int, default=iu.DEFAULT_MIN_INTRON)
     ap.add_argument("--max-span-fraction", type=float, default=0.05)
-    ap.add_argument("--score-tolerance", type=float, default=0.005)
+    ap.add_argument("--min-phylum-genomes", type=int, default=4)
     ap.add_argument("--min-valid", type=int, default=20)
     ap.add_argument("--window-nt", type=int, default=iu.WINDOW_NT)
     ap.add_argument("--no-multi-copy", dest="use_multi_copy", action="store_false")

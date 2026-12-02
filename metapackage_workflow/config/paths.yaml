@@ -118,6 +118,7 @@ generate:
       scan: "outputs/singlem/introns/{busco_gene}.window_scan.tsv"
       choice: "outputs/singlem/introns/{busco_gene}.window_choice.tsv"
       summary: "outputs/metadata/reports/window_intron_summary.tsv"
+      phylum_summary: "outputs/metadata/reports/window_phylum_summary.tsv"
       notebook: "notebooks/rendered/intron_survey.ipynb"
     packages:
       initial_spkg: "outputs/singlem/packages/{introns}/initial/{busco_gene}.spkg"

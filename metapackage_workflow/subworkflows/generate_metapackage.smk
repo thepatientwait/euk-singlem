@@ -505,13 +505,14 @@ rule intron_window:
     SingleM windows are matched by metagenomic reads, which cannot cross an intron. This maps the introns of
     every genome (BUSCO's miniprot gene models) onto the HMM and writes two windows, in HMM match columns (what
     `singlem create --hmm-position` and `singlem pipe` use): naive, the best-covered window, and corrected, the
-    best-covered window that crosses an intron in at most max_span_fraction of the genomes covering it.
+    window the most phyla can be seen with (covered and intron-free, each phylum weighted equally).
     The per-genome and per-window tables feed the intron notebook.
     """
     input:
         sequences      = SINGLEM["gene_input"]["gene"]["fasta"],
         hmm            = lambda wildcards: HMM_FILE.format(busco_gene=wildcards.busco_gene),
-        busco_manifest = SURVEY_MANIFEST
+        busco_manifest = SURVEY_MANIFEST,
+        taxonomy       = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
     output:
         position_naive     = intron_window_path("naive"),
         position_corrected = intron_window_path("corrected"),
@@ -522,7 +523,7 @@ rule intron_window:
     params:
         min_intron        = INTRONS["min_intron"],
         max_span_fraction = INTRONS["max_span_fraction"],
-        score_tolerance   = INTRONS["score_tolerance"],
+        min_phylum_genomes = INTRONS["min_phylum_genomes"],
         min_valid         = INTRONS["min_valid_genomes"],
         window_nt         = 60,  # SingleM's default window
         use_multi_copy    = config["busco"]["quality_control"].get("use_multi_copy", False)
@@ -540,10 +541,14 @@ rule intron_window:
 rule window_intron_summary:
     """Collect the per-gene window decisions; with introns.strict, fail if any window still spans introns."""
     input:
-        choices = COLLECT_INTRON_FILES("choice")
+        choices  = COLLECT_INTRON_FILES("choice"),
+        genomes  = COLLECT_INTRON_FILES("genomes"),
+        taxonomy = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
     output:
-        summary = SINGLEM["windows"]["summary"]
+        summary = SINGLEM["windows"]["summary"],
+        phylum_summary = SINGLEM["windows"]["phylum_summary"]
     params:
+        min_phylum_genomes = INTRONS["min_phylum_genomes"],
         strict = bool(INTRONS.get("strict", False))
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
@@ -858,6 +863,9 @@ rule eukaryotic_transcripts:
         draft_metapackage = SINGLEM["metapackages"]["draft"]
     output:
         otu_table = TRANSCRIPTS["singlem_otu"]
+    params:
+        table_script = str(SCRIPTS_DIR / "translation_table.py"),
+        config_yaml  = str(CONFIG_PATH)
     threads: 1
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
@@ -867,7 +875,10 @@ rule eukaryotic_transcripts:
         env("singlem")
     shell:
         "exec > {log} 2>&1; "
+        # the genome's own genetic code: with the default (4) ciliate genes (code 6) are cut at their TAA/TAG codons
+        "table=$(python {params.table_script} {wildcards.genome_acc} {params.config_yaml}); "
         "singlem pipe "
+        "--translation-table $table "
         "--sequences {input.transcripts} "
         "--metapackage {input.draft_metapackage} "
         "--no-assign-taxonomy "
