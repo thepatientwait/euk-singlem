@@ -14,7 +14,7 @@ JGI / NCBI / P10K  --download_data.smk-->  outputs/genomes/{fungi,algae,ncbi,p10
         -> extract_transcripts (exon blocks) -> nucleotide DB -> final metapackage
    per-gene FASTAs  --tree_workflow-->  alignment -> FastTree -> reroot -> PhyloRank RED -> monotone RED
         -> assign_taxonomy (RED-based names) -> tree_metadata -> notebooks -> publish_trees (~/trees/<date>/)
-   genomes  --annotation_workflow (planned)-->  OrthoDB / own OGs to test an own marker set
+   genomes  --annotation_workflow-->  annotator benchmark, BUSCO predictor head-to-head, BUSCO QC (own marker set: to be rebuilt from clustered OrthoDB v12 + EukProt proteomes)
 ```
 
 ## metapackage_workflow/
@@ -26,7 +26,7 @@ JGI / NCBI / P10K  --download_data.smk-->  outputs/genomes/{fungi,algae,ncbi,p10
 | `subworkflows/generate_metapackage.smk` | Phase 2 (~25 rules): `run_busco`, `busco_results_quality_control`, `extract_marker_cds`, `dereplicate_genomes` (galah on marker CDS), `aggregate_busco_sequences`, `graftm_create`, `intron_window`, `window_intron_summary`, `intron_survey_notebook`, `singlem_create`, off-target rules, `create_draft_metapackage`, `extract_transcripts`, `eukaryotic_transcripts`, `aggregate_transcript_taxonomy`, `make_nucleotide_sdb`, `create_final_metapackage` |
 | `config/config.yaml` | Behaviour (multicopy: `busco.quality_control.multi_copy_selection`/`multi_copy_min_gain`, `singlem.introns.*`, BUSCO, derep, download limits). `paths.yaml` = every output path. `secrets.yaml` = JGI token (gitignored). `dryrun.yaml` |
 | `helpers.py` | Config/paths loading, DAG filters (skip PURGED, present genomes), `get_genomes_with_transcripts_factory`, bool parsing of `--config` overrides |
-| `scripts/` | One script per rule. Key ones below. `marker_source: orthodb` (config or `--config`) builds from the annotation workflow's markers into `outputs/orthodb_markers/` |
+| `scripts/` | One script per rule. Key ones below. The packages are built from the 129 BUSCO genes (the `marker_source: orthodb` option was removed 2026-11-26) |
 | `notebooks/` | `build_intron_survey.py` generates `intron_survey.ipynb`; `build_genome_database.py` generates `genome_database.ipynb` (genomes and assembly size per clade, sources, taxonomy completeness, sampling depth, contiguity; rules `genome_assembly_stats` + `genome_database_notebook`, tables/figures in `notebooks/rendered/genome_database_tables/`); executed copies in `notebooks/rendered/` (gitignored) |
 | `snapshots/intron_survey/` | Frozen survey results (gitignored); `scripts/snapshot_intron_survey.py create/compare/render` |
 | `tests/` | downloads, taxonomy, multicopy, peer copy selection, introns, transcripts, snapshot, tsa (discovery, download filter, transcriptome BUSCO tables, marker CDS, quality penalty), genome assembly stats |
@@ -68,11 +68,10 @@ The `{introns}` wildcard (`corrected` | `naive`) is in package, metapackage and 
 
 ## annotation_workflow/ (branch `annotation`)
 
-See `annotation_workflow/README.md`. `snakefile` (OrthoDB download/subset/index rules, `test_subset`) includes `rules/annotate.smk`
-(genome list, OG statistics and candidates, references and refsets, `orthodb_place`, `annotation_qc`, `select_markers`, exports,
-`export_hmms`, QC notebook) and `rules/benchmark.smk` (annotator benchmark, `--config run_benchmark=true`).
-Scripts: `fetch_file.py`, `orthodb_tables.py` (subset, join-fasta, truncated-gzip-safe reader), `og_candidates.py`, `orthodb_place.py`,
-`build_genome_list.py`, `annotation_qc.py`, `select_markers.py`, `build_marker_hmms.py`, `check_run.py`, `download_summary.py`;
+See `annotation_workflow/README.md`. `snakefile` (OrthoDB download/subset/FASTA rules, `test_subset`) includes `rules/annotate.smk`
+(genome list, OG statistics and candidates, references and refsets: the benchmark's reference proteins; `annotation_qc` = BUSCO QC) and `rules/benchmark.smk` (annotator benchmark, `--config run_benchmark=true`).
+Scripts: `fetch_file.py`, `orthodb_tables.py` (subset, join-fasta, truncated-gzip-safe reader), `og_candidates.py`, `orthodb_place.py` (the miniprot wrapper of the benchmark),
+`build_genome_list.py`, `annotation_qc.py`, `check_run.py`, `download_summary.py`;
 benchmark figures (rules at the end of `rules/benchmark.smk`): `figure_benchmark_lib.py` (palettes, group tree, genome table, dot strip) and one script per figure, `figure_benchmark_main.py` (a-e) and `figure_benchmark_s1_heatmap.py` ... `s7_references.py`; `benchmark_genomes.py select --per-phylum` (`--config benchmark_per_phylum=true`, folder `benchmark_per_phylum/`).
 benchmark: `scan_truth_sources.py` (truth-source scan for benchmark v2: ENA RNA-seq, RefSeq pairing), `benchmark_genomes.py`, `gff_models.py`, `reference_truth.py`, `compare_models.py`, `collect_benchmark.py`.
 BUSCO predictor head-to-head (`rules/busco_compare.smk`, config block `busco_compare:`, `--config run_busco_compare=true`; plan `annotation_workflow/PLAN_busco_predictor.md`, RUNBOOK 3h):

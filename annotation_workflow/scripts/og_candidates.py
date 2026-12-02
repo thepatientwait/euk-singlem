@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Candidate marker OGs from OrthoDB's own tables, before any of our genomes is looked at.
+"""Candidate OGs from OrthoDB's own tables and their reference proteins (the references of the annotator benchmark).
 
     og_candidates.py stats OG2GENES.gz LEVEL2SPECIES.gz clades.tsv OUT.tsv
     og_candidates.py select OUT.tsv candidates.tsv --min-presence 0.8 --min-single 0.8 --per-clade 400 --min-species 10
@@ -13,7 +13,7 @@
 * ``select``: keep OGs that are widespread and single-copy *within a clade*: presence >= ``--min-presence`` of the
   clade's species, single-copy in >= ``--min-single`` of those, best ``--per-clade`` by presence x single-copy share.
   Within the whole of Eukaryota almost nothing is universal (3 of 1.28 million OGs are in half of the species), so
-  markers are found per clade; the greedy selector (select_markers.py) later chooses among them using our own genomes.
+  candidates are found per clade.
 * ``references``: a few protein sequences per candidate OG (``--per-clade`` from each clade, at most ``--max-per-og``)
   to search the genomes with.
 """

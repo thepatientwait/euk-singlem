@@ -1,5 +1,4 @@
 import csv
-import gzip
 import sys
 import tempfile
 import unittest
@@ -11,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import annotation_qc as qc  # noqa: E402
 import build_genome_list as bgl  # noqa: E402
 import og_candidates as oc  # noqa: E402
-import select_markers as sm  # noqa: E402
 
 TAX = ("acc\tncbi_id\tphylum\ttax_status\n"
        "F1\t1\tAscomycota\tcomplete\nF2\t2\tBasidiomycota\tcomplete\nA1\t3\tChlorophyta\tcomplete\nP1\t4\t\tunresolved\nT1\t5\tCiliophora\tpartial\n")
@@ -80,33 +78,22 @@ def write_table(path, rows):
 
 
 class TestQc(unittest.TestCase):
-    def test_tables_and_presence(self):
+    def test_tables(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             write_table(tmp / "busco" / "g1" / "full_table.tsv", [("b1", "Complete"), ("b2", "Duplicated"), ("b3", "Missing"), ("b3", "Missing")])
             (tmp / "busco_qc.tsv").write_text(f"group\tgenome_acc\tbusco_result\tcomplete_count\nfungi\tg1\t{tmp}/busco/g1/full_table.tsv\t1\n")
-            write_table(tmp / "odb" / "fungi" / "g1" / "run_orthodb" / "full_table.tsv",
-                        [("o1", "Complete"), ("o2", "Complete"), ("o3", "Fragmented"), ("o4", "Missing")])
             genomes = [{"group": "fungi", "genome_acc": "g1", "phylum": "Asco", "refset": "ascomycota", "tax_status": "complete"},
                        {"group": "fungi", "genome_acc": "g2", "phylum": "Asco", "refset": "ascomycota", "tax_status": "complete"}]
-            n, nb, no = qc.run(genomes, [f"{tmp}/busco_qc.tsv@{tmp}", tmp / "absent.tsv"], tmp / "odb", tmp / "out")
-            self.assertEqual((n, nb, no), (2, 1, 1))
+            n, nb = qc.run(genomes, [f"{tmp}/busco_qc.tsv@{tmp}", tmp / "absent.tsv"], tmp / "out")
+            self.assertEqual((n, nb), (2, 1))
             with open(tmp / "out" / "genome_stats.tsv") as h:
                 rows = {r["genome_acc"]: r for r in csv.DictReader(h, delimiter="\t")}
             self.assertEqual((rows["g1"]["busco_n"], rows["g1"]["busco_complete"], rows["g1"]["busco_duplicated"], rows["g1"]["busco_missing"]), ("3", "1", "1", "1"))
-            self.assertEqual((rows["g1"]["orthodb_n"], rows["g1"]["orthodb_complete"], rows["g1"]["orthodb_fragmented"]), ("4", "2", "1"))
             self.assertEqual(rows["g2"]["busco_n"], "")                      # no result: visible as empty
-            with gzip.open(tmp / "out" / "presence_orthodb.tsv.gz", "rt") as h:
-                self.assertEqual(h.read().split(), ["genome_acc", "marker", "g1", "o1", "g1", "o2"])
-            with gzip.open(tmp / "out" / "presence_busco.tsv.gz", "rt") as h:
-                self.assertEqual(h.read().split(), ["genome_acc", "marker", "g1", "b1"])
-            with open(tmp / "out" / "marker_stats_orthodb.tsv") as h:
+            with open(tmp / "out" / "marker_stats_busco.tsv") as h:
                 ms = {r["marker"]: r for r in csv.DictReader(h, delimiter="\t")}
-            self.assertEqual((ms["o1"]["searched"], ms["o1"]["complete"], ms["o3"]["fragmented"], ms["o4"]["missing"]), ("1", "1", "1", "1"))
-            # the presence file feeds the selector directly
-            p = sm.Presence.read(tmp / "out" / "presence_orthodb.tsv.gz", genomes=["g1", "g2"])
-            self.assertEqual(p.markers, ["o1", "o2"])
-            self.assertEqual((tmp / "out" / "clades.tsv").read_text().split(), ["genome_acc", "clade", "g1", "ascomycota", "g2", "ascomycota"])
+            self.assertEqual((ms["b1"]["searched"], ms["b1"]["complete"], ms["b2"]["duplicated"], ms["b3"]["missing"]), ("1", "1", "1", "1"))
 
 
 class TestRelativeBusco(unittest.TestCase):
@@ -120,24 +107,9 @@ class TestRelativeBusco(unittest.TestCase):
             tables = qc.busco_tables([f"{tmp}/meta_qc.tsv@{tmp}/meta", f"{tmp}/tree_qc.tsv@{tmp}/tree"])
             self.assertEqual(tables["g1"], f"{tmp}/meta/outputs/busco/g1/full_table.tsv")
             self.assertEqual(tables["e1"], f"{tmp}/tree/output/busco/e1/full_table.tsv")
-            self.assertEqual(qc.summarise(tables["e1"], ("Complete",))[1], 2)
+            self.assertEqual(qc.summarise(tables["e1"])[1], 2)
             # without @BASE the folder of the manifest is used
             self.assertEqual(qc.busco_tables([str(tmp / "meta_qc.tsv")])["g1"], f"{tmp}/outputs/busco/g1/full_table.tsv")
-
-
-class TestManifest(unittest.TestCase):
-    def test_manifest_lists_existing_runs_and_filters_groups(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            write_table(tmp / "odb" / "fungi" / "g1" / "run_orthodb" / "full_table.tsv", [("o1", "Complete"), ("o2", "Complete"), ("o3", "Missing")])
-            write_table(tmp / "odb" / "external" / "e1" / "run_orthodb" / "full_table.tsv", [("o1", "Complete")])
-            genomes = [{"group": "fungi", "genome_acc": "g1"}, {"group": "fungi", "genome_acc": "g2"}, {"group": "external", "genome_acc": "e1"}]
-            out = tmp / "m.tsv"
-            self.assertEqual(qc.write_manifest(genomes, tmp / "odb", out), 2)          # g2 has no run
-            rows = list(csv.DictReader(open(out), delimiter="\t"))
-            self.assertEqual([(r["group"], r["genome_acc"], r["complete_count"]) for r in rows], [("fungi", "g1", "2"), ("external", "e1", "1")])
-            self.assertTrue(Path(rows[0]["busco_result"]).is_absolute())
-            self.assertEqual(qc.write_manifest(genomes, tmp / "odb", out, groups={"fungi"}), 1)    # the metapackage skips external
 
 
 class TestSplit(unittest.TestCase):

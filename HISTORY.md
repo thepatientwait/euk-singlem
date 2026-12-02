@@ -417,3 +417,11 @@ User decisions: add TSA to the tree too; novel taxa only (genomes are trusted mo
   corrected) had `target_domains` relabelled in `CONTENTS.json` in place, a one-off (the package checksum does not cover the field).
 - `benchmarking_workflow_b1`: `--assignment-method diamond` when profiling the draft (no nucleotide SDB).
 - Trial (4 genes, 2M read lines of simulated `euk0`): metapackage builds, `singlem pipe` writes a `d__Eukarya` profile. The full build was not run.
+
+## 32. Marker selection removed (Nov 26; branch `excise-orthodb-markers`, from `annotation`)
+
+OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is meaningless; the marker-selection path was cut out.
+- Removed: `rules/discover.smk`, `scripts/discover_markers.py`, `select_markers.py`, `build_marker_hmms.py` (+ their tests), rules `orthodb_place`, `place_list`, `select_markers`, `export_markers`, `export_hmms`, `annotation_qc_notebook`, `orthodb_diamond_index`, the `discovery` subcommand of `benchmark_panel.py`, the QC notebook (`build_annotation_qc.py`, template, test, `synthetic_run.py`), config keys `discovery:`, `markers.{candidate_source,target_per_genome,max_markers,alpha,presence_statuses,export_markers,hmm_min_sequences,threads}`, and in `metapackage_workflow` the `marker_source: orthodb` option (`MARKER_*` in `generate_metapackage.smk`, `singlem.orthodb`, the `markers` / `marker_list` filters of `aggregate_busco_sequences.py` and `extract_busco_transcripts.py`).
+- Slimmed: `annotation_qc.py` reads only BUSCO (writes `qc/genome_stats.tsv`, `qc/marker_stats_busco.tsv`), `check_run.py`, `rule all`.
+- Kept because the annotator benchmark needs them: OrthoDB download / subset / `orthodb_fasta`, `og_stats`, `og_candidates`, `og_references`, `og_refsets` (the reference proteins), `orthodb_place.py` (miniprot wrapper of `bm_miniprot` / `bm_scaling`), `placement_mem_mb` / `placement_hours`.
+

@@ -1,7 +1,7 @@
 # Annotation stages after the OrthoDB download (included by ../snakefile):
-#   genome list -> candidate OGs from OrthoDB's tables -> reference proteins per clade group (refset)
-#   -> place them in every genome (miniprot) -> QC tables for BUSCO and OrthoDB -> greedy marker selection -> export.
-# The BUSCO set is produced by metapackage_workflow / tree_workflow (run_busco); here it is only read, for the comparison.
+#   genome list -> candidate OGs from OrthoDB's tables -> reference proteins per clade group (refset): the reference proteins of the annotator
+#   benchmark (rules/benchmark.smk) -> BUSCO QC tables of the genome list.
+# The BUSCO set is produced by metapackage_workflow / tree_workflow (run_busco); here it is only read.
 
 import csv
 import os
@@ -12,21 +12,6 @@ CLADES_FILE = str(ROOT / "config" / "clades.tsv")
 GENOME_CFG = config["genomes"]
 MINIPROT = env("annotate") + "/bin/miniprot"
 REFSETS = config["refsets"]
-
-_ROWS = {}
-
-
-def genome_rows():
-    """{genome_acc: row} of the genome list (a checkpoint output, read once)."""
-    path = checkpoints.genome_list.get().output.table
-    if path not in _ROWS:
-        with open(path, newline="", encoding="utf-8") as handle:
-            _ROWS[path] = {r["genome_acc"]: r for r in csv.DictReader(handle, delimiter="\t")}
-    return _ROWS[path]
-
-
-def place_targets(wildcards):
-    return [f"{ANN}/orthodb/{r['group']}/{acc}/run_orthodb/full_table.tsv" for acc, r in sorted(genome_rows().items())]
 
 
 def placement_mem_mb(path, attempt=1):
@@ -158,195 +143,29 @@ rule og_refsets:
         "exec > {log} 2>&1; {PYTHON} {params.script} split {input.refs} {input.candidates} {params.out_dir} {params.refsets}"
 
 
-# --- placement in every genome --------------------------------------------------------------------------------------------
-rule orthodb_place:
-    """Find the reference OGs of the genome's refset in the genome (miniprot); BUSCO-compatible run directory."""
-    input:
-        genome = lambda w: genome_rows()[w.acc]["genome_path"],
-        refs = lambda w: f"{ANN}/markers/refsets/{genome_rows()[w.acc]['refset']}.faa"
-    output:
-        table = f"{ANN}/orthodb/{{group}}/{{acc}}/run_orthodb/full_table.tsv",
-        models = f"{ANN}/orthodb/{{group}}/{{acc}}/run_orthodb/models.gff.gz",
-        proteins = f"{ANN}/orthodb/{{group}}/{{acc}}/run_orthodb/proteins.faa.gz"
-    wildcard_constraints:
-        group = "[^/]+", acc = "[^/]+"
-    params:
-        script = str(SCRIPTS_DIR / "orthodb_place.py"),
-        outdir = lambda w: f"{ANN}/orthodb/{w.group}/{w.acc}",
-        cov = MARKERS["min_coverage"],
-        frag = MARKERS["min_fragment"],
-        miniprot = MINIPROT
-    threads: int(MARKERS["threads"])
-    retries: ATTEMPTS - 1
-    resources:
-        mem_mb = lambda w, input, attempt: placement_mem_mb(input.genome, attempt),
-        runtime = lambda w, input, attempt: f"{placement_hours(input.genome, input.refs, attempt)}h"
-    log:
-        log_path("orthodb_place", "group", "acc")
-    shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genome} {input.refs} {params.outdir} --threads {threads} "
-        "--min-coverage {params.cov} --min-fragment {params.frag} --miniprot {params.miniprot}"
-
-
-# --- QC and selection ---------------------------------------------------------------------------------------------------------
-# Local and trivial: waits for every placement and lists them in one file, so annotation_qc can go to the cluster
-# (a ~5k-path input list overflows the cluster submit command: Errno 7).
-localrules: place_list
-
-rule place_list:
-    """List the OrthoDB placement of every genome, once they all exist."""
-    input:
-        place_targets
-    output:
-        f"{ANN}/qc/place_list.txt"
-    run:
-        with open(output[0], "w") as handle:
-            handle.write("\n".join(input) + "\n")
-
-
+# --- BUSCO QC --------------------------------------------------------------------------------------------------------------------
 rule annotation_qc:
-    """Counts per genome and presence tables for the BUSCO and the OrthoDB set, plus the OrthoDB QC manifests for export."""
+    """BUSCO counts per genome of the genome list and per marker (the BUSCO set is read from the QC manifests of the metapackage and tree workflows)."""
     input:
-        genomes = f"{ANN}/genomes.tsv",
-        # the script finds the placements in --orthodb-dir; this input only orders the jobs
-        runs = f"{ANN}/qc/place_list.txt"
+        genomes = f"{ANN}/genomes.tsv"
     output:
         stats = f"{ANN}/qc/genome_stats.tsv",
-        presence_busco = f"{ANN}/qc/presence_busco.tsv.gz",
-        presence_orthodb = f"{ANN}/qc/presence_orthodb.tsv.gz",
-        clades = f"{ANN}/qc/clades.tsv",
-        marker_stats = expand(f"{ANN}/qc/marker_stats_{{kind}}.tsv", kind=["busco", "orthodb"]),
-        manifest_all = f"{ANN}/export/orthodb_qc_manifest.tsv",
-        manifest_metapackage = f"{ANN}/export/orthodb_qc_manifest.metapackage.tsv"
+        marker_stats = f"{ANN}/qc/marker_stats_busco.tsv"
     params:
         script = str(SCRIPTS_DIR / "annotation_qc.py"),
         outdir = f"{ANN}/qc",
-        orthodb_dir = f"{ANN}/orthodb",
-        busco = " ".join(f"--busco-qc {(ROOT / e['manifest']).resolve()}@{(ROOT / e['base']).resolve()}" for e in GENOME_CFG["busco_qc"]),
-        statuses = MARKERS["presence_statuses"],
-        # the metapackage uses every group except the tree-only external genomes
-        meta_groups = ",".join(["fungi", "algae", "p10k", "ncbi", "tsa"])
+        busco = " ".join(f"--busco-qc {(ROOT / e['manifest']).resolve()}@{(ROOT / e['base']).resolve()}" for e in GENOME_CFG["busco_qc"])
     threads: 4
     retries: ATTEMPTS - 1
     resources:
-        # OOM-killed at 8 GB on 2026-11-24
+        # OOM-killed at 8 GB on 2026-11-24 (when it also held the OrthoDB tables)
         mem_mb = lambda wildcards, attempt: 64000 * 2 ** (attempt - 1)
     log:
         log_path("annotation_qc")
     shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.outdir} {params.busco} "
-        "--orthodb-dir {params.orthodb_dir} --statuses {params.statuses} --threads {threads} "
-        "--manifest-out {output.manifest_all} && "
-        "{PYTHON} {params.script} {input.genomes} {params.outdir}/_unused {params.busco} "
-        "--orthodb-dir {params.orthodb_dir} --threads {threads} --manifest-out {output.manifest_metapackage} "
-        "--manifest-groups {params.meta_groups} && rm -rf {params.outdir}/_unused"
+        "exec > {log} 2>&1; {PYTHON} {params.script} {input.genomes} {params.outdir} {params.busco} --threads {threads}"
 
 
-rule select_markers:
-    """Greedy order of markers so that as many genomes as possible carry the target number of them (per marker set)."""
-    input:
-        presence = f"{ANN}/qc/presence_{{kind}}.tsv.gz",
-        clades = f"{ANN}/qc/clades.tsv",
-        genomes = f"{ANN}/genomes.tsv"
-    output:
-        f"{ANN}/selection/{{kind}}_order.tsv"
-    wildcard_constraints:
-        kind = "busco|orthodb"
-    params:
-        script = str(SCRIPTS_DIR / "select_markers.py"),
-        target = lambda w: MARKERS["target_per_genome"] if w.kind == "orthodb" else min(int(MARKERS["target_per_genome"]), 100),
-        max_markers = MARKERS["max_markers"],
-        alpha = MARKERS["alpha"]
-    retries: ATTEMPTS - 1
-    resources:
-        mem_mb = 8000,
-        runtime = "2h"
-    log:
-        log_path("select_markers", "kind")
-    shell:
-        "exec > {log} 2>&1; cut -f2 {input.genomes} | tail -n +2 > {output}.genomes; "
-        "{PYTHON} {params.script} {input.presence} --target {params.target} --max-markers {params.max_markers} "
-        "--clades {input.clades} --alpha {params.alpha} --genomes {output}.genomes --out {output}; rm -f {output}.genomes"
-
-
-rule export_markers:
-    """Marker lists to hand to the aggregation (param marker_list): the first N of the greedy OrthoDB order, and all BUSCO genes."""
-    input:
-        orthodb = f"{ANN}/selection/orthodb_order.tsv",
-        busco = f"{ANN}/selection/busco_order.tsv"
-    output:
-        orthodb = f"{ANN}/export/orthodb_markers.txt",
-        busco = f"{ANN}/export/busco_markers.txt"
-    params:
-        n = int(MARKERS["export_markers"])
-    localrule: True
-    log:
-        log_path("export_markers")
-    shell:
-        "exec > {log} 2>&1; awk 'NR > 1 && NR <= {params.n} + 1' {input.orthodb} | cut -f2 > {output.orthodb}; "
-        "tail -n +2 {input.busco} | cut -f2 > {output.busco}; wc -l {output.orthodb} {output.busco}"
-
-
-rule export_hmms:
-    """HMMs (MAFFT + hmmbuild of the reference proteins) and a gene-name table for the exported markers: what the metapackage needs
-    in place of the BUSCO lineage's HMMs (marker_source: orthodb)."""
-    input:
-        markers = f"{ANN}/export/orthodb_markers.txt",
-        refs = f"{ANN}/markers/references.faa",
-        ogs = f"{EUK}/{FILE_NAME['ogs']}"
-    output:
-        markers = f"{ANN}/export/hmm/markers_with_hmm.txt",
-        names = f"{ANN}/export/hmm/gene_names.tsv",
-        skipped = f"{ANN}/export/hmm/skipped.tsv"
-    params:
-        script = str(SCRIPTS_DIR / "build_marker_hmms.py"),
-        outdir = f"{ANN}/export/hmm",
-        bindir = env("annotate") + "/bin",
-        min_seqs = int(MARKERS.get("hmm_min_sequences", 5))
-    threads: 8
-    retries: ATTEMPTS - 1
-    resources:
-        mem_mb = 8000,
-        runtime = "4h"
-    log:
-        log_path("export_hmms")
-    shell:
-        "exec > {log} 2>&1; {PYTHON} {params.script} {input.markers} {input.refs} {input.ogs} {params.outdir} --min-seqs {params.min_seqs} "
-        "--threads {threads} --mafft {params.bindir}/mafft --hmmbuild {params.bindir}/hmmbuild"
-
-
-# --- QC notebook ----------------------------------------------------------------------------------------------------------------
+# --- notebooks ----------------------------------------------------------------------------------------------------------------------
 NOTEBOOK_DIR = "notebooks/rendered" + ("/test_subset" if TEST else "")
 TREE_SCRIPTS = (ROOT.parent / "tree_workflow" / "scripts").resolve()
-
-
-rule annotation_qc_notebook:
-    """Executed QC notebook: BUSCO set vs OrthoDB set, marker prevalence, greedy curves (template: notebooks/annotation_qc.ipynb)."""
-    input:
-        template = str(ROOT / "notebooks" / "annotation_qc.ipynb"),
-        stats = f"{ANN}/qc/genome_stats.tsv",
-        marker_stats = expand(f"{ANN}/qc/marker_stats_{{kind}}.tsv", kind=["busco", "orthodb"]),
-        orders = expand(f"{ANN}/selection/{{kind}}_order.tsv", kind=["busco", "orthodb"])
-    output:
-        notebook = f"{NOTEBOOK_DIR}/annotation_qc.ipynb"
-    params:
-        notebook = str(ROOT / "notebooks" / "annotation_qc.ipynb"),
-        nb_params = lambda w: {
-            "label": "test subset" if TEST else "all genomes",
-            "annotation_dir": str((ROOT / ANN).resolve()),
-            "out_dir": str((ROOT / NOTEBOOK_DIR / "tables" / "annotation_qc").resolve()),
-            "narrative_dir": str(TREE_SCRIPTS),
-            "target_per_genome": int(MARKERS["target_per_genome"]),
-            "export_markers": int(MARKERS["export_markers"]),
-        }
-    threads: 1
-    retries: ATTEMPTS - 1
-    resources:
-        mem_mb = 8000,
-        runtime = "1h"
-    log:
-        log_path("annotation_qc_notebook")
-    conda:
-        env("notebook")
-    script:
-        str(TREE_SCRIPTS / "run_notebook.py")

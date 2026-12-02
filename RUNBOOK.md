@@ -39,24 +39,22 @@ Dry run 2026-11-17 of the whole file with this config: 13,282 `run_busco` (+ 8,9
 ```bash
 cd annotation_workflow
 pixi install --all                                              # once: miniprot, diamond, notebook tools
-serpent --config test_subset=true
+serpent --config test_subset=true                               # genome list + BUSCO QC table (the marker selection was dropped 2026-11-26)
 pixi run python scripts/check_run.py --test-subset              # prints a report; paste it back if it says "PROBLEM"
 ```
-The test subset downloads `OG2genes` (4.6 GB) and the first 300 MB of the 35 GB sequence file; it uses 4 genomes per
-group (`test_genomes_per_group`) and 60 candidate OGs per clade (`test_per_clade`). Outputs: `outputs/annotation/test_subset/`.
+The test subset uses 4 genomes per group (`test_genomes_per_group`); its benchmark reference proteins (step 3b) come from `OG2genes` (4.6 GB) and the first 300 MB
+of the 35 GB sequence file, with 60 candidate OGs per clade (`test_per_clade`). Outputs: `outputs/annotation/test_subset/`.
 
 ## 3. Annotation workflow, everything
 
 ```bash
 cd annotation_workflow
-serpent                                                              # ~40 GB download; placement is one job per genome (21k genomes)
+serpent                                                              # OrthoDB tables, genome list, BUSCO QC table
 pixi run python scripts/check_run.py
 ```
-Needs phase 2 (step 1) done first: it compares against the BUSCO results. **Cost** (measured with miniprot on a 33 Mb fungus, 4 threads):
-~100 CPU-s per genome plus ~0.09 CPU-s per reference protein, and ~5 GB for 33 Mb (memory grows with genome size: the rule sets
-3 GB + 150 MB per Mb). With ~8,000 references per refset that is ~13 CPU-min per 33 Mb genome, so the 21k-genome run is on the order of
-5,000 CPU-hours: check `per_clade`, `refs_per_clade` and `refsets` in `config/config.yaml` (they set the number of references) before
-submitting, e.g. run `check_run.py` on the test subset first and look at the placement times in `logs/orthodb_place/`.
+Needs phase 2 (step 1) done first: it reads the BUSCO results. The OrthoDB-based marker selection (placement in every genome, greedy selection, export,
+discovery, `marker_source: orthodb` of the metapackage) was removed on 2026-11-26: the OrthoDB v13 eukaryote-level OGs are split by kingdom. The 35 GB sequence
+file and the reference proteins are only needed by the annotator benchmark (3b).
 
 ## 3b. Annotator benchmark (which tool recovers the most markers; small)
 
@@ -92,38 +90,6 @@ awk -F'\t' 'NR>1{n++; c+=($NF=="yes")} END{print n, "junctions,", c/n, "canonica
 ```
 Expect ~10-30k junctions and mostly canonical (GT-AG) motifs for a fungus. Each run is 5-15 Gbp of FASTQ (downloaded to a temporary folder and deleted after alignment).
 `evidence_truth.tsv` (the other set) is what tools with RNA-seq evidence (arm E2) may use. Settings: `rnaseq_truth:` in the config.
-
-## 3e. Marker discovery from predicted genes (data-driven candidate OGs)
-
-```bash
-cd annotation_workflow
-serpent outputs/annotation/test_subset/discovery/candidates.tsv --config test_subset=true   # 200 families, 365 genomes (discovery.test_families): Augustus ~400-650 CPU-h, DIAMOND, candidates
-cat outputs/annotation/test_subset/discovery/candidates_summary.txt                       # genomes, families, multi-genus families, candidates and conservation per clade
-serpent outputs/annotation/discovery/candidates.tsv                                       # all 643 families / 1,083 genomes (~600 CPU-h of Augustus, DIAMOND not measured yet)
-```
-Then set `markers.candidate_source: discovery` in `config/config.yaml` (the rule `og_candidates_from_discovery` takes over from `og_candidates`) and run steps 2-3 as usual. Needs the
-OrthoDB sequences and DIAMOND index of step 2 (`orthodb_diamond_index`). Look first at the share of proteins that got an OG (`assign_stats.tsv` of a genome) and at the median conservation.
-
-## 3f. Discovery with the FULL OrthoDB database, 100 families (and the compute it costs)
-
-```bash
-cd annotation_workflow
-serpent -n outputs/annotation/discovery/candidates.tsv          # dry run first: expect ONE fetch_orthodb_file (the 35 GB og_aa_fasta), orthodb_fasta, orthodb_diamond_index, 178 x (disc_augustus, disc_proteins, disc_diamond, disc_assign)
-serpent outputs/annotation/discovery/candidates.tsv --keep-going
-cat outputs/annotation/discovery/candidates_summary.txt
-```
-`discovery.max_families: 100` (178 genomes, 7.8 Gbp, 47 families with several genera). The chain: download the 35 GB sequence file -> `orthodb_fasta` (joins it with the eukaryote OG table into `>gene|og`; 24 GB, hours) ->
-`orthodb_diamond_index` (32 GB) -> per genome Augustus (<= 7 h, 1 CPU) -> proteins -> DIAMOND (8 threads, 32 GB) -> OG per protein -> candidates. If the dry run shows `fetch_orthodb_file` for `OG2genes`
-too, the recorded script path differs from your shell's (the sandbox and your shell spell the project path differently); that file is already on disk, so touch it (`touch outputs/orthodb/raw/odb13v0_OG2genes.tab.gz`) and rerun the dry run.
-
-Compute report after the run (requested vs used per rule, from the cluster logs):
-```bash
-python3 ~/phd/env_predictors/tools/resource_history.py collect /tmp/disc_jobs.tsv --since 2026-11-09 --workflow annotation_workflow
-python3 ~/phd/env_predictors/tools/resource_history.py summary /tmp/disc_jobs.tsv --by rule
-ls -la outputs/orthodb/raw/odb13v0_og_aa_fasta.gz outputs/orthodb/index/orthodb_2759.dmnd
-.pixi/envs/diamond/bin/diamond dbinfo -d outputs/orthodb/index/orthodb_2759.dmnd | grep -E "Sequences|Letters"
-```
-Paste the summary back: the DIAMOND memory / time against the full database are guesses (32 GB; 60 min + 1.2 min per Mb) until measured.
 
 ## 3g. RNA-seq truth for the annotator benchmark genomes, then the benchmark scored against it
 
@@ -196,7 +162,7 @@ Expect `outputs/annotation/test_subset/benchmark/{summary,runtime,per_og,per_mod
 Known and intended with this code version: *Naegleria* still has contig names that do not fit (fixed on the branch), the *Trypanosoma* and *Blepharisma* RNA numbers are to be ignored (excluded on the branch); the test-subset marker references are tiny
 (60 OGs per clade from ~1,100 OrthoDB organisms: 58-1,469 proteins), so miniprot / MetaEuk recall and BUSCO-on-proteome are NOT representative: Augustus numbers, intron precision and the cost per Mb are what this run is for.
 
-**Step 2 (day 0): the full marker references** (the panel A run is not a test subset: it needs the OrthoDB `og_aa_fasta` join, the same as the discovery step 3f, ~35 GB download, then hours of joins; no DIAMOND index is needed):
+**Step 2 (day 0): the full marker references** (the panel A run is not a test subset: it needs the OrthoDB `og_aa_fasta` join, ~35 GB download, then hours of joins; no DIAMOND index is needed):
 ```bash
 cd annotation_workflow
 serpent outputs/annotation/markers/refsets/other.faa --keep-going            # og_stats, og_candidates, og_references, og_refsets (all 10 refsets)
@@ -232,26 +198,12 @@ cd annotation_workflow
 serpent --config run_benchmark=true benchmark_per_phylum=true benchmark_rnaseq_truth=true --resources ena_conn=8 --keep-going
 ```
 Expect: `outputs/annotation/benchmark_per_phylum/{genomes,summary,runtime,per_og,busco_proteins}.tsv`, the executed notebook `notebooks/rendered/annotator_benchmark_per_phylum.ipynb`, and the figures `figures/benchmark/{print,duotone}/all_per_phylum_{main,s1_heatmap,...,s7_references}.{png,pdf}`.
-**It also rebuilds the OrthoDB sequence file** (`outputs/orthodb/index/orthodb_2759.faa`, ~35 GB download, then `og_references` and the DIAMOND index): the file was deleted after step 2 (2026-11-13), so a plain `run_benchmark=true` wants it too. `genome_list` is cheap. Look at the genome list first:
+**It also rebuilds the OrthoDB sequence file** (`outputs/orthodb/index/orthodb_2759.faa`, ~35 GB download, then `og_references`): the file was deleted after step 2 (2026-11-13), so a plain `run_benchmark=true` wants it too. `genome_list` is cheap. Look at the genome list first:
 `serpent outputs/annotation/benchmark_per_phylum/genomes.tsv --config run_benchmark=true benchmark_per_phylum=true` then `column -t -s$'\t' outputs/annotation/benchmark_per_phylum/genomes.tsv | cut -c1-200`
 (columns `phylum`, `contig_n50`, `n50_rank` = high / low / only, `rna_seq` = yes / no; this step asks ENA for a few hundred species and takes a few minutes; without `benchmark_rnaseq_truth` the selection ignores RNA-seq). Re-run the same command after a failure. `benchmark.figures_extra_runs` adds runs to S5 / S7 (e.g. the test subset next to the full references).
 
 **What to decide before reading the memo:** `benchmark.decision.budget_cpu_hours` (config; 20,000 is an ASSUMPTION): the CPU-hours you can spend on tiers A + B. The memo shows CPU-hours per size cap for each tool, so the cap can also be read off for another budget.
 Helixer is not in this run (needs a GPU env, no protist model; TODO).
-
-## 3c. Build the metapackage from the OrthoDB markers (after step 3)
-
-```bash
-cd metapackage_workflow
-serpent -s subworkflows/generate_metapackage.smk --config marker_source=orthodb --rerun-triggers mtime -n   # dry run: check the DAG first
-```
-This reads the exported marker list, QC manifest and HMMs from `../annotation_workflow/outputs/annotation/export/` (`export_hmms` builds
-the HMMs: MAFFT + hmmbuild of each marker's reference proteins; markers with fewer than `markers.hmm_min_sequences` references are dropped).
-BUSCO still decides which genomes pass QC. Not supported with this setting: subset runs and `singlem.derep.enabled`.
-Packages, windows and transcripts are written to `outputs/orthodb_markers/` (not `outputs/singlem/`): OrthoDB ids look like BUSCO ids
-("12345at2759") but name other genes, so the two builds never share paths. The executed intron notebook goes to
-`notebooks/rendered/orthodb_markers/`. The tree workflow still reads `outputs/singlem/input` (BUSCO genes) unless its
-`metapackage.singlem_input_dir` is changed.
 
 ## 1b. Genetic-code reruns (2026-11-20): BUSCO again for genomes whose NCBI code reassigns a stop codon
 

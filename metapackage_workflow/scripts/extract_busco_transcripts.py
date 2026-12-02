@@ -124,24 +124,15 @@ def transcript_cds_record(busco_id: str, row: dict, run: BuscoRun) -> Optional[S
     return SeqRecord(Seq(record.seq), id=f"{busco_id}|exon1of1", description=f"{row['Sequence']}:{row['Gene Start']}-{row['Gene End']} (transcript CDS)")
 
 
-def read_marker_list(path):
-    """Marker ids of a one-per-line file (or None for no restriction)."""
-    if not path:
-        return None
-    return frozenset(l.split("\t")[0].strip() for l in open(path) if l.strip() and not l.startswith("#"))
-
-
 def extract_busco_transcripts(genome_file, full_table_file, output_file,
                               min_intron: int = iu.DEFAULT_MIN_INTRON,
                               min_exon_nt: int = DEFAULT_MIN_EXON_NT,
-                              mode: str = "exon_blocks", markers=None) -> int:
+                              mode: str = "exon_blocks") -> int:
     """Write the sequences of every Complete BUSCO gene (see module doc for ``mode``); returns the record count."""
     if mode not in ("exon_blocks", "gene_span"):
         raise ValueError(f"unknown mode {mode!r}")
     full_table = Path(full_table_file)
     group, genome_acc, complete_genes = parse_busco_file(full_table)
-    if markers is not None:      # a selected marker set (marker_source: orthodb): the run lists every candidate marker
-        complete_genes = complete_genes.filter(pl.col('Busco id').is_in(list(markers)))
     output_path = Path(output_file)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -202,7 +193,6 @@ def main():
             min_intron=int(snakemake.params.get('min_intron', iu.DEFAULT_MIN_INTRON)),
             min_exon_nt=int(snakemake.params.get('min_exon_nt', DEFAULT_MIN_EXON_NT)),
             mode=str(snakemake.params.get('mode', 'exon_blocks')),
-            markers=read_marker_list(str(snakemake.params.get('marker_list', '') or '')),
         )
         if count == 0:
             logger.warning("No sequences extracted")

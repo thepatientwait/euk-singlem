@@ -139,28 +139,6 @@ class TestBuscoRun(unittest.TestCase):
         self.assertEqual(legacy, condensed)
         self.assertEqual(set(legacy), {"1at2759", "2at2759"})
 
-    def test_marker_list_restricts_the_genes(self):
-        table = self.run / "full_table.tsv"
-        only, err = agg.process_single_busco_file(str(table), use_multi_copy=True, markers=frozenset({"2at2759"}))
-        self.assertIsNone(err)
-        self.assertEqual(set(only), {"2at2759"})
-
-    def test_extraction_is_restricted_to_the_marker_list(self):
-        genome = self.root / "g.fasta"
-        genome.write_text(">c1\n" + "".join("ACGT"[i % 4] for i in range(400)) + "\n>c2\n" + "ACGT" * 30 + "\n")
-        table = self.run / "full_table.tsv"
-        table.write_text(table.read_text().replace("2at2759\tDuplicated\tc1", "2at2759\tComplete\tc1"))
-        everything, only = self.root / "all.fa", self.root / "only.fa"
-        ex.extract_busco_transcripts(genome, table, everything, min_intron=10, min_exon_nt=10)
-        ex.extract_busco_transcripts(genome, table, only, min_intron=10, min_exon_nt=10, markers=frozenset({"1at2759"}))
-        genes = lambda p: {r.id.split("|")[0] for r in SeqIO.parse(p, "fasta")}
-        self.assertEqual(genes(everything), {"1at2759", "2at2759"})
-        self.assertEqual(genes(only), {"1at2759"})
-        marker_file = self.root / "m.txt"
-        marker_file.write_text("1at2759\n# comment\n")
-        self.assertEqual(ex.read_marker_list(str(marker_file)), frozenset({"1at2759"}))
-        self.assertIsNone(ex.read_marker_list(""))
-
     def test_extraction_of_exon_blocks_matches_for_both_layouts(self):
         genome = self.root / "g.fasta"
         genome.write_text(">c1\n" + "".join("ACGT"[i % 4] for i in range(400)) + "\n>c2\n" + "ACGT" * 30 + "\n")
