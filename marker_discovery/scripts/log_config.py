@@ -1,0 +1,1 @@
+../../metapackage_workflow/scripts/log_config.py

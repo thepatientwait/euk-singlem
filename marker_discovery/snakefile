@@ -1,0 +1,285 @@
+# Marker discovery: cluster the proteomes of species spread over the eukaryote tree with OrthoFinder (full mode:
+# gene trees and hierarchical orthogroups, HOGs), so markers can be chosen per clade from HOGs.
+#   species:    pick_species writes a proposal; the run reads config['species_table'] (copy and edit it)
+#   proteomes:  OrthoDB v12 organisms split out of its sequence file; EukProt sets made non-redundant (CD-HIT)
+#   search:     OrthoFinder prepares the DIAMOND all-vs-all; one job per query species runs its share
+#   orthofinder: restarted from the search results for orthogroups, gene trees, species tree and HOGs
+# Run from this folder (README.md).
+
+########
+# init #
+########
+
+# imports
+# -------
+import csv
+from pathlib import Path
+
+configfile: 'config.yaml'
+
+# constants
+# ---------
+OUT             = config['out_dir']
+SCRIPTS         = Path(workflow.basedir) / 'scripts'
+ORTHODB         = Path(config['orthodb_dir'])
+EUKPROT         = Path(config['eukprot_dir'])
+PROTEOMES       = f'{OUT}/proteomes'
+OF_RESULTS      = f'{OUT}/orthofinder/Results_discovery'
+OF_WORKING      = f'{OF_RESULTS}/WorkingDirectory'
+SEARCH          = config['search']
+FULL            = config['orthofinder']
+
+
+def env(name):
+    """A pixi environment of this workflow (pixi.toml)."""
+    return str(Path(workflow.basedir) / '.pixi/envs' / name)
+
+
+def read_species(path):
+    """Picked species (config['species_table']) by source; missing table = nothing to cluster yet."""
+    if not Path(path).exists():
+        return {'orthodb_v12': [], 'eukprot_v3': []}
+    with open(path) as handle:
+        rows = list(csv.DictReader(handle, delimiter='\t'))
+    return {source: [row['id'] for row in rows if row['source'] == source] for source in ('orthodb_v12', 'eukprot_v3')}
+
+
+SPECIES         = read_species(config['species_table'])
+ALL_IDS         = SPECIES['orthodb_v12'] + SPECIES['eukprot_v3']
+# OrthoFinder numbers the species 0..n-1; each search job is one query species against all of them
+SPECIES_INDEX   = list(range(len(ALL_IDS)))
+
+
+def search_minutes(wildcards, input, attempt):
+    """Minutes for one query species: its proteins x all proteins x measured cost per pair, x 2 headroom, x attempt.
+
+    The cost per protein pair (search.cpu_s_per_pair) was measured with OrthoFinder's DIAMOND settings on 10
+    EukProt proteomes (214,299 proteins, 3,475 CPU-s). File sizes stand in for protein counts (~450 bytes each).
+    """
+    query_proteins = Path(input.query).stat().st_size / 450
+    all_proteins   = sum(path.stat().st_size for path in Path(OF_WORKING).glob('Species*.fa')) / 450
+    cpu_seconds    = query_proteins * all_proteins * SEARCH['cpu_s_per_pair']
+    minutes        = 2 * cpu_seconds / SEARCH['threads'] / 60 + 15
+    return int(min(minutes * attempt, 2880))
+
+
+wildcard_constraints:
+    organism = r'\d+_\d+',
+    eukprot  = r'EP\d+',
+    index    = r'\d+'
+
+localrules: all, map_all, download_taxdump
+
+
+rule all:
+    input:
+        f'{OF_RESULTS}/Orthogroups/Orthogroups.tsv',
+        f'{OF_RESULTS}/Species_Tree/SpeciesTree_rooted_node_labels.txt'
+
+
+###########
+# species #
+###########
+
+rule download_taxdump:
+    """Current NCBI taxonomy (the May 2023 copy in ~/.taxonkit misses thousands of taxids)."""
+    output:
+        nodes = f'{OUT}/taxdump/nodes.dmp',
+        names = f'{OUT}/taxdump/names.dmp',
+        merged = f'{OUT}/taxdump/merged.dmp'
+    params:
+        url = config['taxdump_url']
+    log:
+        'logs/download_taxdump.log'
+    shell:
+        """
+        exec > {log} 2>&1
+        cd $(dirname {output.nodes})
+        curl -sSf --cacert /etc/pki/tls/certs/ca-bundle.crt -o taxdump.tar.gz {params.url}
+        tar xzf taxdump.tar.gz nodes.dmp names.dmp merged.dmp
+        rm taxdump.tar.gz
+        """
+
+
+rule orthodb_org_stats:
+    """Genes and near-universal OGs per OrthoDB organism (a completeness score for picking)."""
+    input:
+        og_genes = ORTHODB / 'odb12v2_OG2genes.tab.gz'
+    output:
+        stats = f'{OUT}/species/orthodb_org_stats.tsv'
+    params:
+        min_species = config['pick']['core_min_species']
+    log:
+        'logs/orthodb_org_stats.log'
+    resources:
+        mem_mb  = 8000,
+        runtime = 90
+    script:
+        'scripts/orthodb_org_stats.py'
+
+
+rule pick_species:
+    """A proposed discovery set; copy it to config['species_table'] (and edit it) to use it."""
+    input:
+        taxdump         = rules.download_taxdump.output.nodes,
+        orthodb_species = ORTHODB / 'odb12v2_species.tab.gz',
+        orthodb_stats   = rules.orthodb_org_stats.output.stats,
+        eukprot_table   = EUKPROT / 'EukProt_included_data_sets.v03.2021_11_22.txt',
+        our_genomes     = config['our_genomes']
+    output:
+        species = f'{OUT}/species/discovery_species.proposed.tsv'
+    params:
+        min_core      = config['pick']['min_core_share'],
+        min_per_group = config['pick']['min_per_group'],
+        max_per_group = config['pick']['max_per_group']
+    log:
+        'logs/pick_species.log'
+    resources:
+        mem_mb  = 16000,
+        runtime = 30
+    script:
+        'scripts/pick_species.py'
+
+
+#############
+# proteomes #
+#############
+
+rule orthodb_proteomes:
+    """All picked OrthoDB organisms in one pass over the sequence file (tens of GB)."""
+    input:
+        sequences = ORTHODB / 'odb12v2_og_aa_fasta.gz'
+    output:
+        proteomes = expand(f'{PROTEOMES}/{{organism}}.faa', organism=SPECIES['orthodb_v12'])
+    params:
+        organisms = SPECIES['orthodb_v12'],
+        out_dir   = PROTEOMES
+    log:
+        'logs/orthodb_proteomes.log'
+    resources:
+        mem_mb  = 8000,
+        runtime = 240
+    script:
+        'scripts/orthodb_proteomes.py'
+
+
+rule eukprot_proteome:
+    """One EukProt set made non-redundant: transcriptomes carry isoforms and fragments that look like paralogs."""
+    input:
+        archive = EUKPROT / 'EukProt_proteins.v03.2021_11_22.tgz'
+    output:
+        proteome = f'{PROTEOMES}/{{eukprot}}.faa'
+    params:
+        identity = config['cdhit']['identity'],
+        word     = config['cdhit']['word']
+    threads: 4
+    log:
+        'logs/eukprot_proteome/{eukprot}.log'
+    conda:
+        env('cdhit')
+    resources:
+        mem_mb  = 16000,
+        runtime = lambda wildcards, attempt: 120 * attempt
+    shell:
+        """
+        exec > {log} 2>&1
+        tmp=$(mktemp -d)
+        tar xzf {input.archive} -C $tmp --wildcards 'proteins/{wildcards.eukprot}_*'
+        # stop codons as '*' break some tools
+        sed 's/\\*$//' $tmp/proteins/{wildcards.eukprot}_*.fasta > $tmp/in.faa
+        cd-hit -i $tmp/in.faa -o $tmp/out.faa -c {params.identity} -n {params.word} -M 0 -T {threads} -d 0
+        mv $tmp/out.faa {output.proteome}
+        rm -r $tmp
+        """
+
+
+##########
+# search #
+##########
+
+rule prepare_search:
+    """OrthoFinder's renamed proteomes, DIAMOND databases and the list of all-vs-all commands."""
+    input:
+        proteomes = expand(f'{PROTEOMES}/{{id}}.faa', id=ALL_IDS)
+    output:
+        commands = f'{OF_WORKING}/blast_commands.txt',
+        ids      = f'{OF_WORKING}/SpeciesIDs.txt',
+        queries  = expand(f'{OF_WORKING}/Species{{index}}.fa', index=SPECIES_INDEX)
+    params:
+        out_dir = f'{OUT}/orthofinder'
+    threads: 8
+    log:
+        'logs/prepare_search.log'
+    conda:
+        env('orthofinder')
+    resources:
+        mem_mb  = 16000,
+        runtime = 120
+    shell:
+        """
+        exec > {log} 2>&1
+        # OrthoFinder refuses an existing -o directory; Snakemake has made it for the outputs
+        rm -rf {params.out_dir}
+        orthofinder -f {PROTEOMES} -op -t {threads} -o {params.out_dir} -n discovery
+        """
+
+
+rule search:
+    """All searches of one query species against every database, from OrthoFinder's own command list."""
+    input:
+        commands = rules.prepare_search.output.commands,
+        query    = f'{OF_WORKING}/Species{{index}}.fa'
+    output:
+        done = f'{OUT}/search_done/{{index}}'
+    threads: SEARCH['threads']
+    log:
+        'logs/search/{index}.log'
+    conda:
+        env('orthofinder')
+    resources:
+        mem_mb  = SEARCH['mem_mb'],
+        runtime = search_minutes
+    shell:
+        """
+        exec > {log} 2>&1
+        set -euo pipefail
+        grep -- '-q [^ ]*/Species{wildcards.index}\\.fa ' {input.commands} \
+            | sed 's/ -p 1 / -p {threads} /' \
+            | while read -r command; do $command; done
+        touch {output.done}
+        """
+
+
+###############
+# orthofinder #
+###############
+
+rule orthofinder:
+    """Orthogroups, gene trees (orthofinder.tree_method), species tree and HOGs from the search results; -y splits
+    paralogous clades below a HOG's root into separate HOGs."""
+    input:
+        searches = expand(f'{OUT}/search_done/{{index}}', index=SPECIES_INDEX)
+    output:
+        # HOGs are one file per species-tree node (Phylogenetic_Hierarchical_Orthogroups/N*.tsv), not known ahead
+        orthogroups  = f'{OF_RESULTS}/Orthogroups/Orthogroups.tsv',
+        species_tree = f'{OF_RESULTS}/Species_Tree/SpeciesTree_rooted_node_labels.txt'
+    params:
+        method = FULL['tree_method']
+    threads: FULL['threads']
+    log:
+        'logs/orthofinder.log'
+    conda:
+        env('orthofinder')
+    resources:
+        mem_mb  = FULL['mem_mb'],
+        runtime = FULL['runtime']
+    shell:
+        """
+        exec > {log} 2>&1
+        orthofinder -b {OF_WORKING} -M {params.method} -t {threads} -a {threads} -y
+        """
+
+
+# mapping extra proteomes onto OrthoDB OGs (uses rules above, so included last)
+include: 'rules/mapping.smk'
+include: 'rules/homology.smk'

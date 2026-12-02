@@ -1,0 +1,74 @@
+# Marker discovery (snakefile). Paths relative to this folder unless absolute.
+out_dir:        outputs
+
+# picked species the run uses; pick_species writes outputs/species/discovery_species.proposed.tsv to copy here
+species_table:  discovery_species.tsv
+
+# inputs downloaded 2026-11-26: OrthoDB v12 (odb12v2; v13's eukaryote OGs are split by kingdom) and EukProt v3
+orthodb_dir:    /mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/annotation_workflow/outputs/orthodb/raw_v12
+eukprot_dir:    /mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/annotation_workflow/outputs/eukprot_v3
+our_genomes:    /mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/annotation_workflow/outputs/annotation/genomes.tsv
+# our genomes of species with no OrthoDB/EukProt proteome, with where their proteins can come from (inputs/README.md)
+our_priority:   inputs/our_genomes_priority.tsv
+
+# extra proteomes the mapping uses; extra_proteomes writes outputs/species/extra_proteomes.proposed.tsv to copy here
+extra_table:    extra_proteomes.tsv
+taxdump_url:    https://ftp.ncbi.nlm.nih.gov/pub/taxonomy/taxdump.tar.gz
+
+pick:
+  core_min_species: 5000    # near-universal OGs: in >= 5,000 of v12's 5,952 eukaryote organisms (1,258 OGs)
+  min_core_share:   0.7     # OrthoDB proteomes with fewer of those rank after EukProt sets
+  min_per_group:    2
+  max_per_group:    5
+
+cdhit:
+  identity: 0.95            # merges isoforms and near-identical fragments of one gene
+  word:     5               # cd-hit's word size for identity >= 0.7
+
+search:
+  threads:        8
+  mem_mb:         16000
+  cpu_s_per_pair: 7.6e-8    # DIAMOND --more-sensitive, measured on 10 EukProt proteomes
+
+orthofinder:
+  # gene trees: dendroblast (distance trees) or msa (FAMSA + FastTree, OrthoFinder 3's default). On 10 EukProt
+  # proteomes msa took 12,991 CPU-s and dendroblast 344 CPU-s for about the same number of single-copy HOGs per node;
+  # scaled to 297 species msa is ~600-3,000 CPU-h in this one job (48 threads x 48 h = 2,300), dendroblast ~15-90
+  tree_method: dendroblast
+  threads: 48
+  mem_mb:  500000
+  runtime: 2880             # the 48 h queue limit
+
+mapping:
+  refs_per_og:    3           # OrthoDB genes per OG, spread over phyla
+  max_hits:       50          # DIAMOND hits kept per protein: enough to reach a reference of the protein's own clade
+  sensitivity:    more-sensitive
+  evalue:         1.0e-5
+  threads:        8
+  cpu_s_per_pair: 2.8e-8      # measured 2026-11-27: two ~10k-protein proteomes against 2.1M references, ~12 CPU-min each
+
+homology_trial:
+  # one or two per major group, incl. fast-evolving ones (Giardia, Trichomonas, Plasmodium, Tetrahymena) and old
+  # paralog sets that should stay apart; OrthoDB v12 organisms, so their Eukaryota OGs can score the clusterings
+  # quoted: YAML reads 9606_0 as the integer 96060
+  organisms: ['9606_0', '4932_0', '352472_0', '3702_0', '3055_0', '36329_0', '5811_0', '312017_0', '4787_0',
+              '296543_0', '905079_0', '5741_0', '412133_0', '185431_0', '5762_0']
+  # fine level, every combination (Plover's own: cluster_mode 1, coverage 0.8, min_seq_id 0, sensitivity 4)
+  sweep:
+    cluster_mode: [0, 1]        # 0 set cover (MMseqs2 default), 1 connected component
+    coverage:     [0.5, 0.8]    # of both sequences (cov-mode 0)
+    min_seq_id:   [0.0, 0.3]
+    sensitivity:  [4, 7.5]
+  # fine settings that also get the deep level
+  deep_from: [m1_c0.8_id0.0_s4]
+  plm:                          # Plover's Foldseek link thresholds (reformat_plm_clusters.py)
+    max_evalue: 1.0e-8
+    min_bits:   200
+  hmm:                          # Plover's HMM merge thresholds
+    min_score:    10
+    max_evalue:   1.0e-6
+    min_coverage: 0.35
+  attach_min_core_species: 3    # a core cluster spans >= this many species; smaller ones are satellites
+  usc:                          # universal single-copy: in >= min_species of the organisms, one copy in >= min_single
+    min_species: 0.8
+    min_single:  0.9

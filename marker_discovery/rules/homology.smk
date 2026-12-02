@@ -1,0 +1,258 @@
+# Homology trial: Plover's homology detection (github.com/I-Am-Brett/plover, homology_detection.smk) on a few OrthoDB
+# organisms, scored against OrthoDB v12 Eukaryota OGs. Two levels:
+#   fine: MMseqs2 clusters, one per setting of the sweep (homology_trial.sweep)
+#   deep: for the settings in homology_trial.deep_from, ProstT5/Foldseek superclusters and HMM merges inside them,
+#         as Plover does it (single linkage) and by attaching satellite clusters to their best core cluster
+# Target: homology_trial (outputs/homology_trial/summary.tsv).
+
+############
+# homology #
+############
+
+# constants
+# ---------
+import itertools
+import re
+
+TRIAL           = config['homology_trial']
+HOM             = f'{OUT}/homology_trial'
+SETTING_RE      = r'm(\d)_c([\d.]+)_id([\d.]+)_s([\d.]+)'
+SETTINGS        = [f'm{mode}_c{cov}_id{ident}_s{sens}' for mode, cov, ident, sens in itertools.product(
+                   *(TRIAL['sweep'][key] for key in ('cluster_mode', 'coverage', 'min_seq_id', 'sensitivity')))]
+DEEP_SETTINGS   = TRIAL['deep_from']
+
+
+def mmseqs_options(wildcards):
+    """MMseqs2 options of a sweep setting name."""
+    mode, cov, ident, sens = re.fullmatch(SETTING_RE, wildcards.setting).groups()
+    return f'--cluster-mode {mode} -c {cov} --min-seq-id {ident} -s {sens}'
+
+
+wildcard_constraints:
+    setting = SETTING_RE
+
+localrules: homology_trial, homology_prostt5
+
+
+rule homology_trial:
+    input:
+        f'{HOM}/summary.tsv'
+
+
+rule homology_proteomes:
+    """The trial organisms' proteomes, one pass over OrthoDB's sequence file."""
+    input:
+        sequences = ORTHODB / 'odb12v2_og_aa_fasta.gz'
+    output:
+        proteomes = expand(f'{HOM}/proteomes/{{organism}}.faa', organism=TRIAL['organisms'])
+    params:
+        organisms = TRIAL['organisms'],
+        out_dir   = f'{HOM}/proteomes'
+    log:
+        'logs/homology/proteomes.log'
+    resources:
+        mem_mb  = 8000,
+        runtime = 240
+    script:
+        '../scripts/orthodb_proteomes.py'
+
+
+rule homology_pool:
+    """All trial proteomes in one file (Plover's 1_proteomes.fasta)."""
+    input:
+        proteomes = rules.homology_proteomes.output.proteomes
+    output:
+        pooled = f'{HOM}/proteomes.faa'
+    resources:
+        mem_mb  = 2000,
+        runtime = 10
+    shell:
+        'cat {input.proteomes} > {output.pooled}'
+
+
+rule homology_labels:
+    """OrthoDB v12 Eukaryota OG of each trial gene: the yardstick."""
+    input:
+        og_genes = ORTHODB / 'odb12v2_OG2genes.tab.gz'
+    output:
+        labels = f'{HOM}/orthodb_labels.tsv'
+    params:
+        organisms = TRIAL['organisms']
+    log:
+        'logs/homology/labels.log'
+    resources:
+        mem_mb  = 4000,
+        runtime = 60
+    script:
+        '../scripts/homology_labels.py'
+
+
+rule homology_mmseqs:
+    """Fine level: MMseqs2 clusters at one sweep setting (Plover: --cluster-mode 1 -c 0.8)."""
+    input:
+        pooled = rules.homology_pool.output.pooled
+    output:
+        clusters = f'{HOM}/fine/{{setting}}/clusters.tsv',
+        reps     = f'{HOM}/fine/{{setting}}/reps.faa'
+    params:
+        options = mmseqs_options,
+        prefix  = f'{HOM}/fine/{{setting}}/homolog'
+    threads: 8
+    log:
+        'logs/homology/mmseqs/{setting}.log'
+    benchmark:
+        'benchmarks/homology/mmseqs/{setting}.tsv'
+    conda:
+        env('homology')
+    resources:
+        mem_mb  = 32000,
+        runtime = lambda wildcards, attempt: 120 * attempt
+    shell:
+        """
+        exec > {log} 2>&1
+        tmp=$(mktemp -d)
+        mmseqs easy-cluster {input.pooled} {params.prefix} $tmp {params.options} --threads {threads}
+        mv {params.prefix}_cluster.tsv {output.clusters}
+        mv {params.prefix}_rep_seq.fasta {output.reps}
+        rm -r $tmp {params.prefix}_all_seqs.fasta
+        """
+
+
+rule homology_prostt5:
+    """ProstT5 weights for Foldseek (predicts the 3Di structure alphabet from sequence)."""
+    output:
+        weights = directory(f'{OUT}/prostt5/weights')
+    log:
+        'logs/homology/prostt5.log'
+    conda:
+        env('homology')
+    shell:
+        """
+        exec > {log} 2>&1
+        tmp=$(mktemp -d)
+        foldseek databases ProstT5 {output.weights} $tmp
+        rm -r $tmp
+        """
+
+
+rule homology_foldseek:
+    """Representatives against each other by predicted structure (ProstT5 3Di + amino acids)."""
+    input:
+        reps    = rules.homology_mmseqs.output.reps,
+        weights = rules.homology_prostt5.output.weights
+    output:
+        hits = f'{HOM}/deep/{{setting}}/foldseek_hits.tsv'
+    threads: 16
+    log:
+        'logs/homology/foldseek/{setting}.log'
+    benchmark:
+        'benchmarks/homology/foldseek/{setting}.tsv'
+    conda:
+        env('homology')
+    resources:
+        mem_mb  = 64000,
+        gpus    = 1,
+        runtime = lambda wildcards, attempt: 480 * attempt
+    shell:
+        """
+        exec > {log} 2>&1
+        tmp=$(mktemp -d)
+        # ProstT5 on the GPU when the job has one
+        gpu=$(nvidia-smi -L > /dev/null 2>&1 && echo 1 || echo 0)
+        foldseek createdb {input.reps} $tmp/db --prostt5-model {input.weights} --gpu $gpu --threads {threads}
+        foldseek search $tmp/db $tmp/db $tmp/result $tmp/search --threads {threads}
+        foldseek convertalis $tmp/db $tmp/db $tmp/result {output.hits} --threads {threads}
+        rm -r $tmp
+        """
+
+
+rule homology_superclusters:
+    """Clusters linked by structure hits (Plover's thresholds), with their FASTA files for the HMM step."""
+    input:
+        hits     = rules.homology_foldseek.output.hits,
+        clusters = rules.homology_mmseqs.output.clusters,
+        proteome = rules.homology_pool.output.pooled
+    output:
+        supercluster_map = f'{HOM}/deep/{{setting}}/supercluster_map.tsv',
+        fasta_dir        = directory(f'{HOM}/deep/{{setting}}/superclusters')
+    params:
+        max_evalue = TRIAL['plm']['max_evalue'],
+        min_bits   = TRIAL['plm']['min_bits']
+    log:
+        'logs/homology/superclusters/{setting}.log'
+    resources:
+        mem_mb  = 16000,
+        runtime = 60
+    script:
+        '../scripts/homology_superclusters.py'
+
+
+rule homology_hmm:
+    """Per supercluster: an HMM per member cluster, and every HMM against every member's consensus."""
+    input:
+        fasta_dir = rules.homology_superclusters.output.fasta_dir
+    output:
+        done = f'{HOM}/deep/{{setting}}/hmm.done'
+    params:
+        script = SCRIPTS / 'hmm_supercluster.sh'
+    threads: 16
+    log:
+        'logs/homology/hmm/{setting}.log'
+    benchmark:
+        'benchmarks/homology/hmm/{setting}.tsv'
+    conda:
+        env('homology')
+    resources:
+        mem_mb  = 32000,
+        runtime = lambda wildcards, attempt: 480 * attempt
+    shell:
+        """
+        exec > {log} 2>&1
+        find {input.fasta_dir} -mindepth 1 -maxdepth 1 -type d | xargs -P {threads} -n 1 bash {params.script}
+        touch {output.done}
+        """
+
+
+rule homology_families:
+    """Deep families: Plover's single linkage over HMM hits, and satellites attached to their best core."""
+    input:
+        done     = rules.homology_hmm.output.done,
+        clusters = rules.homology_mmseqs.output.clusters
+    output:
+        plover = f'{HOM}/deep/{{setting}}/families_plover.tsv',
+        attach = f'{HOM}/deep/{{setting}}/families_attach.tsv'
+    params:
+        fasta_dir        = rules.homology_superclusters.output.fasta_dir,
+        min_score        = TRIAL['hmm']['min_score'],
+        max_evalue       = TRIAL['hmm']['max_evalue'],
+        min_coverage     = TRIAL['hmm']['min_coverage'],
+        min_core_species = TRIAL['attach_min_core_species']
+    log:
+        'logs/homology/families/{setting}.log'
+    resources:
+        mem_mb  = 16000,
+        runtime = 60
+    script:
+        '../scripts/homology_families.py'
+
+
+rule homology_evaluate:
+    """Every clustering scored against OrthoDB v12 Eukaryota OGs."""
+    input:
+        labels      = rules.homology_labels.output.labels,
+        clusterings = [f'{HOM}/fine/{setting}/clusters.tsv' for setting in SETTINGS]
+                    + [f'{HOM}/deep/{setting}/families_{way}.tsv' for setting in DEEP_SETTINGS for way in ('plover', 'attach')]
+    output:
+        summary = f'{HOM}/summary.tsv'
+    params:
+        names     = [f'fine_{setting}' for setting in SETTINGS]
+                  + [f'deep_{way}_{setting}' for setting in DEEP_SETTINGS for way in ('plover', 'attach')],
+        n_species = len(TRIAL['organisms']),
+        usc       = TRIAL['usc']
+    log:
+        'logs/homology/evaluate.log'
+    resources:
+        mem_mb  = 16000,
+        runtime = 60
+    script:
+        '../scripts/homology_evaluate.py'

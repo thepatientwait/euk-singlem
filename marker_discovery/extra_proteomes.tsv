@@ -1,0 +1,824 @@
+id	source	taxid	name	data_type	orthodb_levels
+EP00001	eukprot_v3	190325	Collodictyon_triciliatum	transcriptome	2759
+EP00002	eukprot_v3	190327	Diphylleia_rotans	transcriptome	2759
+EP00003	eukprot_v3	856889	Mantamonas_plastica	transcriptome	2759
+EP00004	eukprot_v3	1122280	Rigifila_ramosa	transcriptome	2759
+EP00005	eukprot_v3	2484127	Dracoamoeba_jomungandri	transcriptome	2759,554915
+EP00007	eukprot_v3	1654807	Cunea_sp_BSH-02190019	transcriptome	2759,554915
+EP00008	eukprot_v3	1077153	Paramoeba_atlantica	transcriptome	2759,554915
+EP00009	eukprot_v3	180227	Paramoeba_aestuarina	transcriptome	2759,554915
+EP00010	eukprot_v3	2301597	Vexillifera_abyssalis	transcriptome	2759,554915
+EP00012	eukprot_v3	1487602	Vannella_robusta	transcriptome	2759,554915
+EP00013	eukprot_v3	1042828	Stygamoeba_regulata	transcriptome	2759,554915
+EP00019	eukprot_v3	3387424	Armaparvus_languidus	transcriptome	2759,554915
+EP00021	eukprot_v3	2086695	Heterostelium_album	genome	2759,554915,142796
+EP00026	eukprot_v3	5790	Physarum_polycephalum	transcriptome	2759,554915,142796
+EP00027	eukprot_v3	136451	Filamoeba_sp_ATCC50430	transcriptome	2759,554915
+EP00028	eukprot_v3	498011	Trichosphaerium_sp_Am-I-7-wt	transcriptome	2759,554915
+EP00029	eukprot_v3	5778	Vermamoeba_vermiformis	transcriptome	2759,554915
+EP00032	eukprot_v3	81100	Breviata_anathema	EST	2759
+EP00033	eukprot_v3	1277256	Pygsuia_biforma	transcriptome	2759
+EP00034	eukprot_v3	999882	Subulatomonas_tetraspora	transcriptome	2759
+EP00035	eukprot_v3	81533	Acanthoeca_spectabilis	transcriptome	2759
+EP00037	eukprot_v3	530540	Helgoeca_nana	transcriptome	2759
+EP00038	eukprot_v3	1909275	Savillea_parva	transcriptome	2759
+EP00039	eukprot_v3	459534	Didymoeca_costata	transcriptome	2759
+EP00040	eukprot_v3	28014	Diaphanoeca_grandis	transcriptome	2759
+EP00041	eukprot_v3	81535	Stephanoeca_diplocostata	transcriptome	2759
+EP00042	eukprot_v3	1742608	Codosiga_hollandica	transcriptome	2759
+EP00043	eukprot_v3	1923864	Microstomoeca_roanoka	transcriptome	2759
+EP00045	eukprot_v3	81531	Choanoeca_perplexa	transcriptome	2759
+EP00047	eukprot_v3	1928486	Mylnosiga_fluctuans	transcriptome	2759
+EP00048	eukprot_v3	1928494	Salpingoeca_helianthica	transcriptome	2759
+EP00049	eukprot_v3	86018	Salpingoeca_infusionum	transcriptome	2759
+EP00050	eukprot_v3	1924737	Salpingoeca_kvevrii	transcriptome	2759
+EP00051	eukprot_v3	473813	Salpingoeca_urceolata	transcriptome	2759
+EP00052	eukprot_v3	1924736	Salpingoeca_macrocollata	transcriptome	2759
+EP00053	eukprot_v3	1924735	Salpingoeca_punica	transcriptome	2759
+EP00054	eukprot_v3	1742605	Salpingoeca_dolichothecata	transcriptome	2759
+EP00055	eukprot_v3	1194294	Hartaetosiga_balthica	transcriptome	2759
+EP00056	eukprot_v3	216892	Hartaetosiga_gracilis	transcriptome	2759
+EP00065	eukprot_v3	94237	Mola_mola	genome	2759,33208,7742,7898
+EP00069	eukprot_v3	27602	Balaena_mysticetus	genome	2759,33208,7742,32523,40674,9347,314145,91561,9721
+EP00070	eukprot_v3	9753	Physeter_catodon	genome	2759,33208,7742,32523,40674,9347,314145,91561,9721
+EP00084	eukprot_v3	126957	Strigamia_maritima	genome	2759,33208,6656
+EP00088	eukprot_v3	1453877	Acartia_fossae	transcriptome	2759,33208,6656
+EP00090	eukprot_v3	113644	Calanus_glacialis	transcriptome	2759,33208,6656
+EP00091	eukprot_v3	114070	Calanus_sinicus	transcriptome	2759,33208,6656
+EP00092	eukprot_v3	119369	Neocalanus_flemingeri	transcriptome	2759,33208,6656
+EP00093	eukprot_v3	136191	Oithona_nana	genome	2759,33208,6656
+EP00095	eukprot_v3	1133412	Tigriopus_kingsejongensis	genome	2759,33208,6656
+EP00105	eukprot_v3	6564	Crassostrea_gigas	genome	2759,33208,1206795,6447
+EP00108	eukprot_v3	6204	Taenia_solium	genome	2759,33208,1206795
+EP00112	eukprot_v3	6144	Aurelia_sp_Birch-Aquarium-sp1	genome	2759,33208,6073
+EP00114	eukprot_v3	10227	Trichoplax_sp_H2	genome	2759,33208
+EP00115	eukprot_v3	27923	Mnemiopsis_leidyi	genome	2759,33208
+EP00116	eukprot_v3	34499	Pleurobrachia_bachei	genome	2759,33208
+EP00117	eukprot_v3	27933	Sycon_ciliatum	genome	2759,33208
+EP00118	eukprot_v3	1940113	Oscarella_pearsei	transcriptome	2759,33208
+EP00121	eukprot_v3	749232	Abeoforma_whisleri	genome	2759
+EP00122	eukprot_v3	749231	Pirum_gemmata	genome	2759
+EP00123	eukprot_v3	4881	Amoebidium_parasiticum	transcriptome	2759
+EP00124	eukprot_v3	39843	Ichthyophonus_hoferi	genome	2759
+EP00126	eukprot_v3	42893	Sphaerothecum_destruens	transcriptome	2759
+EP00127	eukprot_v3	98351	Corallochytrium_limacisporum	genome	2759
+EP00128	eukprot_v3	2006709	Syssomonas_multiformis	transcriptome	2759
+EP00143	eukprot_v3	5475	Candida_glabrata	genome	2759,4751,4890,766764
+EP00150	eukprot_v3	5269	Ustilago_maydis	genome	2759,4751,5204,5257
+EP00158	eukprot_v3	1886674	Paraphelidium_tribonemae	transcriptome	2759,4751
+EP00160	eukprot_v3	1993908	Parvularia_atlantis	transcriptome	2759
+EP00161	eukprot_v3	85707	Ancyromonas_sigmoides	transcriptome	2759
+EP00162	eukprot_v3	1291202	Nutomonas_longa	transcriptome	2759
+EP00163	eukprot_v3	1246791	Fabomonas_tropica	transcriptome	2759
+EP00164	eukprot_v3	2044563	Ancoracysta_twista	transcriptome	2759
+EP00166	eukprot_v3	2771	Cyanidium_caldarium	genome	2759,2763
+EP00168	eukprot_v3	2787	Porphyra_purpurea	transcriptome	2759,2763
+EP00170	eukprot_v3	2788	Pyropia_yezoensis	genome	2759,2763
+EP00171	eukprot_v3	48942	Calliarthron_tuberculosum	genome	2759,2763
+EP00172	eukprot_v3	31481	Hildenbrandia_rubra	transcriptome	2759,2763
+EP00173	eukprot_v3	2822	Palmaria_palmata	transcriptome	2759,2763
+EP00174	eukprot_v3	291168	Griffithsia_okiensis	EST	2759,2763
+EP00175	eukprot_v3	28020	Furcellaria_lumbricalis	EST	2759,2763
+EP00177	eukprot_v3	305493	Eucheuma_denticulatum	transcriptome	2759,2763
+EP00178	eukprot_v3	2774	Gracilaria_changii	transcriptome	2759,2763
+EP00179	eukprot_v3	753684	Madagascaria_erythrocladioides	transcriptome	2759,2763
+EP00180	eukprot_v3	867925	Rhodochaete_pulchella	transcriptome	2759,2763
+EP00181	eukprot_v3	31354	Compsopogon_caeruleus	transcriptome	2759,2763
+EP00182	eukprot_v3	1077150	Erythrolobus_australicus	transcriptome	2759,2763
+EP00183	eukprot_v3	708628	Erythrolobus_madagascarensis	transcriptome	2759,2763
+EP00184	eukprot_v3	2792	Porphyridium_aerugineum	transcriptome	2759,2763
+EP00186	eukprot_v3	708627	Timspurckia_oligopyrenoides	transcriptome	2759,2763
+EP00187	eukprot_v3	2801	Rhodella_violacea	transcriptome	2759,2763
+EP00188	eukprot_v3	282340	Purpureofilum_apyrenoidigerum	transcriptome	2759,2763
+EP00190	eukprot_v3	139979	Bangiopsis_sp_CCMP1999	transcriptome	2759,2763
+EP00191	eukprot_v3	3164	Tetraselmis_sp_GSL018	transcriptome	2759,33090,3041
+EP00192	eukprot_v3	1074897	Tetraselmis_astigmatica	transcriptome	2759,33090,3041
+EP00193	eukprot_v3	63592	Tetraselmis_chui	transcriptome	2759,33090,3041
+EP00195	eukprot_v3	3052	Chlamydomonas_chlamydogama	transcriptome	2759,33090,3041,3166
+EP00197	eukprot_v3	1034604	Chlamydomonas_leiostraca	transcriptome	2759,33090,3041,3166
+EP00199	eukprot_v3	3052	Chlamydomonas_sp_CCMP681	transcriptome	2759,33090,3041,3166
+EP00200	eukprot_v3	3047	Dunaliella_tertiolecta	transcriptome	2759,33090,3041,3166
+EP00201	eukprot_v3	51329	Polytomella_parva	transcriptome	2759,33090,3041,3166
+EP00204	eukprot_v3	249345	Picochlorum_oklahomense	transcriptome	2759,33090,3041,75966
+EP00205	eukprot_v3	249344	Picochlorum_sp_RCC944	transcriptome	2759,33090,3041,75966
+EP00207	eukprot_v3	145474	Helicosporidium_sp_ATCC50920	genome	2759,33090,3041,75966
+EP00208	eukprot_v3	29646	Stichococcus_sp_RCC1054	transcriptome	2759,33090,3041,75966
+EP00209	eukprot_v3	35845	Acetabularia_acetabulum	EST	2759,33090,3041
+EP00210	eukprot_v3	148947	Caulerpa_lentillifera	genome	2759,33090,3041
+EP00211	eukprot_v3	1411623	Chloroparvula_japonica	transcriptome	2759,33090,3041
+EP00212	eukprot_v3	464258	Chloropicon_laureae	transcriptome	2759,33090,3041
+EP00213	eukprot_v3	1606511	Chloropicon_mariensis	transcriptome	2759,33090,3041
+EP00215	eukprot_v3	1461544	Chloropicon_roscoffensis	transcriptome	2759,33090,3041
+EP00216	eukprot_v3	2302914	Chloropicon_sp_CCMP2111	transcriptome	2759,33090,3041
+EP00217	eukprot_v3	195967	Crustomastix_stigmatica	transcriptome	2759,33090,3041
+EP00218	eukprot_v3	195968	Dolichomastix_sp_CCMP3274	transcriptome	2759,33090,3041
+EP00222	eukprot_v3	70447	Ostreococcus_lucimarinus	genome	2759,33090,3041,13792
+EP00223	eukprot_v3	1486918	Ostreococcus_mediterraneus	transcriptome	2759,33090,3041,13792
+EP00227	eukprot_v3	13607	Mantoniella_beaufortii	transcriptome	2759,33090,3041,13792
+EP00228	eukprot_v3	296588	Micromonas_bravo	transcriptome	2759,33090,3041,13792
+EP00230	eukprot_v3	1848828	Micromonas_polaris	transcriptome	2759,33090,3041,13792
+EP00232	eukprot_v3	156128	Nephroselmis_pyriformis	transcriptome	2759,33090,3041
+EP00235	eukprot_v3	676789	Prasinoderma_singulare	transcriptome	2759,33090
+EP00236	eukprot_v3	88271	Picocystis_salinarum	transcriptome	2759,33090,3041
+EP00238	eukprot_v3	1486889	Polyblepharides_amylifera	transcriptome	2759,33090,3041
+EP00239	eukprot_v3	38835	Pterosperma_sp_CCMP1384	transcriptome	2759,33090,3041
+EP00240	eukprot_v3	1411642	Pyramimonas_obovata	transcriptome	2759,33090,3041
+EP00241	eukprot_v3	36894	Pyramimonas_parkeae	transcriptome	2759,33090,3041
+EP00242	eukprot_v3	36882	Pyramimonas_sp_CCMP2087	transcriptome	2759,33090,3041
+EP00243	eukprot_v3	937591	Klebsormidium_subtile	transcriptome	2759,33090
+EP00244	eukprot_v3	55564	Chara_vulgaris	transcriptome	2759,33090
+EP00245	eukprot_v3	3125	Coleochaete_scutata	transcriptome	2759,33090
+EP00246	eukprot_v3	13813	Nothoceros_aenigmaticus	transcriptome	2759,33090,3193
+EP00249	eukprot_v3	3240	Psilotum_nudum	transcriptome	2759,33090,3193
+EP00250	eukprot_v3	32101	Pteridium_aquilinum	transcriptome	2759,33090,3193
+EP00252	eukprot_v3	3377	Welwitschia_mirabilis	transcriptome	2759,33090,3193
+EP00253	eukprot_v3	3352	Pinus_taeda	genome	2759,33090,3193
+EP00262	eukprot_v3	92927	Sarcandra_glabra	transcriptome	2759,33090,3193
+EP00270	eukprot_v3	43946	Netrium_digitus	transcriptome	2759,33090
+EP00271	eukprot_v3	102167	Cylindrocystis_brebissonii	transcriptome	2759,33090
+EP00274	eukprot_v3	77922	Cyanoptyche_gloeocystis	transcriptome	2759
+EP00275	eukprot_v3	1789788	Glaucocystis_incrassata	EST	2759
+EP00276	eukprot_v3	38269	Gloeochaete_wittrockiana	transcriptome	2759
+EP00277	eukprot_v3	46947	Geminigera_cryophila	transcriptome	2759
+EP00281	eukprot_v3	3028	Chroomonas_sp_CCMP1168	transcriptome	2759
+EP00282	eukprot_v3	464988	Hemiselmis_andersenii	transcriptome	2759
+EP00283	eukprot_v3	77926	Hemiselmis_rufescens	transcriptome	2759
+EP00284	eukprot_v3	464990	Hemiselmis_tepida	transcriptome	2759
+EP00285	eukprot_v3	77927	Hemiselmis_virescens	transcriptome	2759
+EP00286	eukprot_v3	46948	Rhodomonas_abbreviata	transcriptome	2759
+EP00287	eukprot_v3	37096	Rhodomonas_sp_CCMP768	transcriptome	2759
+EP00288	eukprot_v3	354590	Rhodomonas_lens	transcriptome	2759
+EP00291	eukprot_v3	233186	Cryptomonas_curvata	transcriptome	2759
+EP00292	eukprot_v3	3030	Cryptomonas_paramecium	transcriptome	2759
+EP00293	eukprot_v3	77928	Proteomonas_sulcata	transcriptome	2759
+EP00294	eukprot_v3	1255295	Goniomonas_avonlea	transcriptome	2759
+EP00295	eukprot_v3	195067	Goniomonas_pacifica	transcriptome	2759
+EP00296	eukprot_v3	681104	Roombia_truncata	transcriptome	2759
+EP00297	eukprot_v3	652834	Palpitomonas_bilix	transcriptome	2759
+EP00298	eukprot_v3	299834	Acanthocystis_sp_HF-20	transcriptome	2759
+EP00299	eukprot_v3	238775	Pterocystis_sp_00344	transcriptome	2759
+EP00300	eukprot_v3	299888	Choanocystis_sp_HF-7	transcriptome	2759
+EP00301	eukprot_v3	1703429	Raphidiophrys_heterophryoidea	transcriptome	2759
+EP00302	eukprot_v3	70451	Diacronema_sp_CCMP2436	transcriptome	2759
+EP00303	eukprot_v3	119497	Exanthemachrysis_gayraliae	transcriptome	2759
+EP00304	eukprot_v3	44452	Pavlova_gyrans	transcriptome	2759
+EP00306	eukprot_v3	2831	Pavlova_sp_CCMP459	transcriptome	2759
+EP00307	eukprot_v3	561168	Rebecca_sp_RCC1486	transcriptome	2759
+EP00308	eukprot_v3	127549	Calcidiscus_leptoporus	transcriptome	2759
+EP00310	eukprot_v3	221442	Coccolithus_braarudii	transcriptome	2759
+EP00315	eukprot_v3	38817	Gephyrocapsa_oceanica	transcriptome	2759
+EP00316	eukprot_v3	418940	Scyphosphaera_apsteinii	transcriptome	2759
+EP00320	eukprot_v3	1631189	Phaeocystis_rex	transcriptome	2759
+EP00321	eukprot_v3	33658	Phaeocystis_globosa	transcriptome	2759
+EP00322	eukprot_v3	412157	Chrysochromulina_rotalis	transcriptome	2759
+EP00324	eukprot_v3	2703868	Dicrateria_rotunda	transcriptome	2759
+EP00326	eukprot_v3	156174	Haptolina_ericina	transcriptome	2759
+EP00327	eukprot_v3	97485	Prymnesium_parvum	transcriptome	2759
+EP00330	eukprot_v3	485356	Aristerostoma_sp_ATCC50986	transcriptome	2759,33630,5878
+EP00331	eukprot_v3	938130	Platyophrya_macrostoma	transcriptome	2759,33630,5878
+EP00335	eukprot_v3	46462	Anophryoides_haemophila	transcriptome	2759,33630,5878
+EP00339	eukprot_v3	693139	Tiarina_fusa	transcriptome	2759,33630,5878
+EP00340	eukprot_v3	665100	Litonotus_pictus	transcriptome	2759,33630,5878
+EP00341	eukprot_v3	283647	Mesodinium_pulex	transcriptome	2759,33630,5878
+EP00343	eukprot_v3	36767	Euplotes_focardii	transcriptome	2759,33630,5878
+EP00344	eukprot_v3	5935	Euplotes_crassus	transcriptome	2759,33630,5878
+EP00345	eukprot_v3	151035	Euplotes_harpa	transcriptome	2759,33630,5878
+EP00347	eukprot_v3	94289	Sterkiella_histriomuscorum	genome	2759,33630,5878
+EP00349	eukprot_v3	311385	Pseudokeronopsis_sp_Brazil	transcriptome	2759,33630,5878
+EP00350	eukprot_v3	311385	Pseudokeronopsis_sp_OXSARD2	transcriptome	2759,33630,5878
+EP00351	eukprot_v3	141413	Strombidinopsis_sp_SopsisLIS2011	transcriptome	2759,33630,5878
+EP00352	eukprot_v3	141414	Strombidinopsis_acuminata	transcriptome	2759,33630,5878
+EP00353	eukprot_v3	626734	Schmidingerella_taraikaensis	transcriptome	2759,33630,5878
+EP00354	eukprot_v3	182087	Favella_ehrenbergii	transcriptome	2759,33630,5878
+EP00355	eukprot_v3	1082188	Strombidium_rassoulzadegani	transcriptome	2759,33630,5878
+EP00356	eukprot_v3	197538	Strombidium_inclinatum	transcriptome	2759,33630,5878
+EP00357	eukprot_v3	49977	Protocruzia_adherens	transcriptome	2759,33630,5878
+EP00358	eukprot_v3	5961	Blepharisma_japonicum	transcriptome	2759,33630,5878
+EP00359	eukprot_v3	49980	Climacostomum_virens	transcriptome	2759,33630,5878
+EP00360	eukprot_v3	40633	Condylostoma_magnum	transcriptome	2759,33630,5878
+EP00361	eukprot_v3	342563	Fabrea_salina	transcriptome	2759,33630,5878
+EP00380	eukprot_v3	158379	Ascogregarina_taiwanensis	genome	2759,33630,5794
+EP00382	eukprot_v3	340204	Lankesteria_abbotti	transcriptome	2759,33630,5794
+EP00386	eukprot_v3	155204	Alphamonas_edax	transcriptome	2759,33630
+EP00388	eukprot_v3	1541798	Colpodella_angusta	transcriptome	2759,33630
+EP00389	eukprot_v3	333133	Voromonas_pontica	transcriptome	2759,33630
+EP00391	eukprot_v3	88551	Amoebophrya_sp_Ameob2	transcriptome	2759,33630
+EP00392	eukprot_v3	88551	Amoebophrya_sp_AT5.2	genome	2759,33630
+EP00397	eukprot_v3	135491	Hematodinium_sp_SG-2012	transcriptome	2759,33630
+EP00401	eukprot_v3	39447	Gymnodinium_catenatum	transcriptome	2759,33630
+EP00403	eukprot_v3	160604	Amphidinium_massartii	transcriptome	2759,33630
+EP00404	eukprot_v3	632150	Azadinium_spinosum	transcriptome	2759,33630
+EP00405	eukprot_v3	2866	Crypthecodinium_cohnii	transcriptome	2759,33630
+EP00406	eukprot_v3	47934	Dinophysis_acuminata	transcriptome	2759,33630
+EP00408	eukprot_v3	1565494	Alexandrium_pacificum	transcriptome	2759,33630
+EP00409	eukprot_v3	2932	Alexandrium_fundyense	transcriptome	2759,33630
+EP00411	eukprot_v3	311494	Alexandrium_monilatum	transcriptome	2759,33630
+EP00413	eukprot_v3	109239	Alexandrium_margalefii	transcriptome	2759,33630
+EP00414	eukprot_v3	39455	Alexandrium_minutum	transcriptome	2759,33630
+EP00415	eukprot_v3	40986	Alexandrium_ostenfeldii	transcriptome	2759,33630
+EP00416	eukprot_v3	439317	Gambierdiscus_australes	transcriptome	2759,33630
+EP00418	eukprot_v3	73915	Pyrodinium_bahamense	transcriptome	2759,33630
+EP00419	eukprot_v3	2916	Tripos_fusus	transcriptome	2759,33630
+EP00420	eukprot_v3	66791	Gonyaulax_spinifera	transcriptome	2759,33630
+EP00421	eukprot_v3	133427	Protoceratium_reticulatum	transcriptome	2759,33630
+EP00424	eukprot_v3	89963	Heterocapsa_rotundata	transcriptome	2759,33630
+EP00425	eukprot_v3	2918	Heterocapsa_triquetra	transcriptome	2759,33630
+EP00427	eukprot_v3	407301	Karlodinium_veneficum	transcriptome	2759,33630
+EP00428	eukprot_v3	400754	Durinskia_dybowskii	transcriptome	2759,33630
+EP00429	eukprot_v3	160619	Kryptoperidinium_foliaceum	transcriptome	2759,33630
+EP00434	eukprot_v3	2499525	Breviolum_minutum	genome	2759,33630
+EP00435	eukprot_v3	2486696	Cladocopium_sp_Y103	genome	2759,33630
+EP00437	eukprot_v3	2562239	Effrenium_voratum	transcriptome	2759,33630
+EP00438	eukprot_v3	2697096	Fugacium_kawagutii	genome	2759,33630
+EP00439	eukprot_v3	2949	Symbiodinium_sp_Y106	genome	2759,33630
+EP00440	eukprot_v3	1872691	Ansanella_granifera	transcriptome	2759,33630
+EP00441	eukprot_v3	766107	Pelagodinium_beii	transcriptome	2759,33630
+EP00443	eukprot_v3	1691973	Scrippsiella_acuminata	transcriptome	2759,33630
+EP00444	eukprot_v3	268820	Apocalathium_aciculiferum	transcriptome	2759,33630
+EP00445	eukprot_v3	2137288	Apocalathium_hangoei	transcriptome	2759,33630
+EP00446	eukprot_v3	2137288	Apocalathium_sp_SHHI-4	transcriptome	2759,33630
+EP00448	eukprot_v3	285029	Togula_jolla	transcriptome	2759,33630
+EP00449	eukprot_v3	1333877	Zooxanthella_nutricula	transcriptome	2759,33630
+EP00450	eukprot_v3	2966	Noctiluca_scintillans	transcriptome	2759,33630
+EP00451	eukprot_v3	2969	Oxyrrhis_marina	transcriptome	2759,33630
+EP00455	eukprot_v3	2072850	Lapot_gusevi	transcriptome	2759
+EP00456	eukprot_v3	39714	Euglypha_rotunda	transcriptome	2759
+EP00457	eukprot_v3	39717	Paulinella_chromatophora	transcriptome	2759
+EP00460	eukprot_v3	372086	Paracercomonas_marina	EST	2759
+EP00461	eukprot_v3	1144922	Guttulinopsis_vulgaris	transcriptome	2759
+EP00462	eukprot_v3	1004929	Mataza_sp_D1	transcriptome	2759
+EP00463	eukprot_v3	238793	Aulacantha_scolymantha	transcriptome	2759
+EP00465	eukprot_v3	552665	Bigelowiella_longifila	transcriptome	2759
+EP00466	eukprot_v3	227086	Bigelowiella_natans	genome	2759
+EP00467	eukprot_v3	29199	Chlorarachnion_reptans	transcriptome	2759
+EP00468	eukprot_v3	67808	Gymnochlora_sp_CCMP2014	transcriptome	2759
+EP00469	eukprot_v3	91324	Lotharella_globosa	transcriptome	2759
+EP00470	eukprot_v3	641309	Lotharella_oceanica	transcriptome	2759
+EP00471	eukprot_v3	552664	Norrisiella_sphaerica	transcriptome	2759
+EP00472	eukprot_v3	552666	Partenskyella_glossopodia	transcriptome	2759
+EP00474	eukprot_v3	70186	Spongospora_subterranea	transcriptome	2759
+EP00475	eukprot_v3	1108494	Leptophrys_vorax	transcriptome	2759
+EP00477	eukprot_v3	195010	Mikrocytos_mackini	transcriptome	2759
+EP00478	eukprot_v3	1407634	Filoreta_tenera	transcriptome	2759
+EP00479	eukprot_v3	904385	Gromia_sphaerica	transcriptome	2759
+EP00481	eukprot_v3	212448	Brizalina_sp_1-RS-2013	transcriptome	2759
+EP00483	eukprot_v3	313609	Globobulimina_turgida	transcriptome	2759
+EP00484	eukprot_v3	29189	Ammonia_sp_Unknown	transcriptome	2759
+EP00485	eukprot_v3	933848	Elphidium_margaritaceum	transcriptome	2759
+EP00486	eukprot_v3	37353	Rosalina_sp_Unknown	transcriptome	2759
+EP00487	eukprot_v3	313259	Bulimina_marginata	transcriptome	2759
+EP00488	eukprot_v3	1329071	Nonionellina_sp_1-RS-2012	transcriptome	2759
+EP00490	eukprot_v3	87143	Sorites_sp_Unknown	transcriptome	2759
+EP00492	eukprot_v3	1127133	Amphilonche_elongata	transcriptome	2759
+EP00493	eukprot_v3	1127218	Phyllostaurus_siculus	transcriptome	2759
+EP00494	eukprot_v3	1328801	Astrolonche_serrata	transcriptome	2759
+EP00497	eukprot_v3	1329067	Spongosphaera_streptacantha	transcriptome	2759
+EP00499	eukprot_v3	2893282	Haloplacidia_sp_CaronLabIsolate	transcriptome	2759,33634
+EP00503	eukprot_v3	12967	Blastocystis_sp_subtype4-isolateWR1	genome	2759,33634
+EP00504	eukprot_v3	12967	Blastocystis_sp_subtype7-strainB	genome	2759,33634
+EP00510	eukprot_v3	3030862	Aplanochytrium_minuta	transcriptome	2759,33634
+EP00511	eukprot_v3	215587	Aplanochytrium_stocchinoi	transcriptome	2759,33634
+EP00512	eukprot_v3	87102	Aurantiochytrium_limacinum	transcriptome	2759,33634
+EP00514	eukprot_v3	4774	Thraustochytrium_sp_LLF1b	transcriptome	2759,33634
+EP00515	eukprot_v3	4773	Schizochytrium_aggregatum	transcriptome	2759,33634
+EP00516	eukprot_v3	96639	Mucochytrium_quahogii	transcriptome	2759,33634
+EP00518	eukprot_v3	172717	Triparma_eleuthera	transcriptome	2759,33634
+EP00520	eukprot_v3	91992	Triparma_pacifica	transcriptome	2759,33634
+EP00521	eukprot_v3	33640	Asterionellopsis_glacialis	transcriptome	2759,33634,2836
+EP00522	eukprot_v3	265537	Entomoneis_paludosa	transcriptome	2759,33634,2836
+EP00523	eukprot_v3	186042	Entomoneis_sp_CCMP467	transcriptome	2759,33634,2836
+EP00525	eukprot_v3	1486917	Craspedostauros_australis	transcriptome	2759,33634,2836
+EP00526	eukprot_v3	2856	Cylindrotheca_closterium	transcriptome	2759,33634,2836
+EP00527	eukprot_v3	186042	Entomoneis_sp_CCMP2396	transcriptome	2759,33634,2836
+EP00529	eukprot_v3	2857	Nitzschia_sp_RCC80	transcriptome	2759,33634,2836
+EP00531	eukprot_v3	697910	Pseudo-nitzschia_arenysensis	transcriptome	2759,33634,2836
+EP00532	eukprot_v3	44445	Pseudo-nitzschia_australis	transcriptome	2759,33634,2836
+EP00533	eukprot_v3	44447	Pseudo-nitzschia_delicatissima	transcriptome	2759,33634,2836
+EP00534	eukprot_v3	183588	Pseudo-nitzschia_fraudulenta	transcriptome	2759,33634,2836
+EP00535	eukprot_v3	476441	Pseudo-nitzschia_heimii	transcriptome	2759,33634,2836
+EP00536	eukprot_v3	37319	Pseudo-nitzschia_multiseries	genome	2759,33634,2836
+EP00537	eukprot_v3	37318	Pseudo-nitzschia_pungens	transcriptome	2759,33634,2836
+EP00538	eukprot_v3	265584	Stauroneis_constricta	transcriptome	2759,33634,2836
+EP00539	eukprot_v3	913974	Tryblionella_compressa	transcriptome	2759,33634,2836
+EP00540	eukprot_v3	1158023	Astrosyne_radiata	transcriptome	2759,33634,2836
+EP00541	eukprot_v3	216820	Cyclophora_tenuis	transcriptome	2759,33634,2836
+EP00542	eukprot_v3	210454	Grammatophora_oceanica	transcriptome	2759,33634,2836
+EP00543	eukprot_v3	515479	Licmophora_paradoxa	transcriptome	2759,33634,2836
+EP00544	eukprot_v3	2231117	Gedaniella_sp_CCMP2646	transcriptome	2759,33634,2836
+EP00545	eukprot_v3	186019	Synedropsis_sp_CCMP1620	transcriptome	2759,33634,2836
+EP00546	eukprot_v3	186022	Thalassionema_frauenfeldii	transcriptome	2759,33634,2836
+EP00547	eukprot_v3	33649	Thalassionema_nitzschioides	transcriptome	2759,33634,2836
+EP00548	eukprot_v3	1049557	Thalassiothrix_antarctica	transcriptome	2759,33634,2836
+EP00549	eukprot_v3	210618	Striatella_unipunctata	transcriptome	2759,33634,2836
+EP00550	eukprot_v3	420275	Attheya_septentrionalis	transcriptome	2759,33634,2836
+EP00551	eukprot_v3	426623	Chaetoceros_affinis	transcriptome	2759,33634,2836
+EP00552	eukprot_v3	426625	Chaetoceros_brevis	transcriptome	2759,33634,2836
+EP00553	eukprot_v3	230516	Chaetoceros_curvisetus	transcriptome	2759,33634,2836
+EP00554	eukprot_v3	122233	Chaetoceros_debilis	transcriptome	2759,33634,2836
+EP00555	eukprot_v3	420782	Chaetoceros_dichaeta	transcriptome	2759,33634,2836
+EP00557	eukprot_v3	49237	Chaetoceros_sp_GSL56	transcriptome	2759,33634,2836
+EP00558	eukprot_v3	49237	Chaetoceros_sp_UNC1202	transcriptome	2759,33634,2836
+EP00559	eukprot_v3	1118495	Dactyliosolen_fragilissimus	transcriptome	2759,33634,2836
+EP00560	eukprot_v3	49252	Eucampia_antarctica	transcriptome	2759,33634,2836
+EP00561	eukprot_v3	1155433	Arcocellulus_cornucervis	transcriptome	2759,33634,2836
+EP00562	eukprot_v3	265572	Extubocellulus_spinifer	transcriptome	2759,33634,2836
+EP00563	eukprot_v3	265543	Minutocellus_polymorphus	transcriptome	2759,33634,2836
+EP00565	eukprot_v3	374047	Helicotheca_tamesis	transcriptome	2759,33634,2836
+EP00566	eukprot_v3	265563	Odontella_aurita	transcriptome	2759,33634,2836
+EP00567	eukprot_v3	2749911	Pseudictyota_dubia	transcriptome	2759,33634,2836
+EP00568	eukprot_v3	1514140	Trieres_chinensis	transcriptome	2759,33634,2836
+EP00569	eukprot_v3	1577725	Conticribra_weissflogii	transcriptome	2759,33634,2836
+EP00571	eukprot_v3	83371	Detonula_confervacea	transcriptome	2759,33634,2836
+EP00573	eukprot_v3	267565	Skeletonema_grethae	transcriptome	2759,33634,2836
+EP00574	eukprot_v3	267983	Skeletonema_japonicum	transcriptome	2759,33634,2836
+EP00577	eukprot_v3	2842	Skeletonema_sp_RCC1716	transcriptome	2759,33634,2836
+EP00578	eukprot_v3	35127	Thalassiosira_sp_NH16	transcriptome	2759,33634,2836
+EP00579	eukprot_v3	160265	Thalassiosira_antarctica	transcriptome	2759,33634,2836
+EP00580	eukprot_v3	420259	Thalassiosira_gravida	transcriptome	2759,33634,2836
+EP00581	eukprot_v3	385413	Thalassiosira_minuscula	transcriptome	2759,33634,2836
+EP00584	eukprot_v3	265564	Thalassiosira_punctigera	transcriptome	2759,33634,2836
+EP00585	eukprot_v3	49265	Thalassiosira_rotula	transcriptome	2759,33634,2836
+EP00586	eukprot_v3	671091	Coscinodiscus_wailesii	transcriptome	2759,33634,2836
+EP00587	eukprot_v3	216773	Corethron_hystrix	transcriptome	2759,33634,2836
+EP00588	eukprot_v3	218684	Corethron_pennatum	transcriptome	2759,33634,2836
+EP00590	eukprot_v3	202472	Aulacoseira_subarctica	transcriptome	2759,33634,2836
+EP00591	eukprot_v3	515487	Stephanopyxis_turris	transcriptome	2759,33634,2836
+EP00592	eukprot_v3	216777	Proboscia_alata	transcriptome	2759,33634,2836
+EP00593	eukprot_v3	420281	Proboscia_inermis	transcriptome	2759,33634,2836
+EP00594	eukprot_v3	3004	Rhizosolenia_setigera	transcriptome	2759,33634,2836
+EP00595	eukprot_v3	2997	Chromulina_sp_UTEXLB2642	transcriptome	2759,33634
+EP00597	eukprot_v3	98059	Dinobryon_sp_UTEXLB2267	transcriptome	2759,33634
+EP00598	eukprot_v3	1117029	Pedospumella_elongata	transcriptome	2759,33634
+EP00599	eukprot_v3	88166	Poterioochromonas_sp_BG-1	transcriptome	2759,33634
+EP00602	eukprot_v3	36769	Paraphysomonas_sp_CaronLab	transcriptome	2759,33634
+EP00603	eukprot_v3	37642	Paraphysomonas_imperforata	transcriptome	2759,33634
+EP00604	eukprot_v3	36770	Paraphysomonas_vestita	transcriptome	2759,33634
+EP00607	eukprot_v3	2849678	Mallomonas_marina	transcriptome	2759,33634
+EP00608	eukprot_v3	1181717	Synchroma_pusillum	transcriptome	2759,33634
+EP00610	eukprot_v3	80365	Laminaria_digitata	transcriptome	2759,33634
+EP00611	eukprot_v3	1488528	Tribonema_gayanum	transcriptome	2759,33634
+EP00612	eukprot_v3	109269	Vaucheria_litorea	transcriptome	2759,33634
+EP00613	eukprot_v3	189816	Pedinella_sp_CCMP2098	transcriptome	2759,33634
+EP00614	eukprot_v3	35684	Pseudopedinella_elastica	transcriptome	2759,33634
+EP00615	eukprot_v3	38822	Pteridomonas_danica	transcriptome	2759,33634
+EP00616	eukprot_v3	35673	Rhizochromulina_sp_CCMP1243	transcriptome	2759,33634
+EP00617	eukprot_v3	3111310	Octactis_speculum	transcriptome	2759,33634
+EP00618	eukprot_v3	236787	Florenciella_parvula	transcriptome	2759,33634
+EP00619	eukprot_v3	236786	Florenciella_sp_RCC1007	transcriptome	2759,33634
+EP00620	eukprot_v3	236786	Florenciella_sp_RCC1587	transcriptome	2759,33634
+EP00621	eukprot_v3	236786	Florenciella_sp_RCC1693	transcriptome	2759,33634
+EP00622	eukprot_v3	465777	Pseudochattonella_farcimen	EST	2759,33634
+EP00624	eukprot_v3	43926	Nannochloropsis_granulata	genome	2759,33634
+EP00630	eukprot_v3	1411660	Chrysocystis_fragilis	transcriptome	2759,33634
+EP00631	eukprot_v3	1104432	Chrysoreinhardia_giraudii	transcriptome	2759,33634
+EP00632	eukprot_v3	2094172	Arachnochrysis_sp_CCMP2950	transcriptome	2759,33634
+EP00633	eukprot_v3	44058	Aureoumbra_lagunensis	transcriptome	2759,33634
+EP00634	eukprot_v3	2094174	Sargassococcus_sp_CCMP2135	transcriptome	2759,33634
+EP00636	eukprot_v3	124430	Phaeomonas_parva	transcriptome	2759,33634
+EP00638	eukprot_v3	44440	Chattonella_subsalsa	transcriptome	2759,33634
+EP00639	eukprot_v3	2829	Heterosigma_akashiwo	transcriptome	2759,33634
+EP00640	eukprot_v3	94617	Fibrocapsa_japonica	transcriptome	2759,33634
+EP00642	eukprot_v3	653948	Albugo_laibachii	genome	2759,33634,4762
+EP00643	eukprot_v3	272952	Hyaloperonospora_arabidopsidis	genome	2759,33634,4762
+EP00648	eukprot_v3	907947	Phytopythium_vexans	genome	2759,33634,4762
+EP00650	eukprot_v3	82932	Pythium_arrhenomanes	genome	2759,33634,4762
+EP00656	eukprot_v3	232287	Telonema_subtile	transcriptome	2759
+EP00657	eukprot_v3	232264	Telonema_sp_P-1	transcriptome	2759
+EP00658	eukprot_v3	232264	Telonema_sp_P-2	transcriptome	2759
+EP00667	eukprot_v3	3039	Euglena_gracilis	genome	2759,33682
+EP00668	eukprot_v3	3037	Euglena_longa	transcriptome	2759,33682
+EP00669	eukprot_v3	38275	Euglena_mutabilis	transcriptome	2759,33682
+EP00670	eukprot_v3	215697	Eutreptiella_braarudii	transcriptome	2759,33682
+EP00672	eukprot_v3	312471	Neobodo_designis	transcriptome	2759,33682
+EP00677	eukprot_v3	5706	Phytomonas_sp_EM1	genome	2759,33682
+EP00678	eukprot_v3	5706	Phytomonas_sp_Hart1	genome	2759,33682
+EP00685	eukprot_v3	630701	Perkinsela_sp_CCAP1560-4	genome	2759,33682
+EP00688	eukprot_v3	463046	Stachyamoeba_lipophora	EST	2759
+EP00690	eukprot_v3	221723	Seculamonas_sp_ecuadoriensis	EST	2759
+EP00691	eukprot_v3	392300	Histiona_aroides	EST	2759
+EP00692	eukprot_v3	221721	Jakoba_bahamiensis	EST	2759
+EP00693	eukprot_v3	143017	Jakoba_libera	EST	2759
+EP00694	eukprot_v3	48483	Reclinomonas_americana	EST	2759
+EP00695	eukprot_v3	875863	Tsukubamonas_globosa	transcriptome	2759
+EP00696	eukprot_v3	2027451	Hemimastix_kukwesjijk	single-cell transcriptome	2759
+EP00698	eukprot_v3	2853422	Gefionella_okellyi	transcriptome	2759
+EP00699	eukprot_v3	136088	Malawimonas_sp_californiana	EST	2759
+EP00700	eukprot_v3	136089	Malawimonas_jakobiformis	EST	2759
+EP00701	eukprot_v3	5740	Giardia_intestinalis	genome	2759
+EP00703	eukprot_v3	44997	Trepomonas_sp_PC1	transcriptome	2759
+EP00727	eukprot_v3	108607	Mastigamoeba_balamuthi	genome	2759,554915
+EP00729	eukprot_v3	1864616	Bicosta_minor	single-cell genome	2759
+EP00730	eukprot_v3	2572930	Choanoeca_flexa	transcriptome	2759
+EP00731	eukprot_v3	6052	Ephydatia_muelleri	genome	2759,33208
+EP00732	eukprot_v3	2511775	Lithocolla_globosa	transcriptome	2759
+EP00733	eukprot_v3	2510583	Pompholyxophrys_punicea	single-cell transcriptome	2759
+EP00734	eukprot_v3	2510584	Pompholyxophrys_sp_LG126	single-cell genome	2759
+EP00735	eukprot_v3	2583502	Rhodelphis_limneticus	transcriptome	2759
+EP00736	eukprot_v3	2584957	Rhodelphis_marinus	transcriptome	2759
+EP00737	eukprot_v3	2510777	Agarophyton_chilense	transcriptome	2759,2763
+EP00740	eukprot_v3	81844	Mantoniella_antarctica	transcriptome	2759,33090,3041,13792
+EP00741	eukprot_v3	2762	Cyanophora_paradoxa	genome	2759
+EP00744	eukprot_v3	1492817	Colponema_vietnamica	transcriptome	2759,33630
+EP00745	eukprot_v3	2570542	Piridium_sociabile	transcriptome	2759,33630
+EP00749	eukprot_v3	2604071	Cafeteria_burkhardae	genome	2759,33634
+EP00750	eukprot_v3	1167876	Incisomonas_marina	transcriptome	2759,33634
+EP00751	eukprot_v3	186038	Fragilariopsis_kerguelensis	transcriptome	2759,33634,2836
+EP00752	eukprot_v3	2185085	Nemacystus_decipiens	genome	2759,33634
+EP00753	eukprot_v3	1736112	Platysulcus_tardus	transcriptome	2759,33634
+EP00754	eukprot_v3	2016123	Rhynchopus_humris	transcriptome	2759,33682
+EP00755	eukprot_v3	2016126	Sulcionema_specki	transcriptome	2759,33682
+EP00756	eukprot_v3	1503927	Hemistasia_phaeocysticola	transcriptome	2759,33682
+EP00758	eukprot_v3	62685	Cryptobia_borreli	transcriptome	2759,33682
+EP00759	eukprot_v3	2795268	Apiculatamorpha_spiralis	transcriptome	2759,33682
+EP00760	eukprot_v3	2795267	Papus_ankaliazontas	transcriptome	2759,33682
+EP00761	eukprot_v3	63601	Pharyngomonas_kirbyi	transcriptome	2759
+EP00766	eukprot_v3	926448	Chilomastix_caulleryi	transcriptome	2759
+EP00767	eukprot_v3	1476591	Chilomastix_cuspidata	transcriptome	2759
+EP00768	eukprot_v3	391066	Dysnectes_brevis	transcriptome	2759
+EP00769	eukprot_v3	926446	Ergobibamus_cyprinoides	transcriptome	2759
+EP00771	eukprot_v3	137419	Trimastix_marina	transcriptome	2759
+EP00775	eukprot_v3	183314	Hariotina_reticulata	genome	2759,33090,3041,3166
+EP00792	eukprot_v3	2654831	Barthelona_sp_PAP020	transcriptome	2759
+EP00793	eukprot_v3	156133	Prasinoderma_coloniale	genome	2759,33090
+EP00794	eukprot_v3	128131	Sanderia_malayensis	genome	2759,33208,6073
+EP00795	eukprot_v3	499914	Rhopilema_esculentum	genome	2759,33208,6073
+EP00796	eukprot_v3	2720891	Vickermania_ingenoplastis	genome	2759,33682
+EP00798	eukprot_v3	3052	Chlamydomonas_sp_ICE-L	genome	2759,33090,3041,3166
+EP00800	eukprot_v3	2710537	Vazella_pourtalesii	transcriptome	2759,33208
+EP00801	eukprot_v3	704171	Mesodinium_rubrum	transcriptome	2759,33630,5878
+EP00802	eukprot_v3	77931	Teleaulax_amphioxeia	transcriptome	2759
+EP00804	eukprot_v3	29204	Cyclotella_cryptica	genome	2759,33634,2836
+EP00806	eukprot_v3	1229734	Schmidingerella_arcuata	single-cell transcriptome	2759,33630,5878
+EP00808	eukprot_v3	1928728	Paulinella_micropora	genome	2759
+EP00810	eukprot_v3	1172189	Oxytricha_trifallax	genome	2759,33630,5878
+EP00811	eukprot_v3	2713251	Abedinium_folium	single-cell transcriptome	2759,33630
+EP00812	eukprot_v3	763927	Abedinium_dasypus	single-cell transcriptome	2759,33630
+EP00814	eukprot_v3	163516	Leptocylindrus_danicus	transcriptome	2759,33634,2836
+EP00815	eukprot_v3	1398097	Leptocylindrus_aporus	transcriptome	2759,33634,2836
+EP00816	eukprot_v3	1398087	Leptocylindrus_hargravesii	transcriptome	2759,33634,2836
+EP00818	eukprot_v3	63604	Percolomonas_sp_WS	transcriptome	2759
+EP00820	eukprot_v3	505693	Chromera_velia	genome	2759,33630
+EP00823	eukprot_v3	1885055	Brevimastigomonas_motovehiculus	transcriptome	2759
+EP00824	eukprot_v3	2716605	Muranothrix_gubernata	transcriptome	2759,33630,5878
+EP00825	eukprot_v3	35099	Cyclidium_porcatum	transcriptome	2759,33630,5878
+EP00826	eukprot_v3	70075	Nyctotherus_ovalis	transcriptome	2759,33630,5878
+EP00827	eukprot_v3	2024300	Trimyema_finlayi	transcriptome	2759,33630,5878
+EP00828	eukprot_v3	35117	Plagiopyla_frontata	transcriptome	2759,33630,5878
+EP00829	eukprot_v3	1975053	Urostomides_striatus	transcriptome	2759,33630,5878
+EP00830	eukprot_v3	392813	Metopus_es	transcriptome	2759,33630,5878
+EP00831	eukprot_v3	5964	Metopus_contortus	transcriptome	2759,33630,5878
+EP00832	eukprot_v3	4821	Piromyces_sp_E2	genome	2759,4751
+EP00833	eukprot_v3	1987567	Pecoramyces_ruminatium	genome	2759,4751
+EP00834	eukprot_v3	2020955	Sanchytrium_tribonematis	single-cell genome	2759,4751
+EP00835	eukprot_v3	2109901	Amoeboradix_gromovi	single-cell genome	2759,4751
+EP00842	eukprot_v3	1142505	Homolaphlyctis_polyrhiza	genome	2759,4751,4761
+EP00850	eukprot_v3	2576442	Spirogloea_muscicola	genome	2759,33090
+EP00854	eukprot_v3	36881	Cymbomonas_tetramitiformis	genome	2759,33090,3041
+EP00857	eukprot_v3	29899	Cystobasidium_minutum	genome	2759,4751,5204
+EP00862	eukprot_v3	4871	Endogone_sp_FLAS-F59071	genome	2759,4751,1913637
+EP00866	eukprot_v3	278021	Antonospora_locustae	genome	2759,4751,6029
+EP00871	eukprot_v3	1389228	Galdieria_phlegrea	genome	2759,2763
+EP00873	eukprot_v3	3165	Tetraselmis_striata	genome	2759,33090,3041
+EP00877	eukprot_v3	31302	Chromochloris_zofingiensis	genome	2759,33090,3041,3166
+EP00878	eukprot_v3	113528	Enallax_costatus	transcriptome	2759,33090,3041,3166
+EP00879	eukprot_v3	269715	Flechtneria_rotunda	transcriptome	2759,33090,3041,3166
+EP00882	eukprot_v3	2780016	Tetradesmus_deserticola	transcriptome	2759,33090,3041,3166
+EP00884	eukprot_v3	38881	Botryococcus_braunii	genome	2759,33090,3041,75966
+EP00887	eukprot_v3	3071	Chlorella_sp_A99	genome	2759,33090,3041,75966
+EP00889	eukprot_v3	249344	Picochlorum_renovo	genome	2759,33090,3041,75966
+EP00890	eukprot_v3	249344	Picochlorum_soloecismus	genome	2759,33090,3041,75966
+EP00891	eukprot_v3	174040	Asterochloris_glomerata	genome	2759,33090,3041,75966
+EP00892	eukprot_v3	498180	Ulva_mutabilis	genome	2759,33090,3041
+EP00894	eukprot_v3	88270	Picocystis_sp_ML	genome	2759,33090,3041
+EP00897	eukprot_v3	184485	Mesotaenium_endlicherianum	genome	2759,33090
+EP00898	eukprot_v3	3144	Chlorokybus_atmophyticus	genome	2759,33090
+EP00899	eukprot_v3	41882	Mesostigma_viride	genome	2759,33090
+EP00900	eukprot_v3	127563	Chrysochromulina_parva	genome	2759
+EP00903	eukprot_v3	309737	Cladosiphon_okamuranus	genome	2759,33634
+EP00904	eukprot_v3	74381	Undaria_pinnatifida	genome	2759,33634
+EP00906	eukprot_v3	118010	Rhabdomonas_costata	transcriptome	2759,33682
+EP00908	eukprot_v3	118079	Phaeocystis_cordata	transcriptome	2759
+EP00913	eukprot_v3	1381693	Durusdinium_trenchii	genome	2759,33630
+EP00914	eukprot_v3	1892433	Ancora_sagittata	single-cell transcriptome	2759,33630,5794
+EP00915	eukprot_v3	947084	Cephaloidophora_sp_WS-2016	single-cell transcriptome	2759,33630,5794
+EP00916	eukprot_v3	2598973	Digyalum_oweni	single-cell transcriptome	2759,33630,5794
+EP00917	eukprot_v3	2267217	Polyrhabdina_sp_WS-2016	single-cell transcriptome	2759,33630,5794
+EP00918	eukprot_v3	2107685	Siedleckia_nematoides	single-cell transcriptome	2759,33630,5794
+EP00920	eukprot_v3	2600145	Eleutheroschizon_duboscqi	single-cell transcriptome	2759,33630,5794
+EP00921	eukprot_v3	2719953	Rhytidocystis_pertsovi	single-cell transcriptome	2759,33630,5794
+EP00922	eukprot_v3	358187	Rhytidocystis_sp_ex-Travisia-forbesii	single-cell transcriptome	2759,33630,5794
+EP00923	eukprot_v3	2108191	Selenidium_pygospionis	single-cell transcriptome	2759,33630,5794
+EP00924	eukprot_v3	35133	Labyrinthula_sp_SR-Ha-C	genome	2759,33634
+EP00925	eukprot_v3	88551	Amoebophrya_sp_RCC4383	genome	2759,33630
+EP00926	eukprot_v3	88551	Amoebophrya_sp_RCC4398	genome	2759,33630
+EP00927	eukprot_v3	271679	Polykrikos_kofoidii	transcriptome	2759,33630
+EP00928	eukprot_v3	1341612	Gymnodinium_smaydae	transcriptome	2759,33630
+EP00929	eukprot_v3	409284	Paragymnodinium_shiwhaense	transcriptome	2759,33630
+EP00930	eukprot_v3	584794	Biecheleria_cincta	transcriptome	2759,33630
+EP00931	eukprot_v3	1407008	Biecheleriopsis_adriatica	transcriptome	2759,33630
+EP00932	eukprot_v3	71001	Pfiesteria_piscicida	transcriptome	2759,33630
+EP00933	eukprot_v3	1744892	Yihiella_yeosuensis	transcriptome	2759,33630
+EP00934	eukprot_v3	2857	Nitzschia_sp_Nitz4	genome	2759,33634,2836
+EP00951	eukprot_v3	3162	Prasinocladus_malaysianus	genome	2759,33090,3041
+EP00952	eukprot_v3	44427	Eustigmatos_sp_NYUAD-ZCMA	genome	2759,33634
+EP00953	eukprot_v3	55584	Heterococcus_sp_UTEX-ZZ885	genome	2759,33634
+EP00954	eukprot_v3	1561963	Amorphochlora_amoebiformis	genome	2759
+EP00955	eukprot_v3	1486919	Chlamydomonas_euryale	genome	2759,33090,3041,3166
+EP00956	eukprot_v3	29203	Cyclotella_meneghiniana	genome	2759,33634,2836
+EP00957	eukprot_v3	49249	Ditylum_brightwellii	genome	2759,33634,2836
+EP00958	eukprot_v3	156131	Prasinococcus_capsulatus	genome	2759,33090
+EP00959	eukprot_v3	36882	Pyramimonas_sp_CCMP1952	genome	2759,33090,3041
+EP00960	eukprot_v3	3032	Hanusia_phi	genome	2759
+EP00961	eukprot_v3	3034	Rhodomonas_salina	genome	2759
+EP00962	eukprot_v3	37099	Isochrysis_galbana	genome	2759
+EP00964	eukprot_v3	33657	Phaeocystis_antarctica	genome	2759
+EP00965	eukprot_v3	1430388	Chrysotila_dentata	genome	2759
+EP00966	eukprot_v3	72548	Prymnesium_polylepis	genome	2759
+EP00967	eukprot_v3	1321669	Tisochrysis_lutea	genome	2759
+EP00968	eukprot_v3	172671	Pinguiococcus_pyrenoidosus	genome	2759,33634
+EP00969	eukprot_v3	327968	Alexandrium_andersonii	genome	2759,33630
+EP00970	eukprot_v3	2926	Alexandrium_tamarense	genome	2759,33630
+EP00971	eukprot_v3	2961	Amphidinium_carterae	genome	2759,33630
+EP00972	eukprot_v3	192219	Heterocapsa_arctica	genome	2759,33630
+EP00973	eukprot_v3	156230	Karenia_brevis	genome	2759,33630
+EP00974	eukprot_v3	160620	Lingulodinium_polyedra	genome	2759,33630
+EP00975	eukprot_v3	39448	Prorocentrum_lima	genome	2759,33630
+EP00976	eukprot_v3	2364126	Prorocentrum_cordatum	genome	2759,33630
+EP00977	eukprot_v3	265554	Amphora_coffeiformis	genome	2759,33634,2836
+EP00978	eukprot_v3	265578	Attheya_sp_CCMP212	genome	2759,33634,2836
+EP00979	eukprot_v3	240364	Chaetoceros_neogracilis	genome	2759,33634,2836
+EP00980	eukprot_v3	2853	Cylindrotheca_fusiformis	genome	2759,33634,2836
+EP00982	eukprot_v3	35679	Pelagococcus_subviridis	genome	2759,33634
+EP00984	eukprot_v3	267566	Skeletonema_dohrnii	genome	2759,33634,2836
+EP00985	eukprot_v3	267567	Skeletonema_marinoi	genome	2759,33634,2836
+EP00986	eukprot_v3	216823	Skeletonema_menzelii	genome	2759,33634,2836
+EP00992	eukprot_v3	186754	Anisonema_acinus	single-cell transcriptome	2759,33682
+EP00993	eukprot_v3	2704536	Chasmostoma_nieuportense	single-cell transcriptome	2759,33682
+EP00994	eukprot_v3	2704078	Dinema_validum	single-cell transcriptome	2759,33682
+EP00995	eukprot_v3	2704081	Heteronema_vittatum	single-cell transcriptome	2759,33682
+EP00996	eukprot_v3	2704087	Jenningsia_fusiforme	single-cell transcriptome	2759,33682
+EP00997	eukprot_v3	2704086	Jenningsia_sp_PLL12	single-cell transcriptome	2759,33682
+EP00998	eukprot_v3	1227931	Keelungia_sp_KM082	transcriptome	2759,33682
+EP00999	eukprot_v3	2493208	Lentomonas_sp_LEN2	single-cell transcriptome	2759,33682
+EP01000	eukprot_v3	2493243	Liburna_glaciale	single-cell transcriptome	2759,33682
+EP01001	eukprot_v3	1559991	Neometanema_parovale	single-cell transcriptome	2759,33682
+EP01002	eukprot_v3	1519606	Notosolenus_urceolatus	transcriptome	2759,33682
+EP01003	eukprot_v3	2493506	Olkasia_polycarbonata	single-cell transcriptome	2759,33682
+EP01004	eukprot_v3	56466	Peranema_trichophorum	single-cell transcriptome	2759,33682
+EP01005	eukprot_v3	211462	Ploeotia_sp_CARIB1	single-cell transcriptome	2759,33682
+EP01006	eukprot_v3	2493237	Ploeotia_vitrea	transcriptome	2759,33682
+EP01007	eukprot_v3	2704530	Sphenomonas_quadrangularis	single-cell transcriptome	2759,33682
+EP01010	eukprot_v3	2704128	Urceolus_cornutus	single-cell transcriptome	2759,33682
+EP01011	eukprot_v3	2704128	Urceolus_sp_BLP5	single-cell transcriptome	2759,33682
+EP01012	eukprot_v3	101493	Entosiphon_sulcatum	transcriptome	2759,33682
+EP01013	eukprot_v3	56452	Petalomonas_cantuscygni	transcriptome	2759,33682
+EP01015	eukprot_v3	2094256	Nassula_variabilis	single-cell transcriptome	2759,33630,5878
+EP01016	eukprot_v3	40330	Furgasonia_blochmanni	single-cell transcriptome	2759,33630,5878
+EP01017	eukprot_v3	39564	Pseudomicrothorax_dubius	single-cell transcriptome	2759,33630,5878
+EP01018	eukprot_v3	3311	Ginkgo_biloba	genome	2759,33090,3193
+EP01019	eukprot_v3	151077	Chilodonella_uncinata	transcriptome	2759,33630,5878
+EP01022	eukprot_v3	2021963	Parablepharisma_sp_SALTPOND	transcriptome	2759,33630,5878
+EP01023	eukprot_v3	35845	Acetabularia_acetabulum	transcriptome	2759,33090,3041
+EP01024	eukprot_v3	219609	Parvocaulis_polyphysoides	transcriptome	2759,33090,3041
+EP01025	eukprot_v3	35855	Chloroclados_australasicus	transcriptome	2759,33090,3041
+EP01026	eukprot_v3	35859	Neomeris_dumetosa	transcriptome	2759,33090,3041
+EP01028	eukprot_v3	1712417	Stygiella_incarcerata	transcriptome	2759
+EP01029	eukprot_v3	1603444	Cantina_marsupialis	transcriptome	2759,33634
+EP01030	eukprot_v3	1841616	Chromulinospumella_sphaerica	genome	2759,33634
+EP01031	eukprot_v3	1545452	Cornospumella_fuschlensis	genome	2759,33634
+EP01032	eukprot_v3	1117030	Pedospumella_encystans	genome	2759,33634
+EP01033	eukprot_v3	1117027	Poteriospumella_lacustris	genome	2759,33634
+EP01034	eukprot_v3	1117031	Spumella_vulgaris	genome	2759,33634
+EP01035	eukprot_v3	96789	Chromulina_nebulosa	genome	2759,33634
+EP01036	eukprot_v3	457357	Dinobryon_divergens	genome	2759,33634
+EP01037	eukprot_v3	455251	Dinobryon_pediforme	genome	2759,33634
+EP01038	eukprot_v3	64705	Epipyxis_sp_PR26KG	genome	2759,33634
+EP01040	eukprot_v3	88167	Poterioochromonas_malhamensis	genome	2759,33634
+EP01041	eukprot_v3	52548	Mallomonas_annulata	genome	2759,33634
+EP01042	eukprot_v3	52556	Synura_sphagnicola	genome	2759,33634
+EP01043	eukprot_v3	1315712	Picozoa_sp_COSAG02	single-cell genome	2759
+EP01044	eukprot_v3	1315715	Picomonas_judraskeda	single-cell genome	2759
+EP01046	eukprot_v3	1315712	Picozoa_sp_COSAG06	single-cell genome	2759
+EP01053	eukprot_v3	196593	Blabericola_migrator	single-cell transcriptome	2759,33630,5794
+EP01054	eukprot_v3	35089	Gregarina_sp_Poly1	single-cell transcriptome	2759,33630,5794
+EP01055	eukprot_v3	35089	Gregarina_sp_Pseudo9	single-cell transcriptome	2759,33630,5794
+EP01056	eukprot_v3	650291	Protomagalhaensia_sp_Gyna25	single-cell transcriptome	2759,33630,5794
+EP01057	eukprot_v3	650292	Protomagalhaensia_wolfi	single-cell transcriptome	2759,33630,5794
+EP01059	eukprot_v3	182243	Diplonema_ambulator	transcriptome	2759,33682
+EP01060	eukprot_v3	2603952	Flectonema_neradi	transcriptome	2759,33682
+EP01061	eukprot_v3	630703	Rhynchopus_euleeides	transcriptome	2759,33682
+EP01062	eukprot_v3	2508218	Namystynia_karyoxenos	transcriptome	2759,33682
+EP01063	eukprot_v3	2016125	Lacrimia_lanifica	transcriptome	2759,33682
+EP01064	eukprot_v3	2508216	Diplonema_japonicum	transcriptome	2759,33682
+EP01065	eukprot_v3	2508217	Artemidia_motanka	transcriptome	2759,33682
+EP01066	eukprot_v3	2795092	Platyproteum_vivax	single-cell transcriptome	2759,33630,5794
+EP01067	eukprot_v3	672928	Filipodium_phascolosomae	single-cell transcriptome	2759,33630,5794
+EP01068	eukprot_v3	395592	Selenidium_serpulae	single-cell transcriptome	2759,33630,5794
+EP01069	eukprot_v3	1321401	Polyplicarium_translucidae	single-cell transcriptome	2759,33630,5794
+EP01070	eukprot_v3	1287561	Trichotokara_eunicae	single-cell transcriptome	2759,33630,5794
+EP01071	eukprot_v3	1638946	Lankesteria_metandrocarpae	single-cell transcriptome	2759,33630,5794
+EP01080	eukprot_v3	166956	Neovahlkampfia_damariscottae	genome	2759
+EP01083	eukprot_v3	191124	Nonionella_stella	transcriptome	2759
+EP01084	eukprot_v3	1132577	Bolivina_argentea	transcriptome	2759
+EP01085	eukprot_v3	1895019	Mycamoeba_gemmipara	transcriptome	2759,554915
+EP01086	eukprot_v3	1653305	Lenisia_limosa	transcriptome	2759
+EP01088	eukprot_v3	668361	Endostelium_zonatum	transcriptome	2759,554915
+EP01089	eukprot_v3	1078849	Gocevia_fonbrunei	transcriptome	2759,554915
+EP01090	eukprot_v3	1485083	Pellita_catalonica	transcriptome	2759,554915
+EP01091	eukprot_v3	313997	Cochliopodium_minus	transcriptome	2759,554915
+EP01092	eukprot_v3	2773111	Planopodium_desertum	transcriptome	2759,554915
+EP01093	eukprot_v3	1076758	Parvamoeba_rugata	transcriptome	2759,554915
+EP01094	eukprot_v3	218657	Clydonella_sp_ATCC50884	transcriptome	2759,554915
+EP01095	eukprot_v3	218664	Lingulamoeba_sp_RSL-Kostka	transcriptome	2759,554915
+EP01096	eukprot_v3	1217112	Ripella_sp_DP13-Kostka	transcriptome	2759,554915
+EP01097	eukprot_v3	242549	Dermamoeba_algensis	transcriptome	2759,554915
+EP01098	eukprot_v3	1072175	Paradermamoeba_levis	transcriptome	2759,554915
+EP01099	eukprot_v3	1973064	Mayorella_cantabrigiensis	transcriptome	2759,554915
+EP01100	eukprot_v3	2184267	Stratorugosa_tubuloviscum	transcriptome	2759,554915
+EP01102	eukprot_v3	242542	Stenamoeba_stenopodia	transcriptome	2759,554915
+EP01103	eukprot_v3	343530	Thecamoeba_quadrilineata	transcriptome	2759,554915
+EP01104	eukprot_v3	354202	Vermistella_antarctica	transcriptome	2759,554915
+EP01105	eukprot_v3	1580584	Mastigella_eilhardi	transcriptome	2759,554915
+EP01106	eukprot_v3	168131	Pelomyxa_sp_JSP	transcriptome	2759,554915
+EP01107	eukprot_v3	1211407	Rhizomastix_libera	transcriptome	2759,554915
+EP01108	eukprot_v3	1167875	Squamamoeba_japonica	transcriptome	2759,554915
+EP01110	eukprot_v3	1973072	Echinostelium_bisporum	transcriptome	2759,554915,142796
+EP01111	eukprot_v3	1908696	Echinosteliopsis_oligospora	transcriptome	2759,554915,142796
+EP01112	eukprot_v3	435415	Ceratiomyxa_fruticulosa	transcriptome	2759,554915,142796
+EP01113	eukprot_v3	668366	Clastostelium_recurvatum	transcriptome	2759,554915,142796
+EP01114	eukprot_v3	435410	Cavostelium_apophysatum	transcriptome	2759,554915
+EP01115	eukprot_v3	490354	Flamella_aegyptia	transcriptome	2759,554915
+EP01116	eukprot_v3	136499	Phalansterium_solitarium	transcriptome	2759,554915
+EP01117	eukprot_v3	668368	Protostelium_nocturnum	transcriptome	2759,554915
+EP01118	eukprot_v3	1973068	Nematostelium_gracile	transcriptome	2759,554915
+EP01119	eukprot_v3	435424	Soliformovum_irregulare	transcriptome	2759,554915
+EP01120	eukprot_v3	1972847	Amphizonella_sp_Union-15-10	transcriptome	2759,554915
+EP01121	eukprot_v3	1972852	Diplochlamys_sp_Union-15-3	transcriptome	2759,554915
+EP01122	eukprot_v3	136450	Echinamoeba_exundans	transcriptome	2759,554915
+EP01123	eukprot_v3	2507089	Difflugia_compressa	transcriptome	2759,554915
+EP01124	eukprot_v3	1963864	Arcella_intermedia	transcriptome	2759,554915
+EP01125	eukprot_v3	1078852	Pyxidicula_operculata	transcriptome	2759,554915
+EP01126	eukprot_v3	5775	Amoeba_proteus	transcriptome	2759,554915
+EP01127	eukprot_v3	931554	Copromyxa_protea	transcriptome	2759,554915
+EP01128	eukprot_v3	498003	Nolandella_sp_AFSM9	transcriptome	2759,554915
+EP01129	eukprot_v3	1912740	Flabellula_baltica	transcriptome	2759,554915
+EP01130	eukprot_v3	200886	Rhizamoeba_saxonica	transcriptome	2759,554915
+EP01132	eukprot_v3	142831	Coremiostelium_polycephalum	genome	2759,554915,142796
+EP01133	eukprot_v3	361085	Synstelium_polycarpum	genome	2759,554915,142796
+EP01134	eukprot_v3	470921	Creolimax_fragrantissima	genome	2759
+EP01135	eukprot_v3	1932427	Chromosphaera_perkinsii	genome	2759
+EP01136	eukprot_v3	2006545	Pigoraptor_vietnamica	transcriptome	2759
+EP01137	eukprot_v3	2006546	Pigoraptor_chileana	transcriptome	2759
+EP01138	eukprot_v3	357350	Halocafeteria_seosinensis	transcriptome	2759,33634
+EP01139	eukprot_v3	172822	Manchomonas_bermudensis	EST	2759
+EP01147	eukprot_v3	2830476	Barroeca_monosierra	genome	2759
+GCA_013372465.2	ncbi	2041349	Nitzschia sp. Nitz4	genome	2759,33634,2836
+GCA_035521515.1	ncbi	3038894	Phenoliferia sp. Uapishka_3	genome	2759,4751,5204,162481
+GCA_036939675.2	ncbi	382379	Cyclostephanos invisitatus	genome	2759,33634,2836
+GCA_036939695.2	ncbi	2934179	Thalassiosira ordinaria	genome	2759,33634,2836
+GCA_036939735.2	ncbi	386076	Discostella stelligera	genome	2759,33634,2836
+GCA_036939795.2	ncbi	385412	Thalassiosira mediterranea	genome	2759,33634,2836
+GCA_036939835.2	ncbi	291029	Thalassiosira delicatula	genome	2759,33634,2836
+GCA_036939855.2	ncbi	310905	Cyclotella choctawhatcheeana	genome	2759,33634,2836
+GCA_036939875.2	ncbi	382373	Thalassiosira pacifica	genome	2759,33634,2836
+GCA_037356255.2	ncbi	340023	Thalassiosira tumida	genome	2759,33634,2836
+GCA_040206735.1	ncbi	2905653	Trebouxia sp. C0004	genome	2759,33090,3041,75966
+GCA_040206745.1	ncbi	2905655	Trebouxia sp. C0006	genome	2759,33090,3041,75966
+GCA_040206755.1	ncbi	2905654	Trebouxia sp. C0005	genome	2759,33090,3041,75966
+GCA_040357565.2	ncbi	1215613	Cercozoa sp. M6MM	genome	2759
+GCA_040746505.1	ncbi	2578422	Sanguina aurantia	genome	2759,33090,3041,3166
+GCA_042855435.1	ncbi	683352	Pyropia vietnamensis	genome	2759,2763
+GCA_045269255.1	ncbi	3373144	Trebouxia sp. C0009 RCD-2024	genome	2759,33090,3041,75966
+GCA_045269315.1	ncbi	3373145	Trebouxia sp. C0010 RCD-2024	genome	2759,33090,3041,75966
+GCA_047372805.1	ncbi	554058	Micractinium sp. CCAP 211/92	genome	2759,33090,3041,75966
+GCA_047372815.1	ncbi	2728915	Micractinium tetrahymenae	genome	2759,33090,3041,75966
+GCA_049488355.1	ncbi	41886	Pseudoscourfieldia marina	genome	2759,33090,3041
+GCA_050947055.1	ncbi	3385098	Auxenochlorella protothecoides x Auxenochlorella symbiontica	genome	2759,33090,3041,75966
+GCA_051107615.1	ncbi	1539024	Scenedesmus bijugus	genome	2759,33090,3041,3166
+GCA_051356775.1	ncbi	1408158	Meredithblackwellia eburnea	genome	2759,4751,5204,162481
+GCA_051911615.1	ncbi	418498	Phenoliferia psychrophenolica	genome	2759,4751,5204,162481
+GCA_051942085.1	ncbi	2977754	Pyrenula ochraceoflavens	genome	2759,4751,4890,147545
+GCA_052059035.1	ncbi	3060298	Pyrenula sp. 1 TL-2023	genome	2759,4751,4890,147545
+GCA_054643315.1	ncbi	944036	Blastocystis sp. subtype 1	genome	2759,33634
+GCA_054786475.1	ncbi	1489738	Globisporangium polare	genome	2759,33634,4762
+GCA_054859025.1	ncbi	142830	Dictyostelium dimigraforme	genome	2759,554915,142796
+GCA_054859145.1	ncbi	361072	Dictyostelium citrinum	genome	2759,554915,142796
+GCA_054859205.1	ncbi	3454433	Dictyostelium cf. discoideum	genome	2759,554915,142796
+GCA_055755495.1	ncbi	257869	Holtermanniella festucosa	genome	2759,4751,5204,155616
+GCA_056278765.1	ncbi	1729943	Cryptosporidium proliferans	genome	2759,33630,5794,5796,5806
+GCA_056506435.1	ncbi	3384825	Phaeococcomyces sp. EXF-18165	genome	2759,4751,4890
+GCA_056868315.1	ncbi	1440115	Paralagenidium karlingii	genome	2759,33634,4762
+GCA_057128195.1	ncbi	3478462	Desmodesmus sp. Petrobras/FURG	genome	2759,33090,3041,3166
+GCA_057190395.1	ncbi	1276059	Polystigma amygdalinum	genome	2759,4751,4890,147550
+GCA_057986245.1	ncbi	66527	Balamuthia mandrillaris	genome	2759,554915
+GCA_058130045.1	ncbi	169531	Trypanosoma grosi	genome	2759,33682,5690
+GCA_059609475.1	ncbi	5787	Dictyostelium giganteum	genome	2759,554915,142796
+GCA_059696245.1	ncbi	2561882	Coccomyxa sp. KJ	genome	2759,33090,3041,75966
+GCA_059699025.1	ncbi	880757	Fistulifera saprophila	genome	2759,33634,2836
+GCA_059712795.1	ncbi	1582434	Symbiodinium thermophilum	genome	2759,33630
+GCA_059731245.1	ncbi	267982	Skeletonema tropicum	genome	2759,33634,2836
+GCA_059731275.1	ncbi	216763	Skeletonema subsalsum	genome	2759,33634,2836
+GCA_059731305.1	ncbi	41457	Skeletonema pseudocostatum	genome	2759,33634,2836
+GCA_059731395.1	ncbi	371681	Skeletonema grevillei	genome	2759,33634,2836
+GCA_059731545.1	ncbi	2843	Skeletonema costatum	genome	2759,33634,2836
+GCA_059731665.1	ncbi	371682	Skeletonema ardens	genome	2759,33634,2836
+GCA_060697425.1	ncbi	3379678	Blastocystis sp. HerGr	genome	2759,33634
+GCA_060697475.1	ncbi	3379679	Blastocystis sp. RusS	genome	2759,33634
+GCA_060752705.1	ncbi	2607983	Micractinium simplicissimum	genome	2759,33090,3041,75966
+GCA_061099435.1	ncbi	76317	Caulerpa racemosa	genome	2759,33090,3041
+GCA_061232385.1	ncbi	35135	Chrysotila haptonemofera	genome	2759
+GCA_061597355.1	ncbi	43075	Trichomonas tenax	genome	2759
+GCA_963575595.1	ncbi	1274662	Coccomyxa viridis	genome	2759,33090,3041,75966
+GCA_964200055.2	ncbi	2841634	Sphaerotrichia firma	genome	2759,33634
+GCA_964200095.2	ncbi	1535358	Ectocarpus sp. 2 AP-2014	genome	2759,33634
+GCA_964200105.2	ncbi	64930	Myriotrichia clavaeformis	genome	2759,33634
+GCA_964200115.2	ncbi	690460	Ectocarpus crouaniorum	genome	2759,33634
+GCA_964200125.2	ncbi	1535359	Ectocarpus sp. 3 AP-2014	genome	2759,33634
+GCA_964200135.2	ncbi	246121	Pleurocladia lacustris	genome	2759,33634
+GCA_964200145.2	ncbi	64929	Laminarionema elsbetiae	genome	2759,33634
+GCA_964200165.2	ncbi	1535357	Ectocarpus sp. 1 AP-2014	genome	2759,33634
+GCA_964200225.2	ncbi	196139	Schizocladia ischiensis	genome	2759,33634
+GCA_964200245.2	ncbi	3012	Fucus distichus	genome	2759,33634
+GCA_964200285.2	ncbi	43935	Ectocarpus fasciculatus	genome	2759,33634
+GCA_964200305.2	ncbi	1535365	Ectocarpus sp. 9 AP-2014	genome	2759,33634
+GCA_964200325.2	ncbi	74478	Himanthalia elongata	genome	2759,33634
+GCA_964200355.2	ncbi	66620	Saccorhiza dermatodea	genome	2759,33634
+GCA_964200365.2	ncbi	1403536	Scytosiphon promiscuus	genome	2759,33634
+GCA_964200415.2	ncbi	74467	Pelvetia canaliculata	genome	2759,33634
+GCA_964200435.2	ncbi	1535361	Ectocarpus sp. 5 AP-2014	genome	2759,33634
+GCA_964200445.2	ncbi	588760	Halopteris paniculata	genome	2759,33634
+GCA_964200465.2	ncbi	246123	Porterinema fluviatile	genome	2759,33634
+GCA_964200475.2	ncbi	1205903	Desmarestia herbacea	genome	2759,33634
+GCA_964200505.2	ncbi	99931	Desmarestia dudresnayi	genome	2759,33634
+GCA_964200525.2	ncbi	45365	Saccorhiza polyschides	genome	2759,33634
+GCA_964200535.2	ncbi	1964287	Feldmannia mitchelliae	genome	2759,33634
+GCA_964200555.2	ncbi	2876	Dictyota dichotoma	genome	2759,33634
+GCA_964200565.2	ncbi	2567908	Hapterophycus canaliculatus	genome	2759,33634
+GCA_964200575.2	ncbi	87148	Fucus serratus	genome	2759,33634
+GCA_964200625.2	ncbi	246117	Heribaudiella fluviatilis	genome	2759,33634
+GCA_964200645.2	ncbi	64904	Chordaria linearis	genome	2759,33634
+GCA_964212155.1	ncbi	1344799	Sarcocystis calchasi	genome	2759,33630,5794,5796,5809
+GCA_964249495.1	ncbi	103874	Spironucleus barkhanus	genome	2759
+GCA_965637345.1	ncbi	131374	Haemoproteus majoris	genome	2759,33630,5794,422676
+GCA_977966515.1	ncbi	2486707	Bodo sp.	genome	2759,33682
+GCA_978019225.1	ncbi	40385	Delisea pulchra	genome	2759,2763
+GCA_981602585.1	ncbi	81938	Porphyra dioica	genome	2759,2763
+GCA_981691865.1	ncbi	60544	Porphyra linearis	genome	2759,2763
+GCF_028658345.1	ncbi	323732	Babesia duncani	genome	2759,33630,5794,422676,5863,5864
+GCA_001712635.1	ncbi	1871600	Phytophthora sp. Chile5	genome	2759,33634,4762,4783
+GCA_019188245.1	ncbi	1808958	Novymonas esmeraldas	genome	2759,33682
+GCA_026419775.1	ncbi	1008807	Acrasis kona	genome	2759
+GCA_030849525.1	ncbi	33632	Babesia gibsoni	genome	2759,33630,5794,422676,5863,5864
+GCA_031305395.1	ncbi	4793	Phytophthora citrophthora	genome	2759,33634,4762,4783
+GCA_031892065.1	ncbi	2138604	Cryptosporidium sp. 43IA8	genome	2759,33630,5794,5796,5806
+GCA_033064195.1	ncbi	2049346	Blattamonas nauphoetae	genome	2759
+GCA_036939355.1	ncbi	376140	Thalassiosira profunda	genome	2759,33634,2836
+GCA_036939755.1	ncbi	2934178	Stephanodiscus triporus	genome	2759,33634,2836
+GCA_036939895.1	ncbi	2934189	Thalassiosira exigua	genome	2759,33634,2836
+GCA_036939915.1	ncbi	259834	Discostella pseudostelligera	genome	2759,33634,2836
+GCA_036939945.1	ncbi	2934169	Thalassiosira sp. AJA248-18	genome	2759,33634,2836
+GCA_036939975.1	ncbi	382380	Cyclostephanos tholiformis	genome	2759,33634,2836
+GCA_036940065.1	ncbi	443642	Cyclotella cf. meneghiniana	genome	2759,33634,2836
+GCA_036940105.1	ncbi	1429247	Skeletonema potamos	genome	2759,33634,2836
+GCA_037039495.1	ncbi	659607	Cryptosporidium xiaoi	genome	2759,33630,5794,5796,5806
+GCA_039096195.1	ncbi	3128534	Blastocystis sp. BT1	genome	2759,33634
+GCA_039096215.1	ncbi	3128537	Blastocystis sp. NMH	genome	2759,33634
+GCA_039096225.1	ncbi	3128533	Blastocystis sp. Blastoise	genome	2759,33634
+GCA_039096365.1	ncbi	3128536	Blastocystis sp. JDR	genome	2759,33634
+GCA_039096925.1	ncbi	3128535	Blastocystis sp. DL	genome	2759,33634
+GCA_039105265.1	ncbi	1915356	Tritrichomonas musculus	genome	2759
+GCA_039583845.1	ncbi	2184066	Marteilia pararefringens	genome	2759
+GCA_040285745.1	ncbi	2654837	Barthelona sp. PCE	genome	2759
+GCA_040285805.1	ncbi	3038956	Eukaryota sp. TZLM3-RCL	genome	2759
+GCA_040285825.1	ncbi	3038954	Eukaryota sp. TZLM1-RC	genome	2759
+GCA_040285855.1	ncbi	3038955	Eukaryota sp. GEM-RC1	genome	2759
+GCA_040357525.1	ncbi	126728	Bonamia ostreae	genome	2759
+GCA_040357535.1	ncbi	2844372	Paramarteilia canceri	genome	2759
+GCA_040363505.1	ncbi	653362	Leishmania utingensis	genome	2759,33682,1286322,5658
+GCA_040363515.1	ncbi	5680	Leishmania shawi	genome	2759,33682,1286322,5658
+GCA_040363635.1	ncbi	5678	Leishmania naiffi	genome	2759,33682,1286322,5658
+GCA_040363675.1	ncbi	651832	Leishmania lindenbergi	genome	2759,33682,1286322,5658
+GCA_046127205.1	ncbi	2107226	Phytophthora oleae	genome	2759,33634,4762,4783
+GCA_046255035.1	ncbi	3061772	Bacillariaceae sp.	genome	2759,33634,2836
+GCA_046255225.1	ncbi	2812485	Prymnesium sp.	genome	2759
+GCA_047372865.1	ncbi	2486642	Tetrahymena utriculariae	genome	2759,33630,5878
+GCA_051400955.1	ncbi	3042617	Epithemia clementina (nom. ined.)	genome	2759,33634,2836
+GCA_051620835.1	ncbi	1621016	Entamoeba marina	genome	2759,554915
+GCA_051911505.1	ncbi	471275	Eimeria stiedae	genome	2759,33630,5794,5796,5800
+GCA_051911515.1	ncbi	471277	Eimeria flavescens	genome	2759,33630,5794,5796,5800
+GCA_051911535.1	ncbi	471278	Eimeria intestinalis	genome	2759,33630,5794,5796,5800
+GCA_051911575.1	ncbi	471282	Eimeria magna	genome	2759,33630,5794,5796,5800
+GCA_051911595.1	ncbi	471279	Eimeria media	genome	2759,33630,5794,5796,5800
+GCA_963988835.1	ncbi	28002	Hexamita inflata	genome	2759
+GCA_964200075.1	ncbi	117516	Sphacelaria rigidula	genome	2759,33634
+GCA_964200085.1	ncbi	1904779	Ectocarpus sp. 13 AM-2016	genome	2759,33634
+GCA_964200185.1	ncbi	116065	Choristocarpus tenellus	genome	2759,33634
+GCA_964200195.1	ncbi	77034	Phaeothamnion confervicola	genome	2759,33634
+GCA_964200235.1	ncbi	376270	Discosporangium mesarthrocarpum	genome	2759,33634
+GCA_964200265.2	ncbi	1535356	Ectocarpus sp. 12 AP-2014	genome	2759,33634
+GCA_964200295.1	ncbi	2885	Pylaiella littoralis	genome	2759,33634
+GCA_964200345.1	ncbi	52969	Ascophyllum nodosum	genome	2759,33634
+GCA_964200375.1	ncbi	1535362	Ectocarpus sp. 6 AP-2014	genome	2759,33634
+GCA_964200425.1	ncbi	2498842	Chrysoparadoxa australica	genome	2759,33634
+GCA_964200485.1	ncbi	1535360	Ectocarpus sp. 4 AP-2014	genome	2759,33634
+GCA_964200495.1	ncbi	1535364	Ectocarpus sp. 8 AP-2014	genome	2759,33634

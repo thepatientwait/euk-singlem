@@ -1,0 +1,45 @@
+# Marker funnel trial (2026-11-25): can OrthoDB's own table replace a search in the clades it covers, what does a search of all of OrthoDB
+# cost, and what is lost when a genome's relatives are missing from OrthoDB?
+out_dir: "outputs"
+
+# main checkout: data and pixi environments (this is a git worktree without either)
+main_annotation: "/mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/annotation_workflow"
+genomes_dir: "/mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/metapackage_workflow/outputs/genomes"
+nodes_dmp: "~/.taxonkit/nodes.dmp"
+seed: 2026
+
+# reference proteins: every OG of OrthoDB, dealt one phylum at a time (nested: the first of the 2 is the 1)
+# whose proteins may not be a reference: none, or everything in the genome's family / class (the next rank up when it has none), which
+# makes the genome look like a lineage OrthoDB has not sampled
+searches:
+  - {exclude: none,   depth: 1}
+  - {exclude: family, depth: 1}
+  - {exclude: family, depth: 2}
+  - {exclude: class,  depth: 1}
+# second pass: the OGs a first pass found (Fragmented counts), again with up to this many references
+refine: {exclude: family, depth: 1, references: 6}
+
+# an alignment counts when it covers this share of the reference (Complete) ...
+min_coverage: 0.8
+# ... and is kept at all when it covers this share
+min_fragment: 0.3
+
+search_threads: 8
+
+# one per line: accession, folder of outputs/genomes, NCBI taxid (all are OrthoDB species), genetic code
+genomes:
+  - {acc: GCF_000182895.1, group: ncbi, taxid: 240176,  code: 1, name: Coprinopsis cinerea}
+  - {acc: GCF_000150675.1, group: ncbi, taxid: 498257,  code: 1, name: Verticillium dahliae}
+  - {acc: GCF_006535985.1, group: ncbi, taxid: 1806994, code: 1, name: Synchytrium microbalum}
+  - {acc: GCF_000143455.1, group: ncbi, taxid: 3068,    code: 1, name: Volvox carteri}
+  - {acc: GCA_013099955.1, group: p10k, taxid: 5811,    code: 1, name: Toxoplasma gondii}
+  - {acc: GCA_047372885.1, group: p10k, taxid: 5901,    code: 6, name: Tetrahymena malaccensis}
+  - {acc: GCA_000296195.2, group: p10k, taxid: 159749,  code: 1, name: Thalassiosira oceanica}
+  - {acc: GCA_000313135.1, group: p10k, taxid: 1257118, code: 1, name: Acanthamoeba castellanii}
+  - {acc: GCA_000002445.1, group: p10k, taxid: 185431,  code: 1, name: Trypanosoma brucei}
+  - {acc: GCA_000002435.2, group: p10k, taxid: 5741,    code: 1, name: Giardia duodenalis}
+  - {acc: GCA_019448385.1, group: p10k, taxid: 2081491, code: 1, name: Diacronema lutheri}
+  - {acc: GCA_026419775.2, group: p10k, taxid: 1008807, code: 1, name: Acrasis kona}
+  - {acc: GCA_036867785.1, group: p10k, taxid: 37360,   code: 1, name: Plasmodiophora brassicae}
+  - {acc: GCF_000001215.4, group: ncbi, taxid: 7227,    code: 1, name: Drosophila melanogaster}
+  - {acc: GCF_000001735.4, group: ncbi, taxid: 3702,    code: 1, name: Arabidopsis thaliana}
