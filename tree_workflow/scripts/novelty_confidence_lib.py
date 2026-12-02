@@ -244,23 +244,24 @@ def design_matrix(claims, features=FEATURES):
     return np.array(rows, float)
 
 
-def fit_logistic(X, y, l2=1.0):
-    """Standardised, L2-penalised logistic regression. Rows with a missing feature are dropped. Returns a model dict."""
+def fit_logistic(X, y, l2=1.0, weights=None):
+    """Standardised, L2-penalised logistic regression. Rows with a missing feature are dropped; optional per-row weights. Returns a model dict."""
     from scipy.optimize import minimize
 
     ok = ~np.isnan(X).any(axis=1)
     X, y = X[ok], np.asarray(y, float)[ok]
+    sw = np.ones(len(y)) if weights is None else np.asarray(weights, float)[ok]
     mu, sd = X.mean(axis=0), X.std(axis=0)
     sd[sd == 0] = 1.0
     Z = np.c_[np.ones(len(X)), (X - mu) / sd]
 
     def loss(w):
         z = Z @ w
-        return np.sum(np.logaddexp(0, z) - y * z) + 0.5 * l2 * np.sum(w[1:] ** 2)
+        return np.sum(sw * (np.logaddexp(0, z) - y * z)) + 0.5 * l2 * np.sum(w[1:] ** 2)
 
     def grad(w):
         p = 1 / (1 + np.exp(-(Z @ w)))
-        g = Z.T @ (p - y)
+        g = Z.T @ (sw * (p - y))
         g[1:] += l2 * w[1:]
         return g
 

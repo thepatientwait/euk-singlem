@@ -169,6 +169,15 @@ class TestCalibration(unittest.TestCase):
         self.assertEqual(model["n"], len(y) - 5)
         self.assertTrue(np.isnan(nc.predict(model, X)[:5]).all())
 
+    def test_weights_pull_the_fit_towards_the_heavy_rows(self):
+        rng = np.random.default_rng(1)
+        x = rng.uniform(0, 1, (400, 1))
+        y = np.r_[np.ones(200), np.zeros(200)]                 # first half true, second half false, same feature distribution
+        light = nc.fit_logistic(x, y, weights=np.r_[np.ones(200), np.full(200, 5.0)])
+        heavy = nc.fit_logistic(x, y, weights=np.r_[np.full(200, 5.0), np.ones(200)])
+        self.assertLess(nc.predict(light, np.array([[0.5]]))[0], 0.5)
+        self.assertGreater(nc.predict(heavy, np.array([[0.5]]))[0], 0.5)
+
     def test_auc_edge_cases(self):
         self.assertEqual(nc.auc([0, 1], [0.1, 0.9]), 1.0)
         self.assertTrue(np.isnan(nc.auc([1, 1], [0.1, 0.9])))
