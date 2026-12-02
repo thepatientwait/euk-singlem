@@ -114,6 +114,7 @@ benchmark:
   rna_exclude:
     GCA_003177105.1: "Trypanosoma cruzi: spliced-leader trans-splicing gives thousands of spurious long junctions; the published annotation has no introns"
     GCA_965603825.1: "Blepharisma stoltei: introns of 15 bp, below the aligner's minimum of 20 bp"
+    GCA_041937235.1: "Willaertia magna: its only judge run (ERR3764909, 11 Gbp) failed to download on every attempt (ENA connection drops, 2026-11-26); scored against the published annotation only"
   figures_extra_runs: []        # more benchmark folders that supplementary figures S5 and S7 draw next to this run, e.g. [outputs/annotation/benchmark]
   figures_taxa_dir: /mnt/hpccs01/home/n9985158/phd/taxonomy_analysis    # shared palette of the tree figures (taxa/style.py)
   busco_proteins: true         # BUSCO (-m proteins) on every tool's predicted proteome and on the published proteome: completeness without any truth
