@@ -1,3 +1,4 @@
+import functools
 import sys
 from pathlib import Path
 
@@ -93,7 +94,8 @@ OFF_TARGET_ENABLED = OFF_TARGET_CONFIG.get("enabled", False) and SUBSET == "none
 OFF_TARGET_INPUT = OFF_TARGET["input"]
 
 wildcard_constraints:
-    introns = "corrected|naive"
+    introns = "corrected|naive",
+    batch = "[0-9]+"
 
 # one pixi environment per group of similar rules (see pixi.toml); override the
 # location with `--config pixi_envs_dir=/path` if pixi uses detached environments
@@ -148,15 +150,34 @@ DEREP_ENABLED = bool(config["singlem"]["derep"].get("enabled", False))
 # The transcript steps (and so the nucleotide database) use the genomes the packages are built from: the dereplicated
 # representatives, like BUSCO_MANIFEST_FOR_AGGREGATION below.
 TRANSCRIPT_MANIFEST = config["generate"]["derep_manifest"]["busco_filtered"] if DEREP_ENABLED and SUBSET == "none" else SURVEY_MANIFEST
-_transcript_tables = get_genomes_with_transcripts_factory(
-    TRANSCRIPT_MANIFEST, TRANSCRIPTS["taxonomy_otu"],
+TRANSCRIPT_BATCH_SIZE = int(config["singlem"]["transcript_batch_size"])
+_transcript_genomes = get_genomes_with_transcripts_factory(
+    TRANSCRIPT_MANIFEST, "{group}/{genome_acc}",
     genome_manifest=DOWNLOAD["manifest"]["genome"] if SUBSET == "none" else None)
 
 
-def GENOMES_WITH_TRANSCRIPTS(wildcards):
+@functools.cache
+def _batches():
+    genomes = [tuple(g.split("/")) for g in _transcript_genomes(None)]
+    return [genomes[i:i + TRANSCRIPT_BATCH_SIZE] for i in range(0, len(genomes), TRANSCRIPT_BATCH_SIZE)]
+
+
+def transcript_manifest(wildcards):
+    """The genome manifest of the transcript steps; an input of every rule that uses the batches, so the checkpoint has run."""
     if TRANSCRIPT_MANIFEST != SURVEY_MANIFEST:
-        checkpoints.dereplicate_genomes.get()  # the filtered manifest is its output
-    return _transcript_tables(wildcards)
+        return checkpoints.dereplicate_genomes.get().output.filtered_manifest
+    return SURVEY_MANIFEST
+
+
+def transcript_batches(wildcards):
+    """The sorted (group, genome_acc) of the genomes that get transcripts, in batches of TRANSCRIPT_BATCH_SIZE."""
+    transcript_manifest(wildcards)
+    return _batches()
+
+
+def batch_genomes(wildcards):
+    """The genomes of one batch. For params: the manifest is an input of the rule, so it is there when this runs."""
+    return _batches()[int(wildcards.batch)]
 
 
 def COLLECT_GRAFTM_PACKAGES(wildcards):
@@ -819,80 +840,46 @@ rule create_draft_metapackage:
         "--threads {threads} "
 
 
-rule extract_transcripts:
-    """Extract BUSCO gene sequences from the genome: corrected = cut at introns (one record per exon block), naive = whole gene span"""
+rule transcripts_batch:
+    """Transcripts, SingleM hits and taxonomy of one batch of genomes (singlem.transcript_batch_size).
+
+    Per genome: BUSCO genes cut at the introns (corrected) or whole (naive), `singlem pipe` against the draft metapackage with the
+    genome's own genetic code, then its taxonomy. See scripts/transcripts_batch.py: finished genomes are kept for a retry.
+    """
     input:
-        genome     = DOWNLOAD["genomes"]["by_group"],
-        full_table = MARKER_FULL_TABLE
+        # the manifest stands for the genomes and their BUSCO results: listing them (25,000 files, each made by a rule) makes
+        # Snakemake plan every one of those jobs, which took 25 minutes of reading metadata files
+        manifest          = transcript_manifest,
+        draft_metapackage = SINGLEM["metapackages"]["draft"],
+        taxonomy_mapping  = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
     output:
-        transcripts = TRANSCRIPTS["extracted"]
+        table = TRANSCRIPTS["batch_table"]
     params:
+        accessions  = lambda wildcards: [a for _, a in batch_genomes(wildcards)],
+        genomes     = lambda wildcards: [DOWNLOAD["genomes"]["by_group"].format(group=g, genome_acc=a) for g, a in batch_genomes(wildcards)],
+        full_tables = lambda wildcards: [MARKER_FULL_TABLE.format(group=g, genome_acc=a) for g, a in batch_genomes(wildcards)],
         min_intron  = INTRONS["min_intron"],
         min_exon_nt = INTRONS["min_exon_nt"],
-        mode        = lambda wildcards: "exon_blocks" if wildcards.introns == "corrected" else "gene_span"
-    threads: 1
+        mode        = lambda wildcards: "exon_blocks" if wildcards.introns == "corrected" else "gene_span",
+        config_yaml = str(CONFIG_PATH)
+    threads: 4
     retries: TOTAL_ATTEMPTS
-    group: "transcripts"
-    resources: **RESOURCE_PROFILE(mem_scale=2, runtime="5m")  # 8 GB: the largest genome peaks at 4.3 GB
+    # 16 GB: up to four genomes are read at once and the largest peaks at 4.3 GB; ~1 min per genome, about 4 at a time
+    resources: **RESOURCE_PROFILE(mem_scale=4, runtime="6h")
     log:
-        log_path("extract_transcripts", "introns", "group", "genome_acc")
-    script:
-        str(SCRIPTS_DIR / "extract_busco_transcripts.py")
-
-
-rule eukaryotic_transcripts:
-    """Run SingleM on transcript sequences using draft metapackage"""
-    input:
-        transcripts       = TRANSCRIPTS["extracted"],
-        draft_metapackage = SINGLEM["metapackages"]["draft"]
-    output:
-        otu_table = TRANSCRIPTS["singlem_otu"]
-    params:
-        table_script = str(SCRIPTS_DIR / "translation_table.py"),
-        config_yaml  = str(CONFIG_PATH)
-    threads: 1
-    retries: TOTAL_ATTEMPTS
-    group: "transcripts"
-    resources: **RESOURCE_PROFILE(runtime="5m")
-    log:
-        log_path("eukaryotic_transcripts", "introns", "group", "genome_acc")
+        log_path("transcripts_batch", "introns", "batch")
     conda:
         env("singlem")
-    shell:
-        "exec > {log} 2>&1; "
-        # the genome's own genetic code: with the default (4) ciliate genes (code 6) are cut at their TAA/TAG codons
-        "table=$(python {params.table_script} {wildcards.genome_acc} {params.config_yaml}); "
-        "singlem pipe "
-        "--translation-table $table "
-        "--sequences {input.transcripts} "
-        "--metapackage {input.draft_metapackage} "
-        "--no-assign-taxonomy "
-        "--otu-table {output.otu_table} "
-        "--threads {threads}"
-
-
-rule assign_eukaryotic_taxonomy:
-    """Assign eukaryotic taxonomy to transcript hits"""
-    input:
-        otu_table        = TRANSCRIPTS["singlem_otu"],
-        taxonomy_mapping = DOWNLOAD["metadata"]["taxonomy"]["mapping"]
-    output:
-        taxonomy_otu = TRANSCRIPTS["taxonomy_otu"]
-    threads: 1
-    retries: TOTAL_ATTEMPTS
-    group: "transcripts"
-    resources: **RESOURCE_PROFILE(runtime="2m")
-    log:
-        log_path("assign_eukaryotic_taxonomy", "introns", "group", "genome_acc")
     script:
-        str(SCRIPTS_DIR / "assign_eukaryotic_taxonomy.py")
+        str(SCRIPTS_DIR / "transcripts_batch.py")
 
 
 rule aggregate_transcript_taxonomy:
     """Aggregate all per-taxon transcript taxonomy results from QC-passing BUSCO genomes"""
     input:
         busco_manifest  = SURVEY_MANIFEST,
-        taxonomy_tables = GENOMES_WITH_TRANSCRIPTS
+        taxonomy_tables = lambda wildcards: [
+            TRANSCRIPTS["batch_table"].format(introns=wildcards.introns, batch=i) for i in range(len(transcript_batches(wildcards)))]
     output:
         combined_otu = TRANSCRIPTS["aggregate"]["combined_otu"]
     threads: 1

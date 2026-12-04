@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Assign eukaryotic taxonomy to SingleM OTU tables from transcript processing.
-Adapted from assign_viral_taxonomy.py for eukaryotic metapackage creation.
+Adapted from assign_viral_taxonomy.py for eukaryotic metapackage creation. Used by transcripts_batch.py.
 """
 
 # init
@@ -16,15 +16,6 @@ from log_config import configure_logger
 logger_name = os.path.splitext(os.path.basename(__file__))[0]
 logger = configure_logger(logger_name)
 
-
-# snakefile parameters
-# --------------------
-OTU_TABLE           = snakemake.input['otu_table']
-TAXONOMY_MAPPING    = snakemake.input['taxonomy_mapping']
-
-GENOME_ACC          = snakemake.wildcards['genome_acc']
-
-TAXONOMY_OTU        = snakemake.output['taxonomy_otu']
 
 # functions
 # ---------
@@ -98,18 +89,3 @@ def assign_taxonomy_to_otu_table(otu_table_path, taxon_string, output_path):
     # Save updated OTU table
     otu_df.write_csv(output_path, separator='\t')
     logger.info(f"Saved taxonomy-assigned OTU table to {output_path}")
-
-def main():
-    logger.info("Starting eukaryotic taxonomy assignment")
-    logger.info(f"OTU table: {OTU_TABLE}")
-    logger.info(f"Taxonomy mapping file: {TAXONOMY_MAPPING}")
-    logger.info(f"Output taxonomy OTU table: {TAXONOMY_OTU}")
-
-    taxon_string = get_taxon_string(TAXONOMY_MAPPING, GENOME_ACC)
-    logger.debug(f"Retrieved taxon string: {taxon_string}")
-
-    assign_taxonomy_to_otu_table(OTU_TABLE, taxon_string, TAXONOMY_OTU)
-    logger.info("Completed eukaryotic taxonomy assignment")
-
-if __name__ == "__main__":
-    main()

@@ -137,9 +137,8 @@ generate:
   transcripts:
     # per intron variant. corrected: intron-free BUSCO gene blocks (one record per exon block);
     # naive: the whole gene span of each BUSCO hit, introns included
-    extracted: "outputs/transcripts/{introns}/extracted/{group}/{genome_acc}.fasta"
-    singlem_otu: "outputs/transcripts/{introns}/singlem/{group}/{genome_acc}.otu_table.tsv"
-    taxonomy_otu: "outputs/transcripts/{introns}/taxonomy/{group}/{genome_acc}.otu_table.tsv"
+    # one table per batch of genomes (rule transcripts_batch; the per-genome tables stay in <batch>.work/)
+    batch_table: "outputs/transcripts/{introns}/batches/{batch}.otu_table.tsv"
     aggregate:
       combined_otu: "outputs/transcripts/{introns}/aggregate/transcripts.otu_table.tsv"
       sdb: "outputs/transcripts/{introns}/aggregate/transcripts.sdb"

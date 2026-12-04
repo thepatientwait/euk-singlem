@@ -107,3 +107,12 @@ September build with a smaller genome set: do not use it.) Applied to the pipeli
 `metapackage.py.orig`; rerun the script after every reinstall of the env). Limit: assumes a genome gives a package at most one sequence. Still open for step 4: count only
 markers the reads can recover (intron survey), means at every rank, switch the correction on in `pipe` / `condense` / `renew`.
 
+
+
+## Result (2026-12-04)
+The run of 2026-12-03 built `final.smpkg` with steps 1-2 and the per-genome marker counts: 130/130 steps, no errors. `generate_metapackage.smk` now has ONE rule for the
+per-genome work, `transcripts_batch` (100 genomes per job, `scripts/transcripts_batch.py`; replaces extract_transcripts / eukaryotic_transcripts / assign_eukaryotic_taxonomy).
+Snakemake `group:` was tried first and its planning did not finish in 20 h; a batch rule must NOT call `checkpoints...get()` in `params` (it fails when the job starts on the
+cluster, not in a dry run): the manifest is an input and the batch list is read from it. Planning the 130-job DAG still takes ~30 min (75k metadata reads for the ~23k BUSCO
+jobs the QC manifest pulls in), twice per run. Not run on reads yet.
+
