@@ -284,6 +284,8 @@ checkpoint discover_tsa:
         novel_level = config["tsa"]["novel_level"],
         min_size_mb = config["tsa"]["min_size_mb"],
         max_projects = config["tsa"]["max_projects"],
+        extra_manifest = config["tsa"].get("extra_manifest", ""),
+        genome_dir = os.path.dirname(GENOMES["tsa"]),
     retries: TOTAL_ATTEMPTS
     resources: **DEFAULT_RESOURCES
     log:

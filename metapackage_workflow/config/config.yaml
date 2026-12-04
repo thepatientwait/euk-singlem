@@ -81,6 +81,9 @@ tsa:
   novel_level: species   # species (name or tax ID covered by a genome) | taxid
   min_size_mb: 5         # compressed size of the bulk file(s); drops tiny assemblies
   max_projects: 0        # 0 = all (use a small number to test)
+  # Hand-picked transcriptomes (EukProt IDs) added to the project list; taxa a genome covers are skipped. Rerun with
+  # --forcerun discover_tsa after editing it. fetch=manual rows are used only when outputs/genomes/tsa/<id>.fasta.gz exists.
+  extra_manifest: config/extra_transcriptomes.tsv
 
 # SingleM configuration
 singlem:

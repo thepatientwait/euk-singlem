@@ -15,6 +15,7 @@ import shutil
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 import requests
@@ -77,11 +78,57 @@ def filter_version(sources, out_path: Path, prefix: str, version: int) -> int:
     return kept
 
 
+def fasta_from_download(path: Path, out_path: Path, member: str = "") -> None:
+    """Write the FASTA in ``path`` (plain, gzip or zip) to ``out_path`` as gzip. A zip with several files needs ``member``
+    (a name or part of one, case-insensitive)."""
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            names = [n for n in archive.namelist() if not n.endswith("/") and "__MACOSX" not in n]
+            hits = [n for n in names if member.lower() in n.lower()] if member else names
+            if len(hits) != 1:
+                raise RuntimeError(f"{path.name}: member {member!r} matches {hits or names}")
+            with archive.open(hits[0]) as src, gzip.open(out_path, "wb", compresslevel=6) as out:
+                shutil.copyfileobj(src, out)
+        return
+    with open(path, "rb") as probe:
+        gzipped = probe.read(2) == b"\x1f\x8b"
+    with (gzip.open(path, "rb") if gzipped else open(path, "rb")) as src, gzip.open(out_path, "wb", compresslevel=6) as out:
+        shutil.copyfileobj(src, out)
+
+
+def download_url(genome_acc: str, row: dict, output: Path) -> None:
+    """Hand-picked transcriptome (config/extra_transcriptomes.tsv, ``fetch`` = url): one file at ``source_url``."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent, prefix=f".{genome_acc}.") as tmp:
+        raw = Path(tmp) / "download"
+        for attempt in range(ATTEMPTS):
+            try:
+                with requests.get(row["source_url"], stream=True, timeout=120) as response:
+                    response.raise_for_status()
+                    with open(raw, "wb") as handle:
+                        for chunk in response.iter_content(1024 * 1024):
+                            handle.write(chunk)
+                break
+            except (requests.RequestException, OSError) as err:
+                logger.warning("%s failed (%s), attempt %d", row["source_url"], err, attempt + 1)
+                time.sleep(2 ** attempt + 1)
+        else:
+            raise RuntimeError(f"could not download {row['source_url']}")
+        partial = output.with_suffix(output.suffix + ".partial")
+        fasta_from_download(raw, partial, row.get("member", ""))
+        shutil.move(str(partial), str(output))
+    logger.info("%s: downloaded from %s", genome_acc, row["source_url"])
+
+
 def download(genome_acc: str, metadata: Path, output: Path) -> None:
     if output.exists() and output.stat().st_size > 0:
         logger.info("%s already downloaded", genome_acc)
         return
     row = project_row(metadata, genome_acc)
+    if row.get("source_url"):
+        return download_url(genome_acc, row, output)
+    if not row.get("parts"):
+        raise RuntimeError(f"{genome_acc} has no download source: place the FASTA at {output} by hand")
     prefix, version = row["prefix"], int(row["version"])
     letter = prefix[0]
     output.parent.mkdir(parents=True, exist_ok=True)

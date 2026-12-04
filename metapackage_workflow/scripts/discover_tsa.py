@@ -36,7 +36,7 @@ FTP_ROOT = "https://ftp.ncbi.nlm.nih.gov/genbank/tsa"
 SEARCH_TERM = ('("Eukaryota"[Organism] NOT "Metazoa"[Organism] NOT "Viridiplantae"[Organism]) '
                "AND tsa-master[prop]")
 COLUMNS = ["genome_acc", "tax_id", "original_name", "download_source", "group",
-           "prefix", "version", "parts", "size_bytes", "title"]
+           "prefix", "version", "parts", "size_bytes", "title", "source_url", "member"]
 
 _TITLE_RE = re.compile(r"^TSA:\s*(?P<name>.+?)(?:\s+(?:strain|isolate|cultivar|voucher|clone|"
                        r"ecotype|breed|genotype)\b.*|,.*|\s+transcriptome shotgun assembly.*)?$",
@@ -121,6 +121,35 @@ def select_projects(records, covered_taxids, covered_species, listings, only_nov
         else:
             dropped["smaller_same_taxid"] += 1
     return sorted(best.values(), key=lambda r: r["genome_acc"]), dict(dropped)
+
+
+def extra_rows(manifest, listings, covered_taxids, covered_species, genome_dir, level="species"):
+    """Rows for the hand-picked transcriptomes of ``config/extra_transcriptomes.tsv`` (EukProt IDs as accessions).
+
+    ``fetch`` is ncbi_tsa (bulk files found through ``listings``), url (``url`` and optional zip ``member``)
+    or manual (kept only when the file is already in ``genome_dir``). A taxon a genome covers is skipped.
+    """
+    rows = []
+    with open(manifest, newline="", encoding="utf-8") as handle:
+        records = list(csv.DictReader(handle, delimiter="\t"))
+    for rec in records:
+        acc, tax_id = rec["genome_acc"], rec["tax_id"]
+        if tax_id in covered_taxids or (level == "species" and _species_key(rec["original_name"]) in covered_species):
+            continue
+        row = {"genome_acc": acc, "tax_id": tax_id, "original_name": rec["original_name"], "download_source": "EukProt",
+               "group": "tsa", "prefix": rec["prefix"], "version": rec["version"], "parts": "", "size_bytes": 0,
+               "title": f"TSA: {rec['original_name']}, hand-picked transcriptome", "source_url": "", "member": ""}
+        if rec["fetch"] == "ncbi_tsa":
+            files = listings.get(rec["prefix"]) or []
+            if not files:
+                continue
+            row["parts"], row["size_bytes"] = ";".join(n for n, _ in files), sum(s for _, s in files)
+        elif rec["fetch"] == "url":
+            row["source_url"], row["member"] = rec["url"], rec["member"]
+        elif not (Path(genome_dir) / f"{acc}.fasta.gz").exists():
+            continue
+        rows.append(row)
+    return rows
 
 
 def _species_key(name: str) -> str:
@@ -286,6 +315,13 @@ def main() -> None:
         rows = [r for r in rows if r["tax_id"] not in bad]
     if int(p.max_projects) > 0:
         rows = rows[:int(p.max_projects)]
+    if p.extra_manifest and Path(p.extra_manifest).exists():
+        with open(p.extra_manifest, newline="", encoding="utf-8") as handle:
+            letters = {r["prefix"][:1] for r in csv.DictReader(handle, delimiter="\t") if r["prefix"]}
+        listings.update(fetch_listings(letters - set(listings)))
+        extra = extra_rows(p.extra_manifest, listings, taxids | {r["tax_id"] for r in rows}, species, p.genome_dir, p.novel_level)
+        logger.info("%d hand-picked transcriptomes added from %s", len(extra), p.extra_manifest)
+        rows += extra
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=COLUMNS, delimiter="\t")
