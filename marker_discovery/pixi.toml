@@ -30,7 +30,8 @@ unzip              = "*"
 
 [feature.homology.dependencies]
 # Plover's homology detection (github.com/I-Am-Brett/plover, plover_modules/homology_detection.smk)
-mmseqs2  = "*"
+# 17: release 20 breaks --cluster-mode 1 (align2clust supports only set cover), which Plover's setting needs
+mmseqs2  = "==17.b804f"
 foldseek = ">=10"
 famsa    = "*"
 hmmer    = "*"
