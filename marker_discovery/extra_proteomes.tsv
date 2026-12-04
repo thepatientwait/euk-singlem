@@ -672,6 +672,81 @@ EP01137	eukprot_v3	2006546	Pigoraptor_chileana	transcriptome	2759
 EP01138	eukprot_v3	357350	Halocafeteria_seosinensis	transcriptome	2759,33634
 EP01139	eukprot_v3	172822	Manchomonas_bermudensis	EST	2759
 EP01147	eukprot_v3	2830476	Barroeca_monosierra	genome	2759
+EP00011	eukprot_v3	1485085	Vannellida_sp_DIVA3-517-6-12	transcriptome	2759,554915
+EP00020	eukprot_v3	2605440	Sapocribrum_chincoteaguense	transcriptome	2759,554915
+EP00030	eukprot_v3	2925400	Apusomonadida_sp_AF-17	transcriptome	2759
+EP00036	eukprot_v3	28010	Acanthoecidae_sp_10tr	transcriptome	2759
+EP00148	eukprot_v3	5206	Cryptococcus_gattii	genome	2759,4751,5204,155616,5206
+EP00312	eukprot_v3	73020	Isochrysidales_sp_CCMP1244	transcriptome	2759
+EP00325	eukprot_v3	73028	Prymnesiales_sp_UTEX-LB-985	transcriptome	2759
+EP00329	eukprot_v3	419944	Picozoa_sp_Boothbay-MS584-11	single-cell genome	2759
+EP00362	eukprot_v3	219835	Geleiidae_sp_MMETSP1317	transcriptome	2759,33630,5878
+EP00395	eukprot_v3	33630	MALV-II_sp_L67-2	single-cell genome	2759,33630
+EP00396	eukprot_v3	33630	MALV-II-16_sp_LP-1	single-cell genome	2759,33630
+EP00398	eukprot_v3	33630	MALV-I-01_sp_L67-1	single-cell genome	2759,33630
+EP00399	eukprot_v3	33630	MALV-I-05_sp_L67-4	single-cell genome	2759,33630
+EP00400	eukprot_v3	33630	MALV-I_sp_L67-5	single-cell genome	2759,33630
+EP00452	eukprot_v3	33630	MALV-II_sp_L67-6	single-cell genome	2759,33630
+EP00495	eukprot_v3	65593	Collosphaeridae_sp_1-RS-2012	transcriptome	2759
+EP00500	eukprot_v3	33651	Bicosoecida_sp_ms1	transcriptome	2759,33634
+EP00501	eukprot_v3	2683630	MAST-03F_sp_TOSAG23-6	single-cell genome	2759,33634
+EP00505	eukprot_v3	421189	MAST-04D_sp_SCG-Rhode-Island	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00596	eukprot_v3	420604	Hydrurales_sp_CCMP1899	transcriptome	2759,33634
+EP00600	eukprot_v3	98652	Ochromonadales_sp_CCMP1393	transcriptome	2759,33634
+EP00601	eukprot_v3	98652	Ochromonadales_sp_CCMP2298	transcriptome	2759,33634
+EP00605	eukprot_v3	2825	Chrysophyceae_sp_TOSAG23-4	single-cell genome	2759,33634
+EP00606	eukprot_v3	2825	Chrysophyceae_sp_TOSAG23-5	single-cell genome	2759,33634
+EP00623	eukprot_v3	2511164	Microchloropsis_gaditana	genome	2759,33634
+EP00628	eukprot_v3	35675	Pelagophyceae_sp_CCMP2097	transcriptome	2759,33634
+EP00629	eukprot_v3	54409	Pelagomonadales_sp_RCC1024	transcriptome	2759,33634
+EP00635	eukprot_v3	45651	Sarcinochrysidales_sp_CCMP3193	transcriptome	2759,33634
+EP00660	eukprot_v3	191814	Eupelagonema_oceanica	single-cell genome	2759,33682
+EP00661	eukprot_v3	191814	Eupelagonemidae_sp_cell13	single-cell genome	2759,33682
+EP00662	eukprot_v3	191814	Eupelagonemidae_sp_cell21	single-cell genome	2759,33682
+EP00663	eukprot_v3	191814	Eupelagonemidae_sp_cell21sb	single-cell genome	2759,33682
+EP00664	eukprot_v3	191814	Eupelagonemidae_sp_cell27	single-cell genome	2759,33682
+EP00665	eukprot_v3	191814	Eupelagonemidae_sp_cell47	single-cell genome	2759,33682
+EP00666	eukprot_v3	191814	Eupelagonemidae_sp_cell4sb	single-cell genome	2759,33682
+EP00697	eukprot_v3	2027452	Spironema_sp_BW2	single-cell transcriptome	2759
+EP00742	eukprot_v3	1492816	Colponemidia_sp_Colp-10	transcriptome	2759,33630
+EP00743	eukprot_v3	1492816	Colponemidia_sp_Colp-15	transcriptome	2759,33630
+EP00746	eukprot_v3	33630	Dinoflagellata_sp_MGD	transcriptome	2759,33630
+EP00747	eukprot_v3	2864	Dinoflagellata_sp_TGD	transcriptome	2759,33630
+EP00757	eukprot_v3	33682	Euglenozoa_sp_SAG-D1	single-cell genome	2759,33682
+EP00817	eukprot_v3	2867464	Percolomonadidae_sp_ATCC50343	transcriptome	2759
+EP00911	eukprot_v3	1924738	Craspedida_sp_UC1	single-cell genome	2759
+EP00912	eukprot_v3	28009	Choanoflagellata_sp_UC4	single-cell genome	2759
+EP00919	eukprot_v3	2605701	Chromeraceae_sp_WS-2016	single-cell transcriptome	2759,33630
+EP00935	eukprot_v3	33634	MAST-01C_sp_MAST-1C-sp1	single-cell genome	2759,33634
+EP00936	eukprot_v3	33634	MAST-01D_sp_MAST-1D-sp1	single-cell genome	2759,33634
+EP00937	eukprot_v3	33634	MAST-01D_sp_MAST-1D-sp2	single-cell genome	2759,33634
+EP00938	eukprot_v3	2683630	MAST-03A_sp_MAST-3A-sp1	single-cell genome	2759,33634
+EP00939	eukprot_v3	2683630	MAST-03C_sp_MAST-3C-sp1	single-cell genome	2759,33634
+EP00940	eukprot_v3	2683630	MAST-03C_sp_MAST-3C-sp2	single-cell genome	2759,33634
+EP00941	eukprot_v3	2683630	MAST-03F_sp_MAST-3F-sp1	single-cell genome	2759,33634
+EP00942	eukprot_v3	421189	MAST-04A_sp_MAST-4A-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00943	eukprot_v3	421189	MAST-04B_sp_MAST-4B-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00944	eukprot_v3	421189	MAST-04C_sp_MAST-4C-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00945	eukprot_v3	421189	MAST-04E_sp_MAST-4E-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00946	eukprot_v3	421189	MAST-07B_sp_MAST-7B-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00947	eukprot_v3	421189	MAST-08B_sp_MAST-8B-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00948	eukprot_v3	421189	MAST-09A_sp_MAST-9A-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00949	eukprot_v3	421189	MAST-11_sp_MAST-11-sp1	single-cell genome	2759,33208,6656,6960,50557,33392,7399,7434,34735
+EP00981	eukprot_v3	2825	Chlorochromonas_danica	genome	2759,33634
+EP01008	eukprot_v3	797087	Symbiontida_sp_HLA12	single-cell transcriptome	2759,33682
+EP01009	eukprot_v3	797087	Symbiontida_sp_KSa7	single-cell transcriptome	2759,33682
+EP01027	eukprot_v3	5752	Heterolobosea_sp_BB2	transcriptome	2759
+EP01039	eukprot_v3	2825	Chlorochromonas_danica	genome	2759,33634
+EP01045	eukprot_v3	419944	Picozoa_sp_COSAG04	single-cell genome	2759
+EP01047	eukprot_v3	419944	Picozoa_sp_COSAG01	single-cell genome	2759
+EP01048	eukprot_v3	419944	Picozoa_sp_COSAG05	single-cell genome	2759
+EP01049	eukprot_v3	419944	Picozoa_sp_SAG25	single-cell genome	2759
+EP01050	eukprot_v3	419944	Picozoa_sp_SAG11	single-cell genome	2759
+EP01051	eukprot_v3	419944	Picozoa_sp_SAG22	single-cell genome	2759
+EP01052	eukprot_v3	419944	Picozoa_sp_SAG31	single-cell genome	2759
+EP01079	eukprot_v3	3035	Euglenida_sp_SAG-EU17-18	single-cell genome	2759,33682
+EP01087	eukprot_v3	554915	Luapelamoeba_hula	transcriptome	2759,554915
+EP01101	eukprot_v3	242543	Sappina_pedata	transcriptome	2759,554915
 GCA_013372465.2	ncbi	2041349	Nitzschia sp. Nitz4	genome	2759,33634,2836
 GCA_035521515.1	ncbi	3038894	Phenoliferia sp. Uapishka_3	genome	2759,4751,5204,162481
 GCA_036939675.2	ncbi	382379	Cyclostephanos invisitatus	genome	2759,33634,2836

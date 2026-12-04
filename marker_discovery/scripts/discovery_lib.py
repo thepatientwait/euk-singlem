@@ -216,7 +216,9 @@ def eukprot_candidates(
     taxonomy:           tuple,
     orthodb_species:    set,
     ) ->                list:
-    """EukProt data sets mapped to NCBI by species name, else genus, leaving out species OrthoDB has."""
+    """EukProt data sets mapped to NCBI by species name, else genus, else the clade they belong to (first word of the name,
+    then EukProt's own taxogroups: unidentified lineages such as 'Picozoa sp.' have no species or genus), leaving out species
+    OrthoDB has."""
 
     parent, rank, _, by_name, merged = taxonomy
     candidates = []
@@ -224,8 +226,15 @@ def eukprot_candidates(
         for row in csv.DictReader(handle, delimiter='\t'):
             species = row['Name_to_Use'].replace('_', ' ')
             genus   = row['Genus_UniEuk'].strip('"')
+            clades  = [row['Name_to_Use'].split('_')[0]] + [row[column].strip('"') for column in
+                       ('Taxogroup2_UniEuk', 'Taxogroup1_UniEuk', 'Supergroup_UniEuk')]
             hits    = [taxid for taxid in by_name.get(species, []) + by_name.get(genus, [])
                        if lineage(taxid, parent, rank, merged)['euk']]
+            # a clade is a coarser home than a genus: the first name that NCBI knows as a eukaryote
+            for clade in ([] if hits else clades):
+                hits = [taxid for taxid in by_name.get(clade, []) if lineage(taxid, parent, rank, merged)['euk']]
+                if hits:
+                    break
             if not hits:
                 continue
             lin = lineage(hits[0], parent, rank, merged)
