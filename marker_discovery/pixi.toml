@@ -10,6 +10,8 @@ platforms = ["linux-64"]
 python                                    = "3.12.*"
 snakemake                                 = ">=9.0"
 snakemake-executor-plugin-cluster-generic = "*"
+snakemake-executor-plugin-slurm           = "*"   # deigo / saion (OIST)
+conda                                     = "*"   # snakemake conda: directive needs conda on PATH (no module on deigo)
 polars                                    = ">=1.39.3,<2"
 curl                                      = "*"
 

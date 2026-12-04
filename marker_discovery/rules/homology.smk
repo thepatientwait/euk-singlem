@@ -151,7 +151,8 @@ rule homology_foldseek:
         env('homology')
     resources:
         mem_mb  = 64000,
-        gpus    = 1,
+        # `gpu` (not `gpus`): the Slurm executors read this name; on OIST it sends the job to saion (phd/machines/oist)
+        gpu     = 1,
         runtime = lambda wildcards, attempt: 480 * attempt
     shell:
         """
