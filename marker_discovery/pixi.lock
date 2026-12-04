@@ -170,7 +170,7 @@ environments:
       - conda: https://conda.anaconda.org/bioconda/linux-64/famsa-2.4.1-h9ee0642_0.tar.bz2
       - conda: https://conda.anaconda.org/bioconda/linux-64/foldseek-10.941cd33-h5021889_1.tar.bz2
       - conda: https://conda.anaconda.org/bioconda/linux-64/hmmer-3.4-h7d74f8d_5.conda
-      - conda: https://conda.anaconda.org/bioconda/linux-64/mmseqs2-20.ae60e-he833c27_0.conda
+      - conda: https://conda.anaconda.org/bioconda/linux-64/mmseqs2-17.b804f-hd6d6fdc_1.tar.bz2
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/aria2-1.37.0-h4b33fff_4.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/bzip2-1.0.8-hda65f42_10.conda
@@ -551,6 +551,24 @@ packages:
     - mcl >=22.282
   size: 2146709
   timestamp: 1748469942874
+- conda: https://conda.anaconda.org/bioconda/linux-64/mmseqs2-17.b804f-hd6d6fdc_1.tar.bz2
+  sha256: f64af29a82a8642138b34cf7b033b6344c0bd24a6bba898cf653edde6e0f727c
+  md5: 561fb589d37cff61ec6b887fc2976498
+  depends:
+  - _openmp_mutex >=4.5
+  - aria2
+  - bzip2 >=1.0.8,<2.0a0
+  - gawk
+  - libgcc >=13
+  - libstdcxx >=13
+  - libzlib >=1.3.1,<2.0a0
+  - zlib
+  license: MIT
+  run_exports:
+    weak:
+    - mmseqs2 >=17.0b.804.f
+  size: 117468424
+  timestamp: 1737229717596
 - conda: https://conda.anaconda.org/bioconda/linux-64/mmseqs2-20.ae60e-he833c27_0.conda
   sha256: f350bfffe93520a080c2917eb83b569cdeff1404f93299e49216f6efee974275
   md5: 68f973dc47e40419bf4c6afb21a63bc1
