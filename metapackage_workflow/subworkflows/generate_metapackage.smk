@@ -933,6 +933,9 @@ rule create_final_metapackage:
         sdb           = TRANSCRIPTS["aggregate"]["sdb"]
     output:
         metapackage = directory(SINGLEM["metapackages"]["final"])
+    params:
+        set_table         = str(SCRIPTS_DIR / "set_metapackage_translation_table.py"),
+        translation_table = config["singlem"]["translation_table"]
     threads: 1
     retries: TOTAL_ATTEMPTS
     resources: **RESOURCE_PROFILE(mem_scale=8.0, runtime="8h")
@@ -948,4 +951,6 @@ rule create_final_metapackage:
         "--no-taxon-genome-lengths "
         "--calculate-average-num-genes-per-species "
         "--metapackage {output.metapackage} "
-        "--threads {threads}"
+        "--threads {threads}; "
+        # the installed singlem has no `metapackage --translation-table`; the fork's pipe reads it from CONTENTS.json
+        "python {params.set_table} {output.metapackage} {params.translation_table}"

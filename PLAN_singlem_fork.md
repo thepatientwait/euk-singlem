@@ -116,3 +116,12 @@ Snakemake `group:` was tried first and its planning did not finish in 20 h; a ba
 cluster, not in a dry run): the manifest is an input and the batch list is read from it. Planning the 130-job DAG still takes ~30 min (75k metadata reads for the ~23k BUSCO
 jobs the QC manifest pulls in), twice per run. Not run on reads yet.
 
+## Translation tables: one table, 6 (decided 2026-12-04, supersedes the two-table plan in section A)
+Simulated 150 bp reads against the final metapackage, whole `singlem pipe` runs (windows): ciliates (code 6) table 4 = 97, table 6 = 240; standard code 293 (4) /
+296 (6) / 292 (1); Euplotes (code 10) 278 (4) / 271 (6) / 280 (10); 60,000 non-coding fungal-genome reads and 60,000 archaeal reads give identical windows and runtime under
+4, 6 and 11. Code 10 loses 2.5% under 6, almost all after the prefilter (reads past the prefilter 2,525 under 6 vs 2,534 under 10), so a tier-2 rerun of the ORF/HMM step
+on the prefiltered reads under {4, 10} would bring it back (~+1% windows overall); not built. Not tested: a real diverse metagenome (spurious ORFs from reading TAA/TAG as Gln).
+Implemented in the fork: `CONTENTS.json` key `translation_table` (`singlem metapackage --translation-table`), used by `pipe` and `renew` when `--translation-table` is not
+given (default table 4 when the metapackage has none). The workflow sets 6 with `scripts/set_metapackage_translation_table.py` (the installed 0.20.2 has no such option);
+`final.smpkg` of 2026-12-03 got the key in place. Per-rank marker counts: the fork writes them, `final.smpkg` still has species rows only until create_final_metapackage is rerun.
+

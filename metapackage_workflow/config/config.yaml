@@ -84,6 +84,10 @@ tsa:
 
 # SingleM configuration
 singlem:
+  # translation table `singlem pipe` uses with the final metapackage unless told otherwise: 6 reads TAA/TAG as Gln and only TGA as a stop.
+  # Simulated reads: ciliates (code 6) give 2.5x the windows of the default table 4, other eukaryotes and non-coding / archaeal reads the
+  # same, Euplotes (code 10) 2.5% fewer. Read by the fork's pipe and renew (PLAN_singlem_fork.md)
+  translation_table: 6
   transcript_batch_size: 100   # genomes per cluster job in rule transcripts_batch
   # our domain name; SingleM needs scripts/patch_singlem_domain.py to accept it
   target_domains: 'Eukarya'
