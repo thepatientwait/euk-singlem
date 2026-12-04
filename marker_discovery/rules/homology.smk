@@ -50,9 +50,10 @@ rule homology_proteomes:
         out_dir   = f'{HOM}/proteomes'
     log:
         'logs/homology/proteomes.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 8000,
-        runtime = 240
+        mem_mb  = lambda wildcards, attempt: retry_memory(8000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(240, attempt)
     script:
         '../scripts/orthodb_proteomes.py'
 
@@ -63,9 +64,10 @@ rule homology_pool:
         proteomes = rules.homology_proteomes.output.proteomes
     output:
         pooled = f'{HOM}/proteomes.faa'
+    retries: RETRIES
     resources:
-        mem_mb  = 2000,
-        runtime = 10
+        mem_mb  = lambda wildcards, attempt: retry_memory(2000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(10, attempt)
     shell:
         'cat {input.proteomes} > {output.pooled}'
 
@@ -80,9 +82,10 @@ rule homology_labels:
         organisms = TRIAL['organisms']
     log:
         'logs/homology/labels.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 4000,
-        runtime = 60
+        mem_mb  = lambda wildcards, attempt: retry_memory(4000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     script:
         '../scripts/homology_labels.py'
 
@@ -104,9 +107,10 @@ rule homology_mmseqs:
         'benchmarks/homology/mmseqs/{setting}.tsv'
     conda:
         env('homology')
+    retries: RETRIES
     resources:
-        mem_mb  = 32000,
-        runtime = lambda wildcards, attempt: 120 * attempt
+        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(120, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -149,11 +153,12 @@ rule homology_foldseek:
         'benchmarks/homology/foldseek/{setting}.tsv'
     conda:
         env('homology')
+    retries: RETRIES
     resources:
-        mem_mb  = 64000,
+        mem_mb  = lambda wildcards, attempt: retry_memory(64000, attempt),
         # `gpu` (not `gpus`): the Slurm executors read this name; on OIST it sends the job to saion (phd/machines/oist)
         gpu     = 1,
-        runtime = lambda wildcards, attempt: 480 * attempt
+        runtime = lambda wildcards, attempt: retry_runtime(480, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -181,9 +186,10 @@ rule homology_superclusters:
         min_bits   = TRIAL['plm']['min_bits']
     log:
         'logs/homology/superclusters/{setting}.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = 60
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     script:
         '../scripts/homology_superclusters.py'
 
@@ -203,9 +209,10 @@ rule homology_hmm:
         'benchmarks/homology/hmm/{setting}.tsv'
     conda:
         env('homology')
+    retries: RETRIES
     resources:
-        mem_mb  = 32000,
-        runtime = lambda wildcards, attempt: 480 * attempt
+        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(480, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -230,9 +237,10 @@ rule homology_families:
         min_core_species = TRIAL['attach_min_core_species']
     log:
         'logs/homology/families/{setting}.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = 60
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     script:
         '../scripts/homology_families.py'
 
@@ -252,8 +260,9 @@ rule homology_evaluate:
         usc       = TRIAL['usc']
     log:
         'logs/homology/evaluate.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = 60
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     script:
         '../scripts/homology_evaluate.py'

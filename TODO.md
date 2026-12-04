@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-11-11. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
+Last updated: 2026-12-04. Mark items done (move to `HISTORY.md` with a line) rather than leaving them here.
 
 ## Runs only the user can start (batch queue)
 
@@ -11,6 +11,7 @@ Last updated: 2026-11-11. Mark items done (move to `HISTORY.md` with a line) rat
 3. **Full tree run** after step 1: `cd tree_workflow && pixi run snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --keep-going`.
    `build_tree` memory now scales with the alignment size (`tree.fasttree_mem_per_aln_mb`, Nov 9: ~160 GB for 30k tips, ~210 GB for 39k) and runtime is 48 h (queue cap, FastTree cannot checkpoint); check the real alignment size in the dry run. No cap on NCBI genomes: the novelty estimation needs every known species, so shrink the tree by dereplicating WITHIN species (the galah ANI-97 clustering does not guarantee one representative per species; see MEMORY).
 4. Check the new tree machinery on full data: peer copy selection (switch rate, `copy_selection` notebook), MIXED naming (`mixed_nodes.tsv`), label masking.
+5. **Marker discovery homology trial.** User: rerun `homology_trial` to exercise the new two-retry memory/runtime escalation (Dec 4 run stopped at 5/18 steps after MMseqs2 failures). See `marker_discovery/README.md`.
 
 The ordered list of commands to run is in `RUNBOOK.md`.
 

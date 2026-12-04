@@ -53,6 +53,9 @@ pixi run --frozen snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua -
 pixi run --frozen snakemake --profile ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --keep-going map_all
 ```
 
+Rules with explicit memory and runtime requests retry twice. Each retry doubles both requests from the previous
+attempt; runtime is capped at the aqua queue limit of 48 hours.
+
 Tests: `pixi run python -m unittest discover -s tests`.
 
 ## Cost (measured 2026-11-26)

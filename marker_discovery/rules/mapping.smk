@@ -27,11 +27,11 @@ EXTRA_NCBI      = [extra_id for extra_id, row in EXTRA.items() if row['source'] 
 
 
 def map_minutes(wildcards, input, attempt):
-    """Minutes for one proteome: its proteins x references x cost per pair (mapping.cpu_s_per_pair), x 2, x attempt."""
+    """Minutes for one proteome: estimated work x 2 headroom, doubled on each retry."""
     query_proteins = Path(input.proteome).stat().st_size / 450
     references     = Path(input.references).stat().st_size / 450
     minutes        = 2 * query_proteins * references * MAPPING['cpu_s_per_pair'] / MAPPING['threads'] / 60 + 15
-    return int(min(minutes * attempt, 2880))
+    return retry_runtime(minutes, attempt)
 
 
 wildcard_constraints:
@@ -57,9 +57,10 @@ rule extra_proteomes:
         extra = f'{OUT}/species/extra_proteomes.proposed.tsv'
     log:
         'logs/extra_proteomes.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = 30
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(30, attempt)
     script:
         '../scripts/extra_proteomes.py'
 
@@ -78,9 +79,10 @@ rule extra_eukprot:
         'logs/extra_eukprot/{eukprot}.log'
     conda:
         env('cdhit')
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = lambda wildcards, attempt: 120 * attempt
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(120, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -105,9 +107,10 @@ rule extra_ncbi:
         'logs/extra_ncbi/{accession}.log'
     conda:
         env('cdhit')
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = lambda wildcards, attempt: 60 * attempt
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -135,9 +138,10 @@ rule mapping_references:
         refs_per_og = MAPPING['refs_per_og']
     log:
         'logs/mapping_references.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 64000,
-        runtime = 480
+        mem_mb  = lambda wildcards, attempt: retry_memory(64000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(480, attempt)
     script:
         '../scripts/mapping_references.py'
 
@@ -153,9 +157,10 @@ rule mapping_db:
         'logs/mapping_db.log'
     conda:
         env('orthofinder')
+    retries: RETRIES
     resources:
-        mem_mb  = 32000,
-        runtime = 60
+        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -180,8 +185,9 @@ rule map_proteome:
         'logs/map_proteome/{extra_id}.log'
     conda:
         env('orthofinder')
+    retries: RETRIES
     resources:
-        mem_mb  = 32000,
+        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
         runtime = map_minutes
     shell:
         """
@@ -203,9 +209,10 @@ rule assign_ogs:
         levels = lambda wildcards: EXTRA[wildcards.extra_id]['orthodb_levels']
     log:
         'logs/assign_ogs/{extra_id}.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 8000,
-        runtime = 30
+        mem_mb  = lambda wildcards, attempt: retry_memory(8000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(30, attempt)
     script:
         '../scripts/assign_ogs.py'
 
@@ -218,9 +225,10 @@ rule mapped_copies:
         table = f'{MAP_DIR}/mapped_copies.tsv.gz'
     log:
         'logs/mapped_copies.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 8000,
-        runtime = 30
+        mem_mb  = lambda wildcards, attempt: retry_memory(8000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(30, attempt)
     shell:
         """
         exec 2> {log}

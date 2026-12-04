@@ -425,3 +425,9 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
 - Slimmed: `annotation_qc.py` reads only BUSCO (writes `qc/genome_stats.tsv`, `qc/marker_stats_busco.tsv`), `check_run.py`, `rule all`.
 - Kept because the annotator benchmark needs them: OrthoDB download / subset / `orthodb_fasta`, `og_stats`, `og_candidates`, `og_references`, `og_refsets` (the reference proteins), `orthodb_place.py` (miniprot wrapper of `bm_miniprot` / `bm_scaling`), `placement_mem_mb` / `placement_hours`.
 
+## 33. Marker-discovery retry escalation (Dec 4)
+
+- Added two retries to marker-discovery rules with explicit memory/runtime resources. Each attempt doubles both resources from the previous attempt; runtime is capped at the aqua queue's 48-hour limit.
+- The latest homology-trial log (`marker_discovery/.snakemake/log/2026-12-04T140940.048317.snakemake.log`) showed repeated `homology_mmseqs` failures (`align2clust` died); the user terminated the run at 5/18 completed steps. The retry-enabled run has not yet been tested.
+- Documented the policy in `marker_discovery/README.md`; the user can rerun the homology trial to exercise it.
+

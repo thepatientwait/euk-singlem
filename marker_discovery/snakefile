@@ -28,11 +28,23 @@ OF_RESULTS      = f'{OUT}/orthofinder/Results_discovery'
 OF_WORKING      = f'{OF_RESULTS}/WorkingDirectory'
 SEARCH          = config['search']
 FULL            = config['orthofinder']
+RETRIES         = 2
+MAX_RUNTIME     = 2880
 
 
 def env(name):
     """A pixi environment of this workflow (pixi.toml)."""
     return str(Path(workflow.basedir) / '.pixi/envs' / name)
+
+
+def retry_memory(base_mem_mb, attempt):
+    """Double the memory request after each failed attempt."""
+    return int(base_mem_mb * 2 ** (attempt - 1))
+
+
+def retry_runtime(base_minutes, attempt):
+    """Double runtime after each failed attempt, up to the 48-hour queue limit."""
+    return int(min(base_minutes * 2 ** (attempt - 1), MAX_RUNTIME))
 
 
 def read_species(path):
@@ -60,7 +72,7 @@ def search_minutes(wildcards, input, attempt):
     all_proteins   = sum(path.stat().st_size for path in Path(OF_WORKING).glob('Species*.fa')) / 450
     cpu_seconds    = query_proteins * all_proteins * SEARCH['cpu_s_per_pair']
     minutes        = 2 * cpu_seconds / SEARCH['threads'] / 60 + 15
-    return int(min(minutes * attempt, 2880))
+    return retry_runtime(minutes, attempt)
 
 
 wildcard_constraints:
@@ -111,9 +123,10 @@ rule orthodb_org_stats:
         min_species = config['pick']['core_min_species']
     log:
         'logs/orthodb_org_stats.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 8000,
-        runtime = 90
+        mem_mb  = lambda wildcards, attempt: retry_memory(8000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(90, attempt)
     script:
         'scripts/orthodb_org_stats.py'
 
@@ -134,9 +147,10 @@ rule pick_species:
         max_per_group = config['pick']['max_per_group']
     log:
         'logs/pick_species.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = 30
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(30, attempt)
     script:
         'scripts/pick_species.py'
 
@@ -156,9 +170,10 @@ rule orthodb_proteomes:
         out_dir   = PROTEOMES
     log:
         'logs/orthodb_proteomes.log'
+    retries: RETRIES
     resources:
-        mem_mb  = 8000,
-        runtime = 240
+        mem_mb  = lambda wildcards, attempt: retry_memory(8000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(240, attempt)
     script:
         'scripts/orthodb_proteomes.py'
 
@@ -177,9 +192,10 @@ rule eukprot_proteome:
         'logs/eukprot_proteome/{eukprot}.log'
     conda:
         env('cdhit')
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = lambda wildcards, attempt: 120 * attempt
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(120, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -212,9 +228,10 @@ rule prepare_search:
         'logs/prepare_search.log'
     conda:
         env('orthofinder')
+    retries: RETRIES
     resources:
-        mem_mb  = 16000,
-        runtime = 120
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(120, attempt)
     shell:
         """
         exec > {log} 2>&1
@@ -236,8 +253,9 @@ rule search:
         'logs/search/{index}.log'
     conda:
         env('orthofinder')
+    retries: RETRIES
     resources:
-        mem_mb  = SEARCH['mem_mb'],
+        mem_mb  = lambda wildcards, attempt: retry_memory(SEARCH['mem_mb'], attempt),
         runtime = search_minutes
     shell:
         """
@@ -270,9 +288,10 @@ rule orthofinder:
         'logs/orthofinder.log'
     conda:
         env('orthofinder')
+    retries: RETRIES
     resources:
-        mem_mb  = FULL['mem_mb'],
-        runtime = FULL['runtime']
+        mem_mb  = lambda wildcards, attempt: retry_memory(FULL['mem_mb'], attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(FULL['runtime'], attempt)
     shell:
         """
         exec > {log} 2>&1
