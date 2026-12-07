@@ -63,8 +63,9 @@ homology_trial:
     # OrthoDB's universal single-copy OGs were < 0.8x or > 1.25x their OG's length: extensions, inserts, fragments)
     coverage_mode: [0, 1]
   # fine settings that also get the deep level
-  # [m1_c0.8_id0.0_s4] gave a giant supercluster (56k of 69k clusters) whose hmmsearch passed 8 h; fine level only for now
-  deep_from: []
+  # [m1_c0.8_id0.0_s4] gave a giant supercluster (56k of 69k clusters) whose hmmsearch passed 8 h (aqua, 2026-12-04);
+  # 2026-12-07: the best fine setting (most OrthoDB USC OGs recovered, largest cluster 723) and its cov-mode 1 version
+  deep_from: [m0_c0.5_id0.0_s7.5, m0_c0.5_id0.0_s7.5_cm1]
   plm:                          # Plover's Foldseek link thresholds (reformat_plm_clusters.py)
     max_evalue: 1.0e-8
     min_bits:   200
