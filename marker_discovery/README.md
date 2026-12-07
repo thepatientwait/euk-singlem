@@ -1,5 +1,9 @@
 # Marker discovery
 
+**Current route (user, 2026-12-07): Plover-style homology clustering (`rules/homology.smk`, so far only the trial
+target `homology_trial`), not OrthoFinder.** The OrthoFinder clustering (`all`) and the OrthoDB mapping (`map_all`)
+below are kept but not used.
+
 Clusters the proteomes of species spread over the eukaryote tree with OrthoFinder 3 (full mode: gene trees, species
 tree and hierarchical orthogroups, HOGs). Markers are then chosen per clade from the HOGs (not built yet), and placed
 in our genomes with miniprot + an HMM check.
