@@ -16,16 +16,19 @@ import re
 
 TRIAL           = config['homology_trial']
 HOM             = f'{OUT}/homology_trial'
-SETTING_RE      = r'm(\d)_c([\d.]+)_id([\d.]+)_s([\d.]+)'
-SETTINGS        = [f'm{mode}_c{cov}_id{ident}_s{sens}' for mode, cov, ident, sens in itertools.product(
-                   *(TRIAL['sweep'][key] for key in ('cluster_mode', 'coverage', 'min_seq_id', 'sensitivity')))]
+# coverage mode 0 (MMseqs2's default) has no suffix, so the settings from before the coverage-mode arm keep their names
+SETTING_RE      = r'm(\d)_c([\d.]+)_id([\d.]+)_s([\d.]+)(?:_cm(\d))?'
+SETTINGS        = [f'm{mode}_c{cov}_id{ident}_s{sens}' + (f'_cm{cov_mode}' if cov_mode else '')
+                   for mode, cov, ident, sens, cov_mode in itertools.product(
+                   *(TRIAL['sweep'][key] for key in ('cluster_mode', 'coverage', 'min_seq_id', 'sensitivity', 'coverage_mode')))]
 DEEP_SETTINGS   = TRIAL['deep_from']
 
 
 def mmseqs_options(wildcards):
     """MMseqs2 options of a sweep setting name."""
-    mode, cov, ident, sens = re.fullmatch(SETTING_RE, wildcards.setting).groups()
-    return f'--cluster-mode {mode} -c {cov} --min-seq-id {ident} -s {sens}'
+    mode, cov, ident, sens, cov_mode = re.fullmatch(SETTING_RE, wildcards.setting).groups()
+    # --cov-mode only when set: the same option string as before for mode 0, so those clusterings are not rerun
+    return f'--cluster-mode {mode} -c {cov} --min-seq-id {ident} -s {sens}' + (f' --cov-mode {cov_mode}' if cov_mode else '')
 
 
 wildcard_constraints:
