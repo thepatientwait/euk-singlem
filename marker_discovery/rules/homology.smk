@@ -1,8 +1,10 @@
 # Homology trial: Plover's homology detection (github.com/I-Am-Brett/plover, homology_detection.smk) on a few OrthoDB
 # organisms, scored against OrthoDB v12 Eukaryota OGs. Two levels:
 #   fine: MMseqs2 clusters, one per setting of the sweep (homology_trial.sweep)
-#   deep: for the settings in homology_trial.deep_from, ProstT5/Foldseek superclusters and HMM merges inside them,
-#         as Plover does it (single linkage) and by attaching satellite clusters to their best core cluster
+#   deep: for the settings in homology_trial.deep_from, cluster pairs linked by ProstT5/Foldseek (covering most of
+#         both proteins) and checked by HMM, joined by single linkage (Plover) or by merging cores and attaching
+#         satellites (homology_families.py). Plover's superclusters were dropped on 2026-12-07: in eukaryotes they
+#         chained 60% of the proteins into one component.
 # Target: homology_trial (outputs/homology_trial/summary.tsv).
 
 ############
@@ -22,6 +24,10 @@ SETTINGS        = [f'm{mode}_c{cov}_id{ident}_s{sens}' + (f'_cm{cov_mode}' if co
                    for mode, cov, ident, sens, cov_mode in itertools.product(
                    *(TRIAL['sweep'][key] for key in ('cluster_mode', 'coverage', 'min_seq_id', 'sensitivity', 'coverage_mode')))]
 DEEP_SETTINGS   = TRIAL['deep_from']
+# (method, evidence, coverage) of the deep families, homology_families.py
+DEEP_VARIANTS   = [(method, evidence, coverage) for evidence in ('foldseek', 'hmm')
+                   for coverage in TRIAL['pair_coverage'] for method in ('linkage', 'merge')]
+DEEP_NAMES      = [f'{method}_{evidence}_c{coverage}' for method, evidence, coverage in DEEP_VARIANTS]
 
 
 def mmseqs_options(wildcards):
@@ -175,36 +181,39 @@ rule homology_foldseek:
         """
 
 
-rule homology_superclusters:
-    """Clusters linked by structure hits (Plover's thresholds), with their FASTA files for the HMM step."""
+rule homology_pairs:
+    """Cluster pairs linked by structure hits (Plover's thresholds, plus coverage of both proteins), with each paired
+    cluster's FASTA and partner list for the HMM step."""
     input:
         hits     = rules.homology_foldseek.output.hits,
         clusters = rules.homology_mmseqs.output.clusters,
+        reps     = rules.homology_mmseqs.output.reps,
         proteome = rules.homology_pool.output.pooled
     output:
-        supercluster_map = f'{HOM}/deep/{{setting}}/supercluster_map.tsv',
-        fasta_dir        = directory(f'{HOM}/deep/{{setting}}/superclusters')
+        pairs       = f'{HOM}/deep/{{setting}}/pairs.tsv',
+        cluster_dir = directory(f'{HOM}/deep/{{setting}}/paired_clusters')
     params:
-        max_evalue = TRIAL['plm']['max_evalue'],
-        min_bits   = TRIAL['plm']['min_bits']
+        max_evalue   = TRIAL['plm']['max_evalue'],
+        min_bits     = TRIAL['plm']['min_bits'],
+        min_coverage = min(TRIAL['pair_coverage'])
     log:
-        'logs/homology/superclusters/{setting}.log'
+        'logs/homology/pairs/{setting}.log'
     retries: RETRIES
     resources:
         mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
         runtime = lambda wildcards, attempt: retry_runtime(60, attempt)
     script:
-        '../scripts/homology_superclusters.py'
+        '../scripts/homology_pairs.py'
 
 
 rule homology_hmm:
-    """Per supercluster: an HMM per member cluster, and every HMM against every member's consensus."""
+    """An HMM and consensus per paired cluster, then each HMM against its partners' consensus sequences."""
     input:
-        fasta_dir = rules.homology_superclusters.output.fasta_dir
+        cluster_dir = rules.homology_pairs.output.cluster_dir
     output:
-        done = f'{HOM}/deep/{{setting}}/hmm.done'
+        hits = f'{HOM}/deep/{{setting}}/hmm_hits.domtbl'
     params:
-        script = SCRIPTS / 'hmm_supercluster.sh'
+        script = SCRIPTS / 'hmm_pairs.sh'
     threads: 16
     log:
         'logs/homology/hmm/{setting}.log'
@@ -214,30 +223,36 @@ rule homology_hmm:
         env('homology')
     retries: RETRIES
     resources:
-        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
+        mem_mb  = lambda wildcards, attempt: retry_memory(16000, attempt),
         runtime = lambda wildcards, attempt: retry_runtime(480, attempt)
     shell:
         """
         exec > {log} 2>&1
-        find {input.fasta_dir} -mindepth 1 -maxdepth 1 -type d | xargs -P {threads} -n 1 bash {params.script}
-        touch {output.done}
+        dir={input.cluster_dir}
+        for mode in build search; do
+            ext=$([ $mode = build ] && echo faa || echo partners)
+            find $dir -name "*.$ext" -printf '%f\\n' | sed "s/\\.$ext\\$//" \\
+                | xargs -P {threads} -n 200 bash {params.script} $mode $dir
+        done
+        find $dir -name '*.domtbl' -print0 | xargs -0 cat > {output.hits}
         """
 
 
 rule homology_families:
-    """Deep families: Plover's single linkage over HMM hits, and satellites attached to their best core."""
+    """Deep families from the pairs, one table per variant (DEEP_VARIANTS)."""
     input:
-        done     = rules.homology_hmm.output.done,
-        clusters = rules.homology_mmseqs.output.clusters
+        clusters = rules.homology_mmseqs.output.clusters,
+        pairs    = rules.homology_pairs.output.pairs,
+        hmm_hits = rules.homology_hmm.output.hits
     output:
-        plover = f'{HOM}/deep/{{setting}}/families_plover.tsv',
-        attach = f'{HOM}/deep/{{setting}}/families_attach.tsv'
+        families = [f'{HOM}/deep/{{setting}}/families_{name}.tsv' for name in DEEP_NAMES]
     params:
-        fasta_dir        = rules.homology_superclusters.output.fasta_dir,
-        min_score        = TRIAL['hmm']['min_score'],
-        max_evalue       = TRIAL['hmm']['max_evalue'],
-        min_coverage     = TRIAL['hmm']['min_coverage'],
-        min_core_species = TRIAL['attach_min_core_species']
+        variants           = DEEP_VARIANTS,
+        min_score          = TRIAL['hmm']['min_score'],
+        max_evalue         = TRIAL['hmm']['max_evalue'],
+        min_coverage       = TRIAL['hmm']['min_coverage'],
+        min_core_species   = TRIAL['attach_min_core_species'],
+        max_shared_species = TRIAL['merge_max_shared_species']
     log:
         'logs/homology/families/{setting}.log'
     retries: RETRIES
@@ -253,12 +268,12 @@ rule homology_evaluate:
     input:
         labels      = rules.homology_labels.output.labels,
         clusterings = [f'{HOM}/fine/{setting}/clusters.tsv' for setting in SETTINGS]
-                    + [f'{HOM}/deep/{setting}/families_{way}.tsv' for setting in DEEP_SETTINGS for way in ('plover', 'attach')]
+                    + [f'{HOM}/deep/{setting}/families_{name}.tsv' for setting in DEEP_SETTINGS for name in DEEP_NAMES]
     output:
         summary = f'{HOM}/summary.tsv'
     params:
         names     = [f'fine_{setting}' for setting in SETTINGS]
-                  + [f'deep_{way}_{setting}' for setting in DEEP_SETTINGS for way in ('plover', 'attach')],
+                  + [f'deep_{name}_{setting}' for setting in DEEP_SETTINGS for name in DEEP_NAMES],
         n_species = len(TRIAL['organisms']),
         usc       = TRIAL['usc']
     log:

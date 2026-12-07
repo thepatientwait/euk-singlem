@@ -444,3 +444,23 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
   component at coverage 0.5 builds a 24,846-gene cluster (precision 0.002). Fine clusters split cross-eukaryote
   orthologs, which is what the deep level is for; it is off since the giant supercluster on aqua.
 - Retry memory capped at 500 GB (`MAX_MEM_MB`): deigo compute nodes have 512 GB.
+
+## 35. Deep level without superclusters (Dec 7, aqua)
+
+- Stage 1 on aqua (log `2026-12-07T142817`): Foldseek with ProstT5 on H100s (`--set-resources homology_foldseek:gpu_type=H100`:
+  aqua's `snakemake_mqsub` reads `gpus`/`gpu_type`, not Slurm's `gpu`), 1.5 h / 55 min, ~3.2 GB peak.
+- Plover's superclusters (single linkage over Foldseek links, e <= 1e-8, bits >= 200) put 27,580 of 60,229 clusters,
+  104,961 of 173,514 proteins (60%) and 35,574 OrthoDB Eukaryota OGs into one component (`_cm1`: 44%). Hubs are long
+  multi-domain proteins (665-991 aa, ~1,700-2,000 links). Requiring coverage of both proteins helps but does not fix it
+  (>= 0.5: 50%; >= 0.8: 24%). The HMM step inside the giant is quadratic and single-threaded (8 h walltime on Dec 4).
+- Replaced (user): `homology_pairs` (Foldseek pairs covering >= min(`pair_coverage`) of both), `homology_hmm` (an HMM per
+  paired cluster, searched only against its partners' consensus; `hmm_pairs.sh`, resumable, xargs over 16 cores), and
+  `homology_families` writing 8 variants per setting: {linkage, merge} x {foldseek, hmm evidence} x coverage {0.5, 0.8}.
+  `merge` = `merge_cores` (cores that are reciprocal best hits and share <= `merge_max_shared_species` species merge,
+  rounds until none; then satellites attach to their best core's family). Known limit: a paralog core in disjoint species
+  can still merge in a later round (test documents it).
+- Trial on 3,000 Foldseek lines: 89 pairs, 92 clusters, HMM build + search 43 s (~1.2 CPU-s per cluster); only 2 of 89
+  pairs passed Plover's HMM filter (score > 10, e < 1e-6, one domain covering >= 0.35 of both): the hmm-evidence
+  variants may be sparse. Dry run: 15 mmseqs (_cm1) + 2 pairs + 2 hmm + 2 families + evaluate.
+- Stage 2 command (marker_discovery/): `~/.pixi/bin/pixi run --frozen snakemake homology_trial --profile
+  ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --rerun-triggers mtime`.

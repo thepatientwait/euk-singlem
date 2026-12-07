@@ -68,6 +68,81 @@ def attach(
     return {cluster: best[cluster][0] if cluster in best else cluster for cluster in cluster_species}
 
 
+def merge_cores(
+    cluster_species:    dict,
+    edges:              list,
+    min_core_species:   int,
+    max_shared:         int,
+    ) ->                dict:
+    """{core cluster: family}: core families that are each other's best hit merge if they share <= max_shared species.
+
+    Orthologs that the fine level split by lineage cover complementary species, old paralogs the same species, so only
+    the former merge. Rounds repeat until no pair merges; a family's hit to another is its members' best, and a family
+    that already spans most species overlaps every other one, so the merging cannot chain on.
+    """
+
+    family  = {cluster: cluster for cluster, species in cluster_species.items() if len(species) >= min_core_species}
+    species = {cluster: set(cluster_species[cluster]) for cluster in family}
+    members = {cluster: [cluster] for cluster in family}
+    edges   = [(a, b, score) for a, b, score in edges if a in family and b in family]
+    while True:
+        best = {}
+        for a, b, score in edges:
+            fa, fb = family[a], family[b]
+            if fa != fb:
+                for one, other in ((fa, fb), (fb, fa)):
+                    if score > best.get(one, (None, float('-inf')))[1]:
+                        best[one] = (other, score)
+        merges = [(one, other) for one, (other, _) in best.items()
+                  if one < other and best[other][0] == one and len(species[one] & species[other]) <= max_shared]
+        if not merges:
+            return family
+        for keep, gone in merges:
+            for cluster in members[gone]:
+                family[cluster] = keep
+            members[keep]   += members.pop(gone)
+            species[keep]   |= species.pop(gone)
+
+
+def merge_and_attach(
+    cluster_species:    dict,
+    edges,
+    min_core_species:   int,
+    max_shared:         int,
+    ) ->                dict:
+    """{cluster: family}: cores merged (merge_cores), then each satellite joins its best core's family (attach)."""
+
+    edges       = list(edges)
+    core_family = merge_cores(cluster_species, edges, min_core_species, max_shared)
+    attached    = attach(cluster_species, edges, min_core_species)
+    return {cluster: core_family.get(target, target) for cluster, target in attached.items()}
+
+
+def foldseek_pairs(
+    lines,
+    lengths:        dict,
+    max_evalue:     float,
+    min_bits:       float,
+    min_coverage:   float,
+    ) ->            dict:
+    """{(a, b) sorted: (bits, coverage)} of Foldseek hits (convertalis default columns) between different
+    representatives, with the alignment covering >= min_coverage of both (the smaller share is kept). A pair hit in
+    both directions keeps its higher-scoring hit."""
+
+    pairs = {}
+    for line in lines:
+        fields = line.rstrip('\n').split('\t')
+        query, target, bits = fields[0], fields[1], float(fields[11])
+        if query == target or float(fields[10]) >= max_evalue or bits <= min_bits:
+            continue
+        coverage = min((int(fields[7]) - int(fields[6]) + 1) / lengths[query],
+                       (int(fields[9]) - int(fields[8]) + 1) / lengths[target])
+        key = tuple(sorted((query, target)))
+        if coverage >= min_coverage and bits > pairs.get(key, (float('-inf'),))[0]:
+            pairs[key] = (bits, round(coverage, 4))
+    return pairs
+
+
 def pair_scores(
     clustering: dict,
     labels:     dict,

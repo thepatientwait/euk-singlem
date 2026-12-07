@@ -69,11 +69,15 @@ homology_trial:
   plm:                          # Plover's Foldseek link thresholds (reformat_plm_clusters.py)
     max_evalue: 1.0e-8
     min_bits:   200
+  # a Foldseek pair also needs its alignment to cover this share of both representatives; each value gets its own
+  # deep families (2026-12-07: without it, single linkage put 60% of the trial's proteins in one component)
+  pair_coverage: [0.5, 0.8]
   hmm:                          # Plover's HMM merge thresholds
     min_score:    10
     max_evalue:   1.0e-6
     min_coverage: 0.35
   attach_min_core_species: 3    # a core cluster spans >= this many species; smaller ones are satellites
+  merge_max_shared_species: 1   # cores merge only if they share <= this many species (orthologs split by lineage)
   usc:                          # universal single-copy: in >= min_species of the organisms, one copy in >= min_single
     min_species: 0.8
     min_single:  0.9
