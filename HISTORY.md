@@ -431,3 +431,16 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
 - The latest homology-trial log (`marker_discovery/.snakemake/log/2026-12-04T140940.048317.snakemake.log`) showed repeated `homology_mmseqs` failures (`align2clust` died); the user terminated the run at 5/18 completed steps. The retry-enabled run has not yet been tested.
 - Documented the policy in `marker_discovery/README.md`; the user can rerun the homology trial to exercise it.
 
+
+## 34. Homology trial fine level on deigo; memory cap (Dec 7)
+
+- First runs on deigo (OIST) with `phd/machines/oist` (deigo jobs + saion GPU jobs). MMseqs2 20 failed every
+  `--cluster-mode 1` setting (Linclust2's `align2clust`); the aqua-side pin to MMseqs2 17 (982da4a) fixed it once the
+  `homology` env was reinstalled. A Ctrl-C did not cancel the submitted jobs (profile bug, fixed in phd `3c26b91`), so
+  two old jobs clashed with a rerun's and deleted two outputs; rerun recovered them.
+- Result (`outputs/homology_trial/summary.tsv`, 15 OrthoDB species, 173,514 labelled genes, 227 USC OGs in OrthoDB):
+  no setting is close to OrthoDB. Best USC recovery 76 of 227 (m0_c0.5_id0.0_s7.5, 59,742 groups, pair precision
+  0.18, recall 0.48); Plover's own setting (m1_c0.8_id0.0_s4) 33 of 227, precision 0.12, recall 0.36. Connected
+  component at coverage 0.5 builds a 24,846-gene cluster (precision 0.002). Fine clusters split cross-eukaryote
+  orthologs, which is what the deep level is for; it is off since the giant supercluster on aqua.
+- Retry memory capped at 500 GB (`MAX_MEM_MB`): deigo compute nodes have 512 GB.

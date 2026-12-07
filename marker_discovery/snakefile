@@ -30,6 +30,9 @@ SEARCH          = config['search']
 FULL            = config['orthofinder']
 RETRIES         = 2
 MAX_RUNTIME     = 2880
+# largest request a deigo compute node can take (512 GB nodes); without it a retry of the 500 GB orthofinder job
+# would ask for 1 TB and sit in the queue for ever. Fits aqua too (orthofinder already asks for 500 GB there)
+MAX_MEM_MB      = 500000
 
 
 def env(name):
@@ -38,8 +41,8 @@ def env(name):
 
 
 def retry_memory(base_mem_mb, attempt):
-    """Double the memory request after each failed attempt."""
-    return int(base_mem_mb * 2 ** (attempt - 1))
+    """Double the memory request after each failed attempt, up to what one node holds."""
+    return int(min(base_mem_mb * 2 ** (attempt - 1), MAX_MEM_MB))
 
 
 def retry_runtime(base_minutes, attempt):
