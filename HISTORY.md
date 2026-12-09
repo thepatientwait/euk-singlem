@@ -523,3 +523,14 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
   inputs/README.md); novelty weights beyond the "no order = 5" rule; completeness/contamination filters for MAG-like
   EukProt sets.
 - OrthoDB and EukProt downloads are rules (`fetch_orthodb`, `fetch_eukprot`, datacp partition) so deigo fetches its own.
+
+## 39. Outputs to /bucket on deigo (Dec 9, deigo)
+
+- Every job's /flash outputs move to /bucket (same path under /bucket/SzollosiU/joshua-mitchell) when it succeeds and
+  are left as links (phd `machines/deigo/to_bucket.sh`, run by the `serpent` profile); `bucket_sweep` in
+  config.deigo.yaml moves the rest of `out_dir` (OrthoFinder's search results) in a datacp job after a successful run.
+- Tested with a toy workflow through the profile (copy, links read on compute nodes, failed copy fails and retries the
+  job, forced rerun overwrites bucket, sweep) and OrthoFinder -op / search / -b on 5 x 150 proteins with
+  prepare_search's outputs as links. n50 dry run: 67 jobs.
+- A rule that rewrites an undeclared file in place after the sweep needs `rm -f` first (bucket is read-only on
+  compute nodes): `search` if it reruns without `prepare_search`.

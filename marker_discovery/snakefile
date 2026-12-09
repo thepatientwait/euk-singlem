@@ -101,6 +101,12 @@ wildcard_constraints:
 
 localrules: all, map_all, download_taxdump
 
+# deigo: each job's outputs go to /bucket when it finishes (machines/oist/submit.py); after a successful run a datacp
+# job moves what rules write without declaring it (OrthoFinder's search results, ...). Unset on aqua.
+onsuccess:
+    if config.get('bucket_sweep'):
+        shell(f'srun -p datacp -A allstudents -c 4 --mem 16000 -t 1440 {config["bucket_sweep"]} {OUT}')
+
 
 rule all:
     input:

@@ -6,3 +6,6 @@ eukprot_dir:    /flash/SzollosiU/joshua-mitchell/data/eukprot_v3
 # homology trial or the clustering. Bring it over by git (small table) when that step runs here.
 # outputs on /flash (home is 50 GB); logs/ and benchmarks/ stay next to the snakefile (small)
 out_dir:        /flash/SzollosiU/joshua-mitchell/euk-singlem/marker_discovery/outputs
+# /flash only holds what jobs write: each job's outputs move to /bucket (same path under /bucket/SzollosiU/joshua-mitchell)
+# and become links; this script sweeps the rest at the end of a successful run (machines/deigo/README.md)
+bucket_sweep:   /home/j/joshua-mitchell/phd/machines/deigo/to_bucket.sh
