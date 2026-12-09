@@ -33,6 +33,20 @@ MAX_RUNTIME     = 2880
 # largest request a deigo compute node can take (512 GB nodes); without it a retry of the 500 GB orthofinder job
 # would ask for 1 TB and sit in the queue for ever. Fits aqua too (orthofinder already asks for 500 GB there)
 MAX_MEM_MB      = 500000
+# public inputs (OrthoDB v12 = odb12v2, EukProt v3): file -> md5 ('-' = not published, curl checks the size only)
+ORTHODB_URL     = 'https://data.orthodb.org/v12/download/odb_data_dump'
+ORTHODB_FILES   = {
+    'odb12v2_og_aa_fasta.gz':        '136f52c3d05338b265208165bf5d0b70',
+    'odb12v2_OG2genes.tab.gz':       '114aff25bada054976b9712dc7668c9b',
+    'odb12v2_species.tab.gz':        '-',
+    'odb12v2_level2species.tab.gz':  '-',
+    'odb12v2_levels.tab.gz':         '-',
+}
+# EukProt v3 on figshare (article 12417881): file -> (download id, md5)
+EUKPROT_FILES   = {
+    'EukProt_proteins.v03.2021_11_22.tgz':             (34434377, '99f37f8b75451e5b81162df53b2ed006'),
+    'EukProt_included_data_sets.v03.2021_11_22.txt':   (34436246, 'f8599a2db3c95ff322e7dd9cb50fbde7'),
+}
 
 
 def env(name):
@@ -81,7 +95,9 @@ def search_minutes(wildcards, input, attempt):
 wildcard_constraints:
     organism = r'\d+_\d+',
     eukprot  = r'EP\d+',
-    index    = r'\d+'
+    index    = r'\d+',
+    orthodb_file = '|'.join(ORTHODB_FILES),
+    eukprot_file = '|'.join(EUKPROT_FILES)
 
 localrules: all, map_all, download_taxdump
 
@@ -96,6 +112,50 @@ rule all:
 ###########
 # species #
 ###########
+
+rule fetch_orthodb:
+    """One OrthoDB v12 download file (resumable; a finished file is checked against its md5)."""
+    output:
+        ORTHODB / '{orthodb_file}'
+    params:
+        url = lambda wildcards: f'{ORTHODB_URL}/{wildcards.orthodb_file}',
+        md5 = lambda wildcards: ORTHODB_FILES[wildcards.orthodb_file]
+    log:
+        'logs/fetch_orthodb/{orthodb_file}.log'
+    retries: RETRIES
+    resources:
+        slurm_partition = 'datacp',
+        mem_mb          = 4000,
+        runtime         = 1440
+    shell:
+        """
+        exec > {log} 2>&1
+        curl -fsSL --retry 10 --retry-delay 30 -C - -o {output} {params.url}
+        if [ {params.md5} != - ]; then echo "{params.md5}  {output}" | md5sum -c -; fi
+        """
+
+
+rule fetch_eukprot:
+    """One EukProt v3 file from figshare (resumable; checked against its md5)."""
+    output:
+        EUKPROT / '{eukprot_file}'
+    params:
+        url = lambda wildcards: f'https://ndownloader.figshare.com/files/{EUKPROT_FILES[wildcards.eukprot_file][0]}',
+        md5 = lambda wildcards: EUKPROT_FILES[wildcards.eukprot_file][1]
+    log:
+        'logs/fetch_eukprot/{eukprot_file}.log'
+    retries: RETRIES
+    resources:
+        slurm_partition = 'datacp',
+        mem_mb          = 4000,
+        runtime         = 1440
+    shell:
+        """
+        exec > {log} 2>&1
+        curl -fsSL --retry 10 --retry-delay 30 -C - -o {output} {params.url}
+        echo "{params.md5}  {output}" | md5sum -c -
+        """
+
 
 rule download_taxdump:
     """Current NCBI taxonomy (the May 2023 copy in ~/.taxonkit misses thousands of taxids)."""

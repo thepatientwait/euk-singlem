@@ -1,5 +1,5 @@
 # deigo (OIST) overrides: `--configfile config.deigo.yaml` on top of config.yaml (machines/deigo/README.md).
-# Public inputs fetched on deigo by machines/deigo/fetch_public_data.sh (same versions as aqua), not copied from aqua.
+# Public inputs are fetched on deigo by the workflow (rules fetch_orthodb, fetch_eukprot; same versions as aqua), not copied from aqua.
 orthodb_dir:    /flash/SzollosiU/joshua-mitchell/data/orthodb_v12
 eukprot_dir:    /flash/SzollosiU/joshua-mitchell/data/eukprot_v3
 # our_genomes (annotation_workflow genomes.tsv) is aqua-only: only the extra_proteomes proposal reads it, not the

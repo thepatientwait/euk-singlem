@@ -1,6 +1,7 @@
 """
-Pick the discovery species: 2-5 per phylum (class, order or the clade below Eukaryota where NCBI has no phylum),
-spread over classes and orders, from OrthoDB proteomes and EukProt data sets of species OrthoDB lacks.
+Pick the discovery species: 2-5 per order, spread over families and genera, from OrthoDB proteomes and EukProt data
+sets of species OrthoDB lacks. Species NCBI has no order for (unclassified protists, unranked clades) are grouped
+by their class, phylum or clade and get the maximum: novel and rare lineages are weighted up, not down.
 """
 # imports
 # -------
@@ -68,7 +69,8 @@ def main():
         groups[group_of(candidate['lin'])].append(candidate)
 
     logger.info('Picking species in %d groups...', len(groups))
-    picked = [(group, member) for group, members in groups.items() for member in pick_group(members, MIN_PER, MAX_PER)]
+    picked = [(group, member) for group, members in groups.items() for member in pick_group(
+        members, MIN_PER if group[0] == 'order' else MAX_PER, MAX_PER)]
     ours   = our_genomes_per_group(OUR_GENOMES, taxonomy)
 
     with open(OUT, 'w', newline='') as handle:

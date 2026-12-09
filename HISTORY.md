@@ -502,3 +502,24 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
   median ortholog ~0.24 of self, closest outsider ~0.10. Whole-protein scores; the read window needs a simulation
   once windows are chosen. One trial USC member was a 108 aa fragment contained in an 824 aa paralog (no CD-HIT in
   the trial; the real run has it).
+
+## 38. Core-and-assign test; picker per order for all eukaryotes; download rules (Dec 9)
+
+- Core-and-assign on the 15-species trial (8 core + 7 assigned; `--assign` needs MSA trees in the core too, so all
+  three runs use `-M msa`): 15 + 27 min = 42 min, 4.6 CPU-h, ~4 GB; the full MSA run 40 min, 4.6 CPU-h. No CPU saving
+  at 15 species (assign rebuilds every gene tree). Agreement with the full MSA run: core-core precision 0.80 / recall
+  0.72, assigned-core 0.68 / 0.50, assigned-assigned 0.62 / 0.39; 17.8k genes of the assigned species stay unassigned
+  (full run 12.9k). OrthoDB USC OGs recovered (of 208): dendroblast 130, full MSA 133, core-and-assign 138
+  (precision 0.17, recall 0.48, OGs intact 0.66). MSA trees do not change the clustering much; dendroblast is the route.
+- Why 62-64% of OrthoDB's USC OGs are recovered: 70 of 75 misses are whole OGs inside a cluster that also holds
+  paralogous OGs (48-54 with > 2 copies in a species); only 8-10 are split. OrthoFinder's root HOGs only split
+  pre-root duplications. Not pursued (the paralog_risk table flags these).
+- Scope is all eukaryotes, so `pick_species` now groups by order (else class, phylum or the clade below Eukaryota),
+  2-5 per order growing with its families, spread over families then genera; groups with no NCBI order (unclassified
+  protists) get 5. Proposal: 1,501 species (1,092 OrthoDB, 409 EukProt; Metazoa 529, Fungi 367, plants 157, 657 order
+  groups) is now `discovery_species.tsv`. Search estimate ~17k CPU-h; the single OrthoFinder job is unmeasured beyond
+  15 species, so `species_scaling/n{50,150,300}.tsv` (every k-th row) go first, each with its own `out_dir`.
+- Not done: our own genomes (unclassified protists with BUSCO-tree taxonomy) as candidates (they need proteomes, see
+  inputs/README.md); novelty weights beyond the "no order = 5" rule; completeness/contamination filters for MAG-like
+  EukProt sets.
+- OrthoDB and EukProt downloads are rules (`fetch_orthodb`, `fetch_eukprot`, datacp partition) so deigo fetches its own.

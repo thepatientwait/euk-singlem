@@ -8,8 +8,9 @@ import gzip
 
 # constants
 # ---------
-# ranks kept from a lineage: group_of() needs phylum/class/order, species dedups OrthoDB's _0/_1 organisms
-KEPT_RANKS      = ('species', 'order', 'class', 'phylum', 'kingdom')
+# ranks kept from a lineage: group_of() needs order/class/phylum, pick_group() spreads over family and genus, species
+# dedups OrthoDB's _0/_1 organisms
+KEPT_RANKS      = ('species', 'genus', 'family', 'order', 'class', 'phylum', 'kingdom')
 
 # EukProt data types, best first: genomes give one protein per gene, transcriptomes add isoforms and fragments
 EUKPROT_RANK    = {
@@ -79,9 +80,9 @@ def lineage(
 def group_of(
     lin:        dict,
     ) ->        tuple:
-    """(rank, taxid) a species is grouped by: phylum, else class, else order, else the node below Eukaryota."""
+    """(rank, taxid) a species is grouped by: order, else class, else phylum, else the node below Eukaryota."""
 
-    for group_rank in ('phylum', 'class', 'order'):
+    for group_rank in ('order', 'class', 'phylum'):
         if group_rank in lin:
             return group_rank, lin[group_rank]
 
@@ -95,10 +96,10 @@ def pick_group(
     min_per:    int,
     max_per:    int,
     ) ->        list:
-    """Pick 2-5 species of one group: an unused class first, then an unused order, then the best remaining.
+    """Pick min_per..max_per species of one group: an unused family first, then an unused genus, then the best remaining.
 
     Members are dicts with 'lin', 'taxid' and 'sort_key' (lower is better). One per species: OrthoDB has some
-    species twice (_0 and _1 organisms). The number picked grows with the orders in the group, between the limits.
+    species twice (_0 and _1 organisms). The number picked grows with the families in the group, between the limits.
     """
 
     best_per_species = {}
@@ -106,18 +107,18 @@ def pick_group(
         best_per_species.setdefault(member['lin'].get('species', member['taxid']), member)
     candidates = sorted(best_per_species.values(), key=lambda m: m['sort_key'])
 
-    n_orders = len({m['lin'].get('order', m['taxid']) for m in candidates})
-    n_pick   = min(len(candidates), max(min_per, min(max_per, n_orders)))
+    family   = lambda m: m['lin'].get('family', m['lin'].get('genus', m['taxid']))
+    genus    = lambda m: m['lin'].get('genus', m['taxid'])
+    n_pick   = min(len(candidates), max(min_per, min(max_per, len({family(m) for m in candidates}))))
 
-    chosen, classes, orders = [], set(), set()
+    chosen, families, genera = [], set(), set()
     while len(chosen) < n_pick:
-        rest      = [m for m in candidates if m not in chosen]
-        new_class = [m for m in rest if m['lin'].get('class', m['lin'].get('order')) not in classes]
-        new_order = [m for m in rest if m['lin'].get('order', m['taxid']) not in orders]
-        member    = (new_class or new_order or rest)[0]
+        rest   = [m for m in candidates if m not in chosen]
+        member = next((m for m in rest if family(m) not in families), None) \
+                 or next((m for m in rest if genus(m) not in genera), rest[0])
         chosen.append(member)
-        classes.add(member['lin'].get('class', member['lin'].get('order')))
-        orders.add(member['lin'].get('order', member['taxid']))
+        families.add(family(member))
+        genera.add(genus(member))
 
     return chosen
 

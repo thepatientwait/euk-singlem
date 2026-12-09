@@ -18,6 +18,8 @@ taxdump_url:    https://ftp.ncbi.nlm.nih.gov/pub/taxonomy/taxdump.tar.gz
 pick:
   core_min_species: 5000    # near-universal OGs: in >= 5,000 of v12's 5,952 eukaryote organisms (1,258 OGs)
   min_core_share:   0.7     # OrthoDB proteomes with fewer of those rank after EukProt sets
+  # per order (2026-12-09: all eukaryotes, so a 'universal' marker is tested across the whole tree); grows with the
+  # families in the order. Groups with no NCBI order (unclassified protists) get max_per_group
   min_per_group:    2
   max_per_group:    5
 

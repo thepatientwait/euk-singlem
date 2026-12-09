@@ -24,15 +24,21 @@ def member(taxid, score):
 
 class TestDiscoveryLib(unittest.TestCase):
     def test_group_of(self):
-        self.assertEqual(group_of(lineage('s1', PARENT, RANK, {})), ('phylum', 'P'))
-        # no phylum, class or order: the node directly below Eukaryota
+        self.assertEqual(group_of(lineage('s1', PARENT, RANK, {})), ('order', 'O1'))
+        # no order, class or phylum: the node directly below Eukaryota
         self.assertEqual(group_of(lineage('s5', PARENT, RANK, {})), ('clade', 'X'))
 
-    def test_spreads_over_classes_then_orders(self):
-        # s1 and s2 (same order) score best, but the second pick must come from the other class
-        members = [member('s1', 10), member('s2', 9), member('s3', 5), member('s4', 1)]
-        picked  = [m['taxid'] for m in pick_group(members, min_per=2, max_per=5)]
-        self.assertEqual(picked, ['s1', 's4', 's3'])
+    def test_spreads_over_families_then_genera(self):
+        # f1: s1, s2 (genus g1), s3 (g2); f2: s4. s1 and s2 score best, but the second pick must be the other family
+        members = []
+        for taxid, score, family, genus in (('s1', 10, 'f1', 'g1'), ('s2', 9, 'f1', 'g1'), ('s3', 5, 'f1', 'g2'), ('s4', 1, 'f2', 'g3')):
+            m = member(taxid, score)
+            m['lin'].update(family=family, genus=genus)
+            members.append(m)
+        picked = [m['taxid'] for m in pick_group(members, min_per=2, max_per=5)]
+        self.assertEqual(picked, ['s1', 's4'])      # 2 families -> 2 species
+        picked = [m['taxid'] for m in pick_group(members, min_per=3, max_per=5)]
+        self.assertEqual(picked, ['s1', 's4', 's3'])  # third: unused genus before the better s2
 
     def test_one_per_species(self):
         members = [member('s1', 10), member('s1', 9)]
