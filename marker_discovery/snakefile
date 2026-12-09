@@ -89,7 +89,8 @@ localrules: all, map_all, download_taxdump
 rule all:
     input:
         f'{OF_RESULTS}/Orthogroups/Orthogroups.tsv',
-        f'{OF_RESULTS}/Species_Tree/SpeciesTree_rooted_node_labels.txt'
+        f'{OF_RESULTS}/Species_Tree/SpeciesTree_rooted_node_labels.txt',
+        f'{OUT}/markers/paralog_risk.tsv'
 
 
 ###########
@@ -300,6 +301,30 @@ rule orthofinder:
         exec > {log} 2>&1
         orthofinder -b {OF_WORKING} -M {params.method} -t {threads} -a {threads} -y
         """
+
+
+rule paralog_risk:
+    """Paralog risk of the universal single-copy orthogroups (config['usc']), the marker candidates, from OrthoFinder's
+    DIAMOND all-vs-all: how close each member's nearest gene outside its group comes to its orthologs."""
+    input:
+        orthogroups = rules.orthofinder.output.orthogroups
+    output:
+        risk = f'{OUT}/markers/paralog_risk.tsv'
+    params:
+        working = OF_WORKING,
+        usc     = config['usc']
+    threads: 16
+    log:
+        'logs/paralog_risk.log'
+    benchmark:
+        'benchmarks/paralog_risk.tsv'
+    retries: RETRIES
+    resources:
+        # trial (15 species, 301 groups): 3 s; at ~300 species the all-vs-all is ~400x larger
+        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(240, attempt)
+    script:
+        'scripts/paralog_risk.py'
 
 
 # mapping extra proteomes onto OrthoDB OGs (uses rules above, so included last)

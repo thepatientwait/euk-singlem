@@ -5,8 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
-from homology_lib import (attach, components, dominant, foldseek_pairs, merge_and_attach, merge_cores,
-                         pair_scores, universal_single_copy)
+from homology_lib import (attach, components, dominant, foldseek_pairs, group_risk, merge_and_attach,
+                         merge_cores, orthofinder_groups, pair_scores, universal_single_copy)
 
 
 class TestAttach(unittest.TestCase):
@@ -15,6 +15,12 @@ class TestAttach(unittest.TestCase):
         edges   = [('rpb1', 'rpa1', 80.0), ('giardia', 'rpa1', 30.0), ('rpb1', 'giardia', 50.0)]
         self.assertEqual(attach(species, edges, 3),
                          {'rpb1': 'rpb1', 'rpa1': 'rpa1', 'giardia': 'rpb1', 'lonely': 'lonely'})
+
+    def test_satellite_adding_a_second_copy_stays_apart(self):
+        species = {'core': {'a', 'b', 'c'}, 'stray': {'a'}, 'giardia': {'g'}, 'giardia2': {'g'}}
+        edges   = [('stray', 'core', 90.0), ('giardia', 'core', 50.0), ('giardia2', 'core', 40.0)]
+        self.assertEqual(attach(species, edges, 3),
+                         {'core': 'core', 'stray': 'stray', 'giardia': 'core', 'giardia2': 'giardia2'})
 
     def test_single_linkage_would_merge_them(self):
         roots = components(['rpb1', 'rpa1', 'giardia'], [('rpb1', 'rpa1'), ('giardia', 'rpa1')])
@@ -62,6 +68,14 @@ class TestFoldseekPairs(unittest.TestCase):
         self.assertEqual(foldseek_pairs(lines[:1], self.lengths, 1e-8, 200, 0.5), {})
 
 
+class TestOrthofinderGroups(unittest.TestCase):
+    def test_orthogroups_and_hogs(self):
+        orthogroups = ['Orthogroup\ta\tb\n', 'OG0\ta:1, a:2\tb:1\n', 'OG1\t\tb:2\n']
+        self.assertEqual(orthofinder_groups(iter(orthogroups)), {'a:1': 'OG0', 'a:2': 'OG0', 'b:1': 'OG0', 'b:2': 'OG1'})
+        hogs = ['HOG\tOG\tGene Tree Parent Clade\ta\tb\n', 'N0.HOG0\tOG0\tn1\ta:1\tb:1\n']
+        self.assertEqual(orthofinder_groups(iter(hogs)), {'a:1': 'N0.HOG0', 'b:1': 'N0.HOG0'})
+
+
 class TestScores(unittest.TestCase):
     labels = {'a:1': 'og1', 'b:1': 'og1', 'a:2': 'og2', 'b:2': 'og2'}
 
@@ -77,7 +91,25 @@ class TestScores(unittest.TestCase):
     def test_universal_single_copy(self):
         clustering = {'a:1': 'c1', 'b:1': 'c1', 'a:2': 'c2', 'a:3': 'c2', 'b:2': 'c2', 'a:4': 'c3'}
         # c2 has two copies in a; c3 is in one of two species
-        self.assertEqual(universal_single_copy(clustering, 2, 0.8, 0.9), {'c1'})
+        self.assertEqual(universal_single_copy(clustering, 2, 0.8, 0.9, 2), {'c1'})
+
+    def test_copy_cap(self):
+        # 9 of 10 species single-copy, the tenth with 3 copies: passes the share, fails a cap of 2
+        clustering = {f's{i}:1': 'c' for i in range(10)} | {'s0:2': 'c', 's0:3': 'c'}
+        self.assertEqual(universal_single_copy(clustering, 10, 0.8, 0.9, 3), {'c'})
+        self.assertEqual(universal_single_copy(clustering, 10, 0.8, 0.9, 2), set())
+
+
+class TestGroupRisk(unittest.TestCase):
+    def test_paralog_above_the_median_ortholog(self):
+        # a:1's orthologs score 50 and 20 of its 100 self bits; paralog a:9 (same species, another group) scores 60
+        members = ['a:1', 'b:1', 'c:1']
+        group   = {'a:1': 'g', 'b:1': 'g', 'c:1': 'g', 'a:9': 'p'}
+        hits    = {'a:1': {'a:1': 100, 'b:1': 50, 'c:1': 20, 'a:9': 60},
+                   'b:1': {'b:1': 100, 'a:1': 50, 'c:1': 40}, 'c:1': {'c:1': 100, 'a:1': 20, 'b:1': 40}}
+        risk    = group_risk(members, hits, group)
+        self.assertEqual((risk['outsider_above_weakest'], risk['outsider_above_median']), (1, 1))
+        self.assertEqual((risk['closest_outsider'], risk['outsider'], risk['outsider_same_species']), (0.6, 'a:9', True))
 
 
 if __name__ == '__main__':

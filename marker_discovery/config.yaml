@@ -47,6 +47,14 @@ mapping:
   threads:        8
   cpu_s_per_pair: 2.8e-8      # measured 2026-11-27: two ~10k-protein proteomes against 2.1M references, ~12 CPU-min each
 
+# universal single-copy (USC) groups, the marker candidates: in >= min_species of the species, one copy in >= min_single
+# of those, and no species with more than max_copies (2026-12-09: without it a trial group passed with 41 Arabidopsis
+# copies)
+usc:
+  min_species: 0.8
+  min_single:  0.9
+  max_copies:  2
+
 homology_trial:
   # one or two per major group, incl. fast-evolving ones (Giardia, Trichomonas, Plasmodium, Tetrahymena) and old
   # paralog sets that should stay apart; OrthoDB v12 organisms, so their Eukaryota OGs can score the clusterings
@@ -78,6 +86,3 @@ homology_trial:
     min_coverage: 0.35
   attach_min_core_species: 3    # a core cluster spans >= this many species; smaller ones are satellites
   merge_max_shared_species: 1   # cores merge only if they share <= this many species (orthologs split by lineage)
-  usc:                          # universal single-copy: in >= min_species of the organisms, one copy in >= min_single
-    min_species: 0.8
-    min_single:  0.9

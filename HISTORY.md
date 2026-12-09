@@ -464,3 +464,41 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
   variants may be sparse. Dry run: 15 mmseqs (_cm1) + 2 pairs + 2 hmm + 2 families + evaluate.
 - Stage 2 command (marker_discovery/): `~/.pixi/bin/pixi run --frozen snakemake homology_trial --profile
   ~/git/hpc_scripts/snakemake_configs/aqua --use-conda --rerun-triggers mtime`.
+
+## 36. Why OrthoDB's USC OGs are missed; satellites may not add a second copy (Dec 8, aqua)
+
+- Stage 2 scored (summary.tsv, 12-08): merge beat fine and linkage; best `deep_merge_hmm_c0.5` 190 USC groups / 78 of
+  227 OrthoDB USC OGs (`_cm1`: 182 / 93). Single linkage: 100 / 45, precision 0.0002.
+- Where the 227 went (merge hmm c0.5): 78 recovered, 20 whose largest piece is USC but < 90% of the OG, 77 intact but
+  in a multi-copy cluster (~60 old paralog families lumped by the fine level: 3+ OGs, 4+ species multi-copy; ~25 one
+  or two stray genes), 52 split by lineage (33 of fine's 73 splits had no Foldseek pair between the two largest pieces).
+  The deep step broke 17 (recovered or split -> multi-copy): satellites attached even when adding a second copy.
+- Fix: `attach` skips a satellite that shares a species with its best core's family (best scores first);
+  `summary.tsv` gains `usc_orthodb_main_piece`. Rerun from the stage-2 inputs (scratch): merge foldseek c0.5
+  280 USC / 101 recovered / 122 main piece, precision 0.180 (fine 0.182); `_cm1` 236 / 101 / 112. Foldseek evidence
+  now beats HMM (hmm c0.5: 216 / 89): the species check does the filtering the HMM did. Largest family = fine's.
+- Not done: splitting the lumped paralog families (gene trees / OrthoFinder, or a stricter recluster of multi-copy
+  clusters), now the largest loss.
+- OrthoFinder on the trial proteomes for comparison (user, 12-08; goal restated: gene sets that maximise phylogenetic
+  resolution, not true orthologs; lumped paralogs may be a useful flag for profiling): `homology_orthofinder`
+  (snakefile's settings: dendroblast, -y; 16 threads, 32 GB) and `orthofinder_og` in summary.tsv. OrthoFinder 3.2
+  writes the root HOGs as Orthogroups.tsv (no N0.tsv) and OrthoDB's ':' as '_'. Checked on 15 x 300 proteins.
+
+## 37. OrthoFinder beats the Plover-style route; USC copy cap; paralog risk (Dec 9, aqua)
+
+- Trial run 12-08 (log `2026-12-08T164653`, 6 h, no errors; OrthoFinder 16 min, 1.3 GB). Before the cap: OrthoFinder
+  337 USC groups / 144 of 227 OrthoDB USC OGs recovered (149 main piece), precision 0.15, OGs intact 0.72; best deep
+  (merge foldseek c0.5) 280 / 101 / 122, precision 0.18. OrthoFinder splits only 7 OGs (deep: 46); both lump ~60-70
+  (OrthoFinder 3.2's Orthogroups.tsv = root HOGs, splitting only pre-root duplications). Usable in both 99, only
+  OrthoFinder 50, only deep 23. Recommended: OrthoFinder as the main route, Plover-style code kept as optional.
+- Goal restated (user): gene sets that maximise phylogenetic resolution, not true orthologs; lumped paralogs are a
+  useful flag, since paralogs confound profiling.
+- USC rule: `usc` moved to the top of config.yaml, with `max_copies: 2` (a trial group passed with 41 Arabidopsis
+  copies, as the 10% multi-copy allowance had no cap). Rescored (scratch, summary.tsv not rerun): OrthoDB's own USC
+  OGs 227 -> 208; OrthoFinder 301 / 130 / 133; deep merge foldseek 250 / 93 / 107; fine 151 / 73 / 86.
+- Paralog risk (`paralog_risk` rule after `orthofinder`, in `all`; scripts/paralog_risk.py, homology_lib.group_risk):
+  per USC member, its closest outsider's DIAMOND bits vs its orthologs', as shares of its self bits, from OrthoFinder's
+  own Blast files. Trial: 55 of 301 groups have a member whose closest outsider beats its median ortholog; typical
+  median ortholog ~0.24 of self, closest outsider ~0.10. Whole-protein scores; the read window needs a simulation
+  once windows are chosen. One trial USC member was a 108 aa fragment contained in an 824 aa paralog (no CD-HIT in
+  the trial; the real run has it).

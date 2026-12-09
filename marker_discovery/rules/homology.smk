@@ -5,6 +5,7 @@
 #         both proteins) and checked by HMM, joined by single linkage (Plover) or by merging cores and attaching
 #         satellites (homology_families.py). Plover's superclusters were dropped on 2026-12-07: in eukaryotes they
 #         chained 60% of the proteins into one component.
+#   orthofinder: the snakefile's OrthoFinder run (gene trees, HOGs) on the same proteomes, for comparison
 # Target: homology_trial (outputs/homology_trial/summary.tsv).
 
 ############
@@ -28,6 +29,10 @@ DEEP_SETTINGS   = TRIAL['deep_from']
 DEEP_VARIANTS   = [(method, evidence, coverage) for evidence in ('foldseek', 'hmm')
                    for coverage in TRIAL['pair_coverage'] for method in ('linkage', 'merge')]
 DEEP_NAMES      = [f'{method}_{evidence}_c{coverage}' for method, evidence, coverage in DEEP_VARIANTS]
+OF_TRIAL        = f'{HOM}/orthofinder/Results_trial'
+# OrthoFinder table of each group level scored; in 3.2 Orthogroups.tsv holds the root (N0) HOGs, so old paralogs
+# are already split by the gene trees, and no N0.tsv is written
+OF_TABLES       = {'og': f'{OF_TRIAL}/Orthogroups/Orthogroups.tsv'}
 
 
 def mmseqs_options(wildcards):
@@ -263,19 +268,70 @@ rule homology_families:
         '../scripts/homology_families.py'
 
 
+rule homology_orthofinder:
+    """OrthoFinder on the trial proteomes, as the snakefile runs it on the picked species (tree method, -y)."""
+    input:
+        proteomes = rules.homology_proteomes.output.proteomes
+    output:
+        tables = list(OF_TABLES.values())
+    params:
+        method  = FULL['tree_method'],
+        out_dir = f'{HOM}/orthofinder'
+    threads: 16
+    log:
+        'logs/homology/orthofinder.log'
+    benchmark:
+        'benchmarks/homology/orthofinder.tsv'
+    conda:
+        env('orthofinder')
+    retries: RETRIES
+    resources:
+        mem_mb  = lambda wildcards, attempt: retry_memory(32000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(360, attempt)
+    shell:
+        """
+        exec > {log} 2>&1
+        # OrthoFinder wants a fresh results folder, and its own folder of inputs
+        rm -rf {params.out_dir}
+        tmp=$(mktemp -d)
+        ln -s $(realpath {input.proteomes}) $tmp/
+        orthofinder -f $tmp -o {params.out_dir} -n trial -M {params.method} -t {threads} -a {threads} -y
+        rm -r $tmp
+        """
+
+
+rule homology_orthofinder_families:
+    """One OrthoFinder group level as a clustering (family, gene)."""
+    input:
+        table    = lambda wildcards: OF_TABLES[wildcards.level],
+        proteome = rules.homology_pool.output.pooled
+    output:
+        families = f'{HOM}/orthofinder/families_{{level}}.tsv'
+    wildcard_constraints:
+        level = '|'.join(OF_TABLES)
+    retries: RETRIES
+    resources:
+        mem_mb  = lambda wildcards, attempt: retry_memory(4000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(10, attempt)
+    script:
+        '../scripts/orthofinder_families.py'
+
+
 rule homology_evaluate:
     """Every clustering scored against OrthoDB v12 Eukaryota OGs."""
     input:
         labels      = rules.homology_labels.output.labels,
         clusterings = [f'{HOM}/fine/{setting}/clusters.tsv' for setting in SETTINGS]
                     + [f'{HOM}/deep/{setting}/families_{name}.tsv' for setting in DEEP_SETTINGS for name in DEEP_NAMES]
+                    + [f'{HOM}/orthofinder/families_{level}.tsv' for level in OF_TABLES]
     output:
         summary = f'{HOM}/summary.tsv'
     params:
         names     = [f'fine_{setting}' for setting in SETTINGS]
-                  + [f'deep_{name}_{setting}' for setting in DEEP_SETTINGS for name in DEEP_NAMES],
+                  + [f'deep_{name}_{setting}' for setting in DEEP_SETTINGS for name in DEEP_NAMES]
+                  + [f'orthofinder_{level}' for level in OF_TABLES],
         n_species = len(TRIAL['organisms']),
-        usc       = TRIAL['usc']
+        usc       = config['usc']
     log:
         'logs/homology/evaluate.log'
     retries: RETRIES

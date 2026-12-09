@@ -51,21 +51,34 @@ def attach(
     cluster_species:    dict,
     edges,
     min_core_species:   int,
+    core_family:        dict = None,
     ) ->                dict:
-    """{cluster: family}: each satellite cluster joins the core it hits best; cores never merge.
+    """{cluster: family}: each satellite cluster joins the family of the core it hits best; cores never merge.
 
-    A core is a cluster in >= min_core_species species. Edges are (a, b, score), undirected. A satellite with no edge
-    to a core stays on its own, so paralogous cores (e.g. the three RNA polymerase large subunits) stay apart while a
-    diverged lineage's copy rejoins its ortholog.
+    A core is a cluster in >= min_core_species species; core_family maps cores to families (default: each its own). A
+    satellite with no edge to a core stays on its own, so paralogous cores (e.g. the three RNA polymerase large
+    subunits) stay apart while a diverged lineage's copy rejoins its ortholog. It also stays on its own if it shares a
+    species with that family (best-scoring satellites first): a second copy is a paralog or a stray, not the lineage's
+    missing ortholog (2026-12-08: unchecked, it broke 17 of OrthoDB's universal single-copy OGs in the trial).
     """
 
     is_core = {cluster: len(species) >= min_core_species for cluster, species in cluster_species.items()}
+    family  = {cluster: (core_family or {}).get(cluster, cluster) for cluster in cluster_species}
     best    = {}
     for a, b, score in edges:
         for satellite, core in ((a, b), (b, a)):
             if not is_core[satellite] and is_core[core] and score > best.get(satellite, (None, float('-inf')))[1]:
                 best[satellite] = (core, score)
-    return {cluster: best[cluster][0] if cluster in best else cluster for cluster in cluster_species}
+    species = collections.defaultdict(set)
+    for cluster, target in family.items():
+        if is_core[cluster]:
+            species[target] |= cluster_species[cluster]
+    for satellite, (core, _) in sorted(best.items(), key=lambda item: (-item[1][1], item[0])):
+        target = family[core]
+        if not species[target] & cluster_species[satellite]:
+            family[satellite]   = target
+            species[target]    |= cluster_species[satellite]
+    return family
 
 
 def merge_cores(
@@ -112,10 +125,9 @@ def merge_and_attach(
     ) ->                dict:
     """{cluster: family}: cores merged (merge_cores), then each satellite joins its best core's family (attach)."""
 
-    edges       = list(edges)
-    core_family = merge_cores(cluster_species, edges, min_core_species, max_shared)
-    attached    = attach(cluster_species, edges, min_core_species)
-    return {cluster: core_family.get(target, target) for cluster, target in attached.items()}
+    edges = list(edges)
+    return attach(cluster_species, edges, min_core_species,
+                  merge_cores(cluster_species, edges, min_core_species, max_shared))
 
 
 def foldseek_pairs(
@@ -188,12 +200,61 @@ def universal_single_copy(
     n_species:      int,
     min_species:    float,
     min_single:     float,
+    max_copies:     int,
     ) ->            set:
-    """Clusters in >= min_species of the species, with one copy in >= min_single of the species they are in."""
+    """Clusters in >= min_species of the species, with one copy in >= min_single of the species they are in and no
+    more than max_copies in any."""
 
     copies = collections.defaultdict(collections.Counter)
     for gene, cluster in clustering.items():
         copies[cluster][species_of(gene)] += 1
     return {cluster for cluster, per_species in copies.items()
             if len(per_species) >= min_species * n_species
-            and sum(n == 1 for n in per_species.values()) >= min_single * len(per_species)}
+            and sum(n == 1 for n in per_species.values()) >= min_single * len(per_species)
+            and max(per_species.values()) <= max_copies}
+
+
+def orthofinder_groups(
+    lines,
+    ) ->    dict:
+    """{gene: group} from an OrthoFinder table: Orthogroups.tsv (Orthogroup, species...) or a HOG table such as
+    N0.tsv (HOG, OG, Gene Tree Parent Clade, species...); cells hold comma-separated genes."""
+
+    header  = next(lines).rstrip('\n').split('\t')
+    first   = header.index('Gene Tree Parent Clade') + 1 if 'Gene Tree Parent Clade' in header else 1
+    groups  = {}
+    for line in lines:
+        fields = line.rstrip('\n').split('\t')
+        for cell in fields[first:]:
+            for gene in filter(None, cell.split(', ')):
+                groups[gene] = fields[0]
+    return groups
+
+
+def group_risk(
+    members:    list,
+    hits:       dict,
+    group_of:   dict,
+    ) ->        dict:
+    """Paralog risk of one group from all-vs-all hits ({gene: {other: bits}}, both directions, self hits included).
+
+    Per member, scores are shares of its self-hit bits: its orthologs' (members in other species; no hit = 0) and its
+    closest outsider's (any gene of another group). An outsider above a member's median ortholog means a read of that
+    paralog can look more like the marker than the marker's own typical ortholog does."""
+
+    rows = []
+    for gene in members:
+        own     = hits[gene].get(gene) or max(hits[gene].values(), default=1.0)
+        orth    = sorted(hits[gene].get(o, 0.0) / own for o in members if species_of(o) != species_of(gene))
+        out     = max(((bits / own, other) for other, bits in hits[gene].items() if group_of.get(other) != group_of[gene]),
+                      default=(0.0, ''))
+        rows.append((gene, orth[0], orth[len(orth) // 2], *out))
+    gene, _, _, closest, outsider = max(rows, key=lambda row: row[3])
+    return {'members':                  len(members),
+            'outsider_above_weakest':   sum(row[3] > row[1] for row in rows),
+            'outsider_above_median':    sum(row[3] > row[2] for row in rows),
+            'weakest_ortholog':         round(min(row[1] for row in rows), 3),
+            'median_ortholog':          round(sorted(row[2] for row in rows)[len(rows) // 2], 3),
+            'closest_outsider':         round(closest, 3),
+            'outsider':                 outsider,
+            'outsider_same_species':    bool(outsider) and species_of(outsider) == species_of(gene)}

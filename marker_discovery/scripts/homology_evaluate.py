@@ -32,7 +32,7 @@ OUT             = snakemake.output['summary']
 # an OG is intact, or a cluster pure, when one counterpart holds this share of its genes
 MAJORITY        = 0.9
 COLUMNS         = ['clustering', 'groups', 'largest', 'genes_in_groups_over_500', 'pair_precision', 'pair_recall',
-                   'og_intact', 'cluster_pure', 'usc', 'usc_orthodb_recovered', 'usc_new']
+                   'og_intact', 'cluster_pure', 'usc', 'usc_orthodb_recovered', 'usc_orthodb_main_piece', 'usc_new']
 
 
 # functions
@@ -52,19 +52,22 @@ def score(
     cluster_source  = dominant(labelled, labels, MAJORITY)
     multi_ogs       = [og for og, n in collections.Counter(labels.values()).items() if n > 1]
     multi_clusters  = [c for c, n in collections.Counter(labelled.values()).items() if n > 1]
-    usc             = universal_single_copy(clustering, N_SPECIES, USC['min_species'], USC['min_single'])
+    usc             = universal_single_copy(clustering, N_SPECIES, USC['min_species'], USC['min_single'], USC['max_copies'])
     recovered       = sum(og_home.get(og) in usc for og in orthodb_usc)
+    # also counts OGs whose largest piece is a USC group though a gene or two sit elsewhere: still a usable marker
+    main_piece      = dominant(labels, clustering, 0)
+    near            = sum(main_piece.get(og) in usc for og in orthodb_usc)
     new             = sum(cluster_source.get(cluster) not in orthodb_usc for cluster in usc)
     return [len(sizes), max(sizes.values()), sum(n for n in sizes.values() if n > 500),
             round(precision, 4), round(recall, 4),
             round(sum(og in og_home for og in multi_ogs) / len(multi_ogs), 4),
             round(sum(c in cluster_source for c in multi_clusters) / len(multi_clusters), 4),
-            len(usc), recovered, new]
+            len(usc), recovered, near, new]
 
 
 def main():
     labels      = read_clusters(LABELS)
-    orthodb_usc = universal_single_copy(labels, N_SPECIES, USC['min_species'], USC['min_single'])
+    orthodb_usc = universal_single_copy(labels, N_SPECIES, USC['min_species'], USC['min_single'], USC['max_copies'])
     logger.info('%d labelled genes, %d universal single-copy OrthoDB OGs', len(labels), len(orthodb_usc))
 
     rows = [['orthodb_at2759'] + score(labels, labels, orthodb_usc)]
