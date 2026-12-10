@@ -9,7 +9,7 @@ out_dir:        /flash/SzollosiU/joshua-mitchell/euk-singlem/marker_discovery/ou
 # /flash only holds what jobs write: each job's outputs move to /bucket (same path under /bucket/SzollosiU/joshua-mitchell)
 # and become links; this script sweeps the rest at the end of a successful run (machines/deigo/README.md)
 bucket_sweep:   /home/j/joshua-mitchell/phd/machines/deigo/to_bucket.sh
-# DIAMOND is slower here than on aqua: the n50 search jobs (12-09) took 2.2x config.yaml's per-pair cost, so their time
-# limits (search_minutes) were short and two of 50 timed out
+# search time limits (search_minutes): allocated CPU-s per protein pair, mean of the 50 n50 search jobs (12-09; 62 CPU-h,
+# 0.78M proteins). Higher than config.yaml's 7.6e-8 (aqua): includes DIAMOND's start-up per database and idle threads
 search:
-  cpu_s_per_pair: 1.7e-7
+  cpu_s_per_pair: 3.6e-7
