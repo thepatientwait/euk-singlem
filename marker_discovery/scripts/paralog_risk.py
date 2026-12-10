@@ -45,8 +45,10 @@ def main():
         for line in handle:
             iid, name = line.rstrip('\n').split(': ', 1)
             iid                 = iid.replace('_', ':', 1)
+            # the tables carry only the header's first word (EukProt headers go on with a description)
+            name                 = name.split()[0]
             internal[safe(name)] = iid
-            name_of[iid]        = name.split()[0]
+            name_of[iid]         = name
     with open(f'{WORKING}/SpeciesIDs.txt') as handle:
         n_species = sum(1 for line in handle if line.strip())
     with open(ORTHOGROUPS) as handle:
