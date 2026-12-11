@@ -361,11 +361,22 @@ rule orthofinder:
     retries: RETRIES
     resources:
         mem_mb  = lambda wildcards, attempt: retry_memory(FULL['mem_mb'], attempt),
-        runtime = lambda wildcards, attempt: retry_runtime(FULL['runtime'], attempt)
+        runtime = lambda wildcards, attempt: retry_runtime(FULL['runtime'], attempt),
+        attempt = lambda wildcards, attempt: attempt
     shell:
         """
         exec > {log} 2>&1
-        orthofinder -b {OF_WORKING} -M {params.method} -t {threads} -a {threads} -y
+        # each attempt keeps its own copy of this log and of OrthoFinder's Log.txt (both are rewritten by the next
+        # attempt), and a trace of open files and memory every 30 s (n150, 2026-12-10: "Too many open files")
+        mkdir -p logs/orthofinder
+        keep=logs/orthofinder/$(date +%Y%m%dT%H%M)_attempt{resources.attempt}
+        orthofinder -b {OF_WORKING} -M {params.method} -t {threads} -a {threads} -y &
+        pid=$!
+        bash {SCRIPTS}/watch_job.sh $pid 30 > $keep.watch.tsv &
+        wait $pid && status=0 || status=$?
+        cp {log} $keep.log
+        cp {OF_RESULTS}/Log.txt $keep.Log.txt || true
+        exit $status
         """
 
 
