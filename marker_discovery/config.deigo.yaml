@@ -13,3 +13,7 @@ bucket_sweep:   /home/j/joshua-mitchell/phd/machines/deigo/to_bucket.sh
 # 0.78M proteins). Higher than config.yaml's 7.6e-8 (aqua): includes DIAMOND's start-up per database and idle threads
 search:
   cpu_s_per_pair: 3.6e-7
+# orthofinder starts at 250 GB (retries double to 500 GB): a 500 GB job needs an empty node, and on 12-11 none was free
+# (~20 h queue) while 3 nodes had 250 GB. n50 peaked at 49 GB; n150 estimate 150-440 GB
+orthofinder:
+  mem_mb: 250000
