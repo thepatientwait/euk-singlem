@@ -49,7 +49,17 @@ mapping:
   threads:        8
   cpu_s_per_pair: 2.8e-8      # measured 2026-11-27: two ~10k-protein proteomes against 2.1M references, ~12 CPU-min each
 
-# universal single-copy (USC) groups, the marker candidates: in >= min_species of the species, one copy in >= min_single
+# marker candidates among OrthoFinder's groups: in >= min_kingdom of the species of every kingdom in species_table (Metazoa,
+# Fungi, Viridiplantae, and all others together), one copy in >= min_single of the species they are in, more than max_copies
+# in <= max_over of them. 2026-12-15: the trial's rule below gave 132 groups at n50 and 67 at n150 (its cap on every
+# species tightens as species are added, and its 80% is mostly animals and fungi); this one 309 and 277
+markers:
+  min_kingdom: 0.4
+  min_single:  0.9
+  max_copies:  2
+  max_over:    0.05
+
+# homology trial only: universal single-copy (USC) groups, in >= min_species of the species, one copy in >= min_single
 # of those, and no species with more than max_copies (2026-12-09: without it a trial group passed with 41 Arabidopsis
 # copies)
 usc:

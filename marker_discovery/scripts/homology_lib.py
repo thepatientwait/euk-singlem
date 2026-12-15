@@ -214,6 +214,32 @@ def universal_single_copy(
             and max(per_species.values()) <= max_copies}
 
 
+def marker_candidates(
+    clustering:     dict,
+    kingdom_of:     dict,
+    min_kingdom:    float,
+    min_single:     float,
+    max_copies:     int,
+    max_over:       float,
+    ) ->            set:
+    """Clusters in >= min_kingdom of the species of every kingdom in kingdom_of ({species: kingdom}), with one copy in
+    >= min_single of the species they are in and more than max_copies in <= max_over of them. Unlike
+    universal_single_copy, neither a well-sampled kingdom nor the number of species decides the result."""
+
+    sizes   = collections.Counter(kingdom_of.values())
+    copies  = collections.defaultdict(collections.Counter)
+    for gene, cluster in clustering.items():
+        copies[cluster][species_of(gene)] += 1
+    chosen  = set()
+    for cluster, per_species in copies.items():
+        present = collections.Counter(kingdom_of[species] for species in per_species)
+        if (all(present[kingdom] >= min_kingdom * size for kingdom, size in sizes.items())
+                and sum(n == 1 for n in per_species.values()) >= min_single * len(per_species)
+                and sum(n > max_copies for n in per_species.values()) <= max_over * len(per_species)):
+            chosen.add(cluster)
+    return chosen
+
+
 def orthofinder_groups(
     lines,
     ) ->    dict:

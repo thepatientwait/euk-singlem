@@ -384,15 +384,16 @@ rule orthofinder:
 
 
 rule paralog_risk:
-    """Paralog risk of the universal single-copy orthogroups (config['usc']), the marker candidates, from OrthoFinder's
+    """Paralog risk of the marker candidates (orthogroups chosen by config['markers']), from OrthoFinder's
     DIAMOND all-vs-all: how close each member's nearest gene outside its group comes to its orthologs."""
     input:
-        orthogroups = rules.orthofinder.output.orthogroups
+        orthogroups = rules.orthofinder.output.orthogroups,
+        species     = config['species_table']
     output:
         risk = f'{OUT}/markers/paralog_risk.tsv'
     params:
         working = OF_WORKING,
-        usc     = config['usc']
+        markers = config['markers']
     threads: 16
     log:
         'logs/paralog_risk.log'
