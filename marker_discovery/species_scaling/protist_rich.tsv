@@ -1,0 +1,214 @@
+group_rank	group	kingdom	order	source	id	taxid	name	data_type	assembly	genes	core_share	our_genomes_in_group	supergroup	broad_markers
+lineage	Telonemia		Telonemida	eukprot_v3	EP00656	232287	Telonema_subtile	transcriptome		58668		0	Telonemia	0.91
+lineage	eorhiza		Aquavolonida	eukprot_v3	EP00455	2072850	Lapot_gusevi	transcriptome		57919		0	Rhizaria	0.92
+lineage	Ancoracysta		Nebulidida	eukprot_v3	EP00164	2044563	Ancoracysta_twista	transcriptome		38623		1	Ancoracysta	0.76
+lineage	Barthelona			eukprot_v3	EP00792	2654831	Barthelona_sp_PAP020	transcriptome		14291		5	Barthelona	0.54
+lineage	Collodictyonidae			eukprot_v3	EP00002	190327	Diphylleia_rotans	transcriptome		41305		3	Collodictyonidae	0.92
+lineage	Goniomonas		Goniomonadida	eukprot_v3	EP00294	1255295	Goniomonas_avonlea	transcriptome		18028		2	Cryptophyceae	0.54
+lineage	Malawimonadida		Malawimonadida	eukprot_v3	EP00698	2853422	Gefionella_okellyi	transcriptome		26350		1	Malawimonadida	0.82
+lineage	Mantamonas			eukprot_v3	EP00003	856889	Mantamonas_plastica	transcriptome		33889		3	Mantamonas	0.79
+lineage	Palpitomonas			eukprot_v3	EP00297	652834	Palpitomonas_bilix	transcriptome		26331		1	Palpitomonas	0.65
+lineage	Paratrimastigidae			orthodb_v12	342808_0	342808	Paratrimastix_pyriformis	genome	GCA_027972325.1	5224	0.669	1	Preaxostyla	
+lineage	Platysulcus			eukprot_v3	EP00753	1736112	Platysulcus_tardus	transcriptome		22795			Stramenopiles	0.86
+lineage	Radiolaria		Symphyacanthida	eukprot_v3	EP00494	1328801	Astrolonche_serrata	transcriptome		34654		0	Rhizaria	0.55
+lineage	Rigifilida		Rigifilida	eukprot_v3	EP00004	1122280	Rigifila_ramosa	transcriptome		28882		0	Rigifilida	0.93
+lineage	Trimastigidae			eukprot_v3	EP00771	137419	Trimastix_marina	transcriptome		4251		1	Preaxostyla	0.61
+lineage	Anaeramoebidae			orthodb_v12	1746090_0	1746090	Anaeramoeba_ignava	genome	GCA_028826165.1	9109	0.766	5	Anaeramoebidae	
+lineage	Anaeramoebidae			orthodb_v12	1746091_0	1746091	Anaeramoeba_flamelloides	genome	GCA_028892595.1	18484	0.782	5	Anaeramoebidae	
+lineage	Apusomonadida		Apusomonadida	orthodb_v12	461836_0	461836	Thecamonas_trahens_ATCC_50062	genome	GCA_000142905.1	7304	0.851	2	Apusomonadida	
+lineage	Apusomonadida		Apusomonadida	eukprot_v3	EP00030	2925400	Apusomonadida_sp_AF-17	transcriptome		8975		2	Apusomonadida	0.56
+lineage	Breviatea			eukprot_v3	EP00033	1277256	Pygsuia_biforma	transcriptome		9511		1	Breviatea	0.81
+lineage	Breviatea			eukprot_v3	EP01086	1653305	Lenisia_limosa	transcriptome		18279		1	Breviatea	0.83
+lineage	Colpodellida			eukprot_v3	EP00390		Vitrella_brassicaformis	genome		23034			Alveolata	0.89
+lineage	Colpodellida			eukprot_v3	EP00820	505693	Chromera_velia	genome		31799		16	Alveolata	0.87
+lineage	Endomyxa			eukprot_v3	EP00473		Plasmodiophora_brassicae	genome		9727			Rhizaria	0.93
+lineage	Endomyxa		Plasmodiophorida	eukprot_v3	EP00474	70186	Spongospora_subterranea	transcriptome		12716		56	Rhizaria	0.67
+lineage	Filasterea		Ministeriida	orthodb_v12	595528_0	595528	Capsaspora_owczarzaki_ATCC_30864	genome	GCA_000151315.2	6907	0.93	6	Opisthokonta	
+lineage	Filasterea			eukprot_v3	EP01137	2006546	Pigoraptor_chileana	transcriptome		37783			Opisthokonta	0.69
+lineage	Glaucophyta		Cyanophorales	eukprot_v3	EP00741	2762	Cyanophora_paradoxa	genome		25831		2	Glaucophyta	0.9
+lineage	Glaucophyta		Gloeochaetales	eukprot_v3	EP00276	38269	Gloeochaete_wittrockiana	transcriptome		25339		1	Glaucophyta	0.9
+lineage	Hemimastigophora			eukprot_v3	EP00697	2489521	Spironema_sp_BW2	single-cell transcriptome		18118		0	Hemimastigophora	0.71
+lineage	Hemimastigophora		Hemimastigida	eukprot_v3	EP00696	2027451	Hemimastix_kukwesjijk	single-cell transcriptome		20372		0	Hemimastigophora	0.71
+lineage	Jakobida			eukprot_v3	EP00762		Andalucia_godoyi	genome		8891			Jakobida	0.85
+lineage	Jakobida		Jakobida	eukprot_v3	EP01028	1712417	Stygiella_incarcerata	transcriptome		14673		2	Jakobida	0.8
+lineage	Oxymonadida			eukprot_v3	EP00770		Monocercomonoides_exilis	genome		16767			Preaxostyla	0.71
+lineage	Oxymonadida		Oxymonadida	orthodb_v12	222440_0	222440	Streblomastix_strix	genome	GCA_008636045.1	10846	0.634	5	Preaxostyla	
+lineage	Perkinsea		Perkinsida	orthodb_v12	423536_0	423536	Perkinsus_marinus_ATCC_50983	genome	GCF_000006405.1	10883	0.738	15	Alveolata	
+lineage	Perkinsea		Perkinsida	orthodb_v12	32597_0	32597	Perkinsus_olseni	genome	GCA_013115115.1	6028	0.678	15	Alveolata	
+lineage	Pluriformea			eukprot_v3	EP00127	98351	Corallochytrium_limacisporum	genome		7535		5	Opisthokonta	0.83
+lineage	Pluriformea			eukprot_v3	EP00128	2006709	Syssomonas_multiformis	transcriptome		19135		5	Opisthokonta	0.8
+lineage	Rhodelphidia		Rhodelphida	eukprot_v3	EP00736	2584957	Rhodelphis_marinus	transcriptome		14585		0	Rhodelphidia	0.9
+lineage	Rhodelphidia		Rhodelphida	eukprot_v3	EP00735	2583502	Rhodelphis_limneticus	transcriptome		15672		0	Rhodelphidia	0.78
+lineage	Rotosphaerida		Rotosphaerida	orthodb_v12	691883_0	691883	Fonticula_alba	genome	GCA_000388065.2	3978	0.842	3	Opisthokonta	
+lineage	Rotosphaerida		Rotosphaerida	eukprot_v3	EP00160	1993908	Parvularia_atlantis	transcriptome		22303		3	Opisthokonta	0.94
+lineage	Squirmida			eukprot_v3	EP01066	2795092	Platyproteum_vivax	single-cell transcriptome		21698			Alveolata	0.72
+lineage	Squirmida		Archigregarinorida	eukprot_v3	EP00916	2598973	Digyalum_oweni	single-cell transcriptome		27586		2	Alveolata	0.71
+lineage	Ancyromonadida		Ancyromonadida	eukprot_v3	EP00162	1291202	Nutomonas_longa	transcriptome		25316		0	Ancyromonadida	0.79
+lineage	Ancyromonadida			eukprot_v3	EP00163	1246791	Fabomonas_tropica	transcriptome		34935			Ancyromonadida	0.73
+lineage	Ancyromonadida		Ancyromonadida	eukprot_v3	EP00161	85707	Ancyromonas_sigmoides	transcriptome		27616		0	Ancyromonadida	0.63
+lineage	Cutosea			eukprot_v3	EP01108	1167875	Squamamoeba_japonica	transcriptome		10332		1	Amoebozoa	0.6
+lineage	Cutosea			eukprot_v3	EP00019	3387424	Armaparvus_languidus	transcriptome		14143		1	Amoebozoa	0.57
+lineage	Cutosea			eukprot_v3	EP00020	2605440	Sapocribrum_chincoteaguense	transcriptome		14146		1	Amoebozoa	0.51
+lineage	Parabasalia		Trichomonadida	orthodb_v12	412133_0	412133	Trichomonas_vaginalis_G3	genome	GCA_000002825.3	13273	0.688	16	Parabasalia	
+lineage	Parabasalia		Tritrichomonadida	orthodb_v12	1144522_0	1144522	Tritrichomonas_foetus	genome	GCA_001839685.1	11470	0.683	13	Parabasalia	
+lineage	Parabasalia		Tritrichomonadida	orthodb_v12	135588_0	135588	Histomonas_meleagridis	genome	GCA_020186115.1	6802	0.65	13	Parabasalia	
+lineage	colponemids			eukprot_v3	EP00743	1492816	Colponemidia_sp_Colp-15	transcriptome		26889			Alveolata	0.94
+lineage	colponemids		Colponemida	eukprot_v3	EP00744	1492817	Colponema_vietnamica	transcriptome		43388		3	Alveolata	0.95
+lineage	colponemids		Colponemida	eukprot_v3	EP00742	1492816	Colponemidia_sp_Colp-10	transcriptome		35749		3	Alveolata	0.92
+lineage	Centroplasthelida		Pterocystida	eukprot_v3	EP00299	238775	Pterocystis_sp_00344	transcriptome		20396		1	Centroplasthelida	0.81
+lineage	Centroplasthelida		Acanthocystida	eukprot_v3	EP00298	299834	Acanthocystis_sp_HF-20	transcriptome		30723		1	Centroplasthelida	0.83
+lineage	Centroplasthelida		Pterocystida	eukprot_v3	EP00301	1703429	Raphidiophrys_heterophryoidea	transcriptome		28138		1	Centroplasthelida	0.83
+lineage	Centroplasthelida		Pterocystida	eukprot_v3	EP00300	299888	Choanocystis_sp_HF-7	transcriptome		43441		1	Centroplasthelida	0.91
+lineage	Euglenida			eukprot_v3	EP00669	38275	Euglena_mutabilis	transcriptome		14803			Euglenozoa	0.7
+lineage	Euglenida		Natomonadida	eukprot_v3	EP00906	118010	Rhabdomonas_costata	transcriptome		39456		1	Euglenozoa	0.83
+lineage	Euglenida		Eutreptiales	eukprot_v3	EP00670	215697	Eutreptiella_braarudii	transcriptome		30135		3	Euglenozoa	0.63
+lineage	Euglenida		Euglenales	eukprot_v3	EP00667	3039	Euglena_gracilis	genome		36526		6	Euglenozoa	0.83
+lineage	Foraminifera			orthodb_v12	46433_0	46433	Reticulomyxa_filosa	genome	GCA_000512085.1	13113	0.817	4	Rhizaria	
+lineage	Foraminifera		Rotaliida	eukprot_v3	EP00485	933848	Elphidium_margaritaceum	transcriptome		25181		14	Rhizaria	0.79
+lineage	Foraminifera		Rotaliida	eukprot_v3	EP00484	29189	Ammonia_sp_Unknown	transcriptome		31218		14	Rhizaria	0.79
+lineage	Foraminifera		Miliolida	eukprot_v3	EP00490	87143	Sorites_sp_Unknown	transcriptome		30399		1	Rhizaria	0.51
+lineage	Pavlovales		Pavlovales	orthodb_v12	2081491_0	2081491	Diacronema_lutheri	genome	GCA_019448385.1	9453	0.881	13	Haptophyta	
+lineage	Pavlovales		Pavlovales	orthodb_v12	483367_0	483367	Pavlovales_sp._CCMP2436	genome	GCA_026770615.1	10533	0.817	13	Haptophyta	
+lineage	Pavlovales			eukprot_v3	EP00303	119497	Exanthemachrysis_gayraliae	transcriptome		17205			Haptophyta	0.61
+lineage	Pavlovales			eukprot_v3	EP00306	2831	Pavlova_sp_CCMP459	transcriptome		24842			Haptophyta	0.61
+lineage	Cyanidiales		Galdieriales	orthodb_v12	83374_0	83374	Galdieria_partita	genome	GCA_025991245.1	7196	0.839	13	Rhodophyta	
+lineage	Cyanidiales		Cyanidiales	orthodb_v12	280699_0	280699	Cyanidioschyzon_merolae_strain_10D	genome	GCA_000091205.1	4494	0.752	5	Rhodophyta	
+lineage	Cyanidiales		Cyanidiales	orthodb_v12	2690220_0	2690220	Cyanidiococcus_yangmingshanensis	genome	GCA_013995675.1	4503	0.715	5	Rhodophyta	
+lineage	Cyanidiales			eukprot_v3	EP00871	1389228	Galdieria_phlegrea	genome		6125			Rhodophyta	0.8
+lineage	Diplonemea		Diplonemida	orthodb_v12	91374_0	91374	Diplonema_papillatum	genome	GCA_030068145.1	12683	0.82	17	Euglenozoa	
+lineage	Diplonemea			eukprot_v3	EP00755	2016126	Sulcionema_specki	transcriptome		40309			Euglenozoa	0.82
+lineage	Diplonemea			eukprot_v3	EP01060	2603952	Flectonema_neradi	transcriptome		41746			Euglenozoa	0.78
+lineage	Diplonemea			eukprot_v3	EP01063	2016125	Lacrimia_lanifica	transcriptome		42107			Euglenozoa	0.78
+lineage	Fornicata			orthodb_v12	201153_0	201153	Carpediemonas_membranifera	genome	GCA_019828565.1	4298	0.643	5	Fornicata	
+lineage	Fornicata			orthodb_v12	2918883_0	2918883	Aduncisulcus_paluster	genome	GCA_024181965.1	5344	0.61	5	Fornicata	
+lineage	Fornicata			eukprot_v3	EP00768	391066	Dysnectes_brevis	transcriptome		9689		5	Fornicata	0.56
+lineage	Fornicata			eukprot_v3	EP00704		Kipferlia_bialata	genome		17389			Fornicata	0.51
+lineage	Ichthyosporea		Ichthyophonida	eukprot_v3	EP01134	470921	Creolimax_fragrantissima	genome		8694		9	Opisthokonta	0.93
+lineage	Ichthyosporea		Dermocystida	eukprot_v3	EP01135	1932427	Chromosphaera_perkinsii	genome		12463		1	Opisthokonta	0.9
+lineage	Ichthyosporea		Ichthyophonida	orthodb_v12	667725_0	667725	Sphaeroforma_arctica_JP610	genome	GCA_001186125.1	8502	0.922	9	Opisthokonta	
+lineage	Ichthyosporea		Dermocystida	eukprot_v3	EP00126	42893	Sphaerothecum_destruens	transcriptome		15930		1	Opisthokonta	0.87
+lineage	Centramoebia			eukprot_v3	EP00006		Acanthamoeba_castellanii	genome		14974			Amoebozoa	0.89
+lineage	Centramoebia		Himatismenida	eukprot_v3	EP01091	313997	Cochliopodium_minus	transcriptome		21604		1	Amoebozoa	0.88
+lineage	Centramoebia			eukprot_v3	EP01088	668361	Endostelium_zonatum	transcriptome		22689		6	Amoebozoa	0.82
+lineage	Centramoebia			eukprot_v3	EP01087	554915	Luapelamoeba_hula	transcriptome		25338		0	Amoebozoa	0.9
+lineage	Variosea		Cavosteliida	orthodb_v12	1890364_0	1890364	Planoprotostelium_fungivorum	genome	GCA_003024175.1	10053	0.905	1	Amoebozoa	
+lineage	Variosea		Cavosteliida	eukprot_v3	EP01114	435410	Cavostelium_apophysatum	transcriptome		24947		1	Amoebozoa	0.92
+lineage	Variosea		Fractovitellida	eukprot_v3	EP01119	435424	Soliformovum_irregulare	transcriptome		26282		0	Amoebozoa	0.9
+lineage	Variosea			eukprot_v3	EP01116	136499	Phalansterium_solitarium	transcriptome		25764		1	Amoebozoa	0.88
+lineage	Archamoebea		Mastigamoebida	orthodb_v12	370355_0	370355	Entamoeba_invadens_IP1	genome	GCF_000330505.1	6146	0.631	27	Amoebozoa	
+lineage	Archamoebea		Pelobiontida	orthodb_v12	1580589_0	1580589	Pelomyxa_schiedti	genome	GCA_020536535.1	11049	0.803	1	Amoebozoa	
+lineage	Archamoebea		Mastigamoebida	eukprot_v3	EP00727	108607	Mastigamoeba_balamuthi	genome		14858		27	Amoebozoa	0.85
+lineage	Archamoebea			eukprot_v3	EP01107	1211407	Rhizomastix_libera	transcriptome		18706		1	Amoebozoa	0.79
+lineage	Eurhodophytina			eukprot_v3	EP00872		Gracilariopsis_chorda	genome		10806			Rhodophyta	0.83
+lineage	Eurhodophytina			eukprot_v3	EP00169		Porphyra_umbilicalis	genome		13567			Rhodophyta	0.6
+lineage	Eurhodophytina		Gigartinales	orthodb_v12	2769_0	2769	Chondrus_crispus	genome	GCA_000350225.2	5674	0.732	16	Rhodophyta	
+lineage	Eurhodophytina		Bangiales	eukprot_v3	EP00170	2788	Pyropia_yezoensis	genome		10327		7	Rhodophyta	0.52
+lineage	Heterolobosea		Acrasida	orthodb_v12	5763_0	5763	Naegleria_fowleri	genome	GCA_008403515.1	8109	0.897	33	Heterolobosea	
+lineage	Heterolobosea		Pharyngomonadida	eukprot_v3	EP00761	63601	Pharyngomonas_kirbyi	transcriptome		15010		0	Heterolobosea	0.87
+lineage	Heterolobosea		Neovahlkampfiida	eukprot_v3	EP01080	166956	Neovahlkampfia_damariscottae	genome		14070		1	Heterolobosea	0.85
+lineage	Heterolobosea			eukprot_v3	EP01027	5752	Heterolobosea_sp_BB2	transcriptome		28431		0	Heterolobosea	0.84
+lineage	Proteorhodophytina		Porphyridiales	orthodb_v12	35688_0	35688	Porphyridium_purpureum	genome	GCA_008690995.1	6676	0.842	1	Rhodophyta	
+lineage	Proteorhodophytina		Stylonematales	orthodb_v12	101924_0	101924	Rhodosorus_marinus	genome	GCA_029953675.1	6482	0.845	2	Rhodophyta	
+lineage	Proteorhodophytina		Compsopogonales	eukprot_v3	EP00181	31354	Compsopogon_caeruleus	transcriptome		6830		1	Rhodophyta	0.61
+lineage	Proteorhodophytina		Rhodellales	eukprot_v3	EP00187	2801	Rhodella_violacea	transcriptome		20674		1	Rhodophyta	0.62
+lineage	Eumycetozoa			eukprot_v3	EP00025		Tieghemostelium_lacteum	genome		10225			Amoebozoa	0.94
+lineage	Eumycetozoa			eukprot_v3	EP01111	1908696	Echinosteliopsis_oligospora	transcriptome		20065		1	Amoebozoa	0.9
+lineage	Eumycetozoa			eukprot_v3	EP01112	435415	Ceratiomyxa_fruticulosa	transcriptome		24383		1	Amoebozoa	0.92
+lineage	Eumycetozoa			eukprot_v3	EP00021	2086695	Heterostelium_album	genome		12336			Amoebozoa	0.94
+lineage	Tubulinea			eukprot_v3	EP01128	498003	Nolandella_sp_AFSM9	transcriptome		13099			Amoebozoa	0.83
+lineage	Tubulinea		Arcellinida	eukprot_v3	EP01125	1078852	Pyxidicula_operculata	transcriptome		23297		0	Amoebozoa	0.83
+lineage	Tubulinea			eukprot_v3	EP01120	1972847	Amphizonella_sp_Union-15-10	transcriptome		17782		0	Amoebozoa	0.69
+lineage	Tubulinea			eukprot_v3	EP00029	5778	Vermamoeba_vermiformis	transcriptome		14884		3	Amoebozoa	0.9
+lineage	Cryptomonadales		Pyrenomonadales	orthodb_v12	905079_0	905079	Guillardia_theta_CCMP2712	genome	GCF_000315625.1	13318	0.903	18	Cryptophyceae	
+lineage	Cryptomonadales		Cryptomonadales	orthodb_v12	697907_0	697907	Cryptophyta_sp._CCMP2293	genome	GCA_026770585.1	12321	0.758	15	Cryptophyceae	
+lineage	Cryptomonadales		Pyrenomonadales	eukprot_v3	EP00281	3028	Chroomonas_sp_CCMP1168	transcriptome		36099		18	Cryptophyceae	0.88
+lineage	Cryptomonadales			eukprot_v3	EP00802	77931	Teleaulax_amphioxeia	transcriptome		36989			Cryptophyceae	0.87
+lineage	Cercozoa			eukprot_v3	EP00466	227086	Bigelowiella_natans	genome		21708		11	Rhizaria	0.93
+lineage	Cercozoa			eukprot_v3	EP00457	39717	Paulinella_chromatophora	transcriptome		33355			Rhizaria	0.89
+lineage	Cercozoa		Cercomonadida	eukprot_v3	EP00823	1885055	Brevimastigomonas_motovehiculus	transcriptome		10046		0	Rhizaria	0.69
+lineage	Cercozoa			eukprot_v3	EP00462	1004929	Mataza_sp_D1	transcriptome		28402		0	Rhizaria	0.91
+lineage	Prymnesiophyceae		Isochrysidales	orthodb_v12	280463_0	280463	Emiliania_huxleyi_CCMP1516	genome	GCF_000372725.1	18139	0.868	16	Haptophyta	
+lineage	Prymnesiophyceae			eukprot_v3	EP00900	127563	Chrysochromulina_parva	genome		28185			Haptophyta	0.9
+lineage	Prymnesiophyceae		Coccolithales	eukprot_v3	EP00310	221442	Coccolithus_braarudii	transcriptome		26201		2	Haptophyta	0.81
+lineage	Prymnesiophyceae			eukprot_v3	EP00908	118079	Phaeocystis_cordata	transcriptome		27428			Haptophyta	0.76
+lineage	Sagenista			eukprot_v3	EP00513		Hondaea_fermentalgiana	genome		11853			Stramenopiles	0.94
+lineage	Sagenista			eukprot_v3	EP00942	421189	MAST-04A_sp_MAST-4A-sp1	single-cell genome		15508			Stramenopiles	0.79
+lineage	Sagenista			eukprot_v3	EP00946	421189	MAST-07B_sp_MAST-7B-sp1	single-cell genome		5425			Stramenopiles	0.5
+lineage	Sagenista			eukprot_v3	EP00512	87102	Aurantiochytrium_limacinum	transcriptome		14860			Stramenopiles	0.92
+lineage	Dinoflagellata			eukprot_v3	EP00970	2926	Alexandrium_tamarense	genome		20916			Alveolata	0.89
+lineage	Dinoflagellata		Syndiniales	orthodb_v12	2202890_0	2202890	Amoebophrya_sp._A120	genome	GCA_905178155.1	7438	0.711	6	Alveolata	
+lineage	Dinoflagellata		Abediniales	eukprot_v3	EP00811	2713251	Abedinium_folium	single-cell transcriptome		37381		0	Alveolata	0.61
+lineage	Dinoflagellata		Noctilucales	eukprot_v3	EP00450	2966	Noctiluca_scintillans	transcriptome		40667		1	Alveolata	0.83
+lineage	Opalozoa			eukprot_v3	EP00938	2683630	MAST-03A_sp_MAST-3A-sp1	single-cell genome		7540			Stramenopiles	0.7
+lineage	Opalozoa		Bicosoecida	eukprot_v3	EP01138	357350	Halocafeteria_seosinensis	transcriptome		16521		15	Stramenopiles	0.87
+lineage	Opalozoa			eukprot_v3	EP00503	12967	Blastocystis_sp_subtype4-isolateWR1	genome		5707			Stramenopiles	0.74
+lineage	Opalozoa		Placidida	eukprot_v3	EP00499	2893282	Haloplacidia_sp_CaronLabIsolate	transcriptome		16032		0	Stramenopiles	0.81
+lineage	Flabellinia			eukprot_v3	EP00011	1485085	Vannellida_sp_DIVA3-517-6-12	transcriptome		15269		6	Amoebozoa	0.82
+lineage	Flabellinia			eukprot_v3	EP01103	343530	Thecamoeba_quadrilineata	transcriptome		21621			Amoebozoa	0.9
+lineage	Flabellinia		Dactylopodida	eukprot_v3	EP00007	1654807	Cunea_sp_BSH-02190019	transcriptome		10384		6	Amoebozoa	0.78
+lineage	Flabellinia		Longamoebia	eukprot_v3	EP01098	1072175	Paradermamoeba_levis	transcriptome		17385		40	Amoebozoa	0.65
+lineage	Kinetoplastea			eukprot_v3	EP00681		Trypanosoma_brucei	genome		9822			Euglenozoa	0.75
+lineage	Kinetoplastea		Prokinetoplastida	eukprot_v3	EP00685	630701	Perkinsela_sp_CCAP1560-4	genome		5252		5	Euglenozoa	0.52
+lineage	Kinetoplastea			eukprot_v3	EP00671		Bodo_saltans	genome		18190			Euglenozoa	0.71
+lineage	Kinetoplastea		Prokinetoplastida	eukprot_v3	EP00760	2795267	Papus_ankaliazontas	transcriptome		40187		5	Euglenozoa	0.8
+lineage	Ciliophora		Sporadotrichida	orthodb_v12	5949_0	5949	Stylonychia_lemnae	genome	GCA_000751175.1	12070	0.723	18	Alveolata	
+lineage	Ciliophora		Hymenostomatida	orthodb_v12	312017_0	312017	Tetrahymena_thermophila_SB210	genome	GCA_000189635.1	14128	0.725	14	Alveolata	
+lineage	Ciliophora		Heterotrichida	orthodb_v12	1481888_0	1481888	Blepharisma_stoltei	genome	GCA_914767885.1	17043	0.746	15	Alveolata	
+lineage	Ciliophora		Metopida	eukprot_v3	EP00830	392813	Metopus_es	transcriptome		22453		1	Alveolata	0.69
+lineage	other_Gyrista			eukprot_v3	EP00813		Pythium_oligandrum	genome		14954			Stramenopiles	0.97
+lineage	other_Gyrista			eukprot_v3	EP00654		Saprolegnia_diclina	genome		18229			Stramenopiles	0.97
+lineage	other_Gyrista			eukprot_v3	EP00649		Plasmopara_halstedii	genome		15469			Stramenopiles	0.95
+lineage	other_Gyrista			eukprot_v3	EP00648	907947	Phytopythium_vexans	genome		11958			Stramenopiles	0.94
+lineage	Choanoflagellata		Craspedida	orthodb_v12	946362_0	946362	Salpingoeca_rosetta	genome	GCF_000188695.1	8243	0.909	17	Opisthokonta	
+lineage	Choanoflagellata			eukprot_v3	EP00038	1909275	Savillea_parva	transcriptome		32055			Opisthokonta	0.95
+lineage	Choanoflagellata			eukprot_v3	EP00055	1194294	Hartaetosiga_balthica	transcriptome		18816			Opisthokonta	0.94
+lineage	Choanoflagellata			eukprot_v3	EP00039	459534	Didymoeca_costata	transcriptome		33705			Opisthokonta	0.94
+lineage	Apicomplexa			eukprot_v3	EP00379		Toxoplasma_gondii	genome		8318			Alveolata	0.84
+lineage	Apicomplexa			eukprot_v3	EP01071	1638946	Lankesteria_metandrocarpae	single-cell transcriptome		15696			Alveolata	0.69
+lineage	Apicomplexa			eukprot_v3	EP00384		Cryptosporidium_muris	genome		3934			Alveolata	0.75
+lineage	Apicomplexa			eukprot_v3	EP00901		Cardiosporidium_cionae	genome		4566			Alveolata	0.75
+lineage	Ochrophyta			eukprot_v3	EP00528		Fragilariopsis_cylindrus	genome		18111			Stramenopiles	0.93
+lineage	Ochrophyta			eukprot_v3	EP01039	2825	Chlorochromonas_danica	genome		22381			Stramenopiles	0.9
+lineage	Ochrophyta			orthodb_v12	483370_0	483370	Pelagophyceae_sp._CCMP2097	genome	GCA_026770575.1	10759	0.841	1	Stramenopiles	
+lineage	Ochrophyta		Rhizochromulinales	eukprot_v3	EP00616	35673	Rhizochromulina_sp_CCMP1243	transcriptome		20070		1	Stramenopiles	0.8
+lineage	Ochrophyta			eukprot_v3	EP00609		Ectocarpus_siliculosus	genome		16269			Stramenopiles	0.92
+lineage	Ochrophyta			eukprot_v3	EP00905		Microchloropsis_salina	genome		8919			Stramenopiles	0.9
+lineage	Palmophyllophyceae	Viridiplantae	Prasinodermales	eukprot_v3	EP00793	156133	Prasinoderma_coloniale	genome		7139		1	Chloroplastida	0.91
+lineage	Palmophyllophyceae	Viridiplantae	Prasinococcales	eukprot_v3	EP00958	156131	Prasinococcus_capsulatus	genome		30562		1	Chloroplastida	0.45
+lineage	Streptophyta	Viridiplantae		eukprot_v3	EP00248		Marchantia_polymorpha	genome		24674			Chloroplastida	0.98
+lineage	Streptophyta	Viridiplantae	Zygnematales	eukprot_v3	EP00897	184485	Mesotaenium_endlicherianum	genome		11080		0	Chloroplastida	0.92
+lineage	Streptophyta	Viridiplantae		eukprot_v3	EP00895		Klebsormidium_nitens	genome		16283			Chloroplastida	0.98
+lineage	Streptophyta	Viridiplantae		eukprot_v3	EP00896		Chara_braunii	genome		35665			Chloroplastida	0.87
+lineage	Streptophyta	Viridiplantae	Chlorokybales	eukprot_v3	EP00898	3144	Chlorokybus_atmophyticus	genome		9300		0	Chloroplastida	0.92
+lineage	Metazoa	Metazoa		eukprot_v3	EP00069	27602	Balaena_mysticetus	genome		22672			Opisthokonta	0.98
+lineage	Metazoa	Metazoa		eukprot_v3	EP00094		Tigriopus_californicus	genome		14536			Opisthokonta	0.94
+lineage	Metazoa	Metazoa		eukprot_v3	EP00119		Amphimedon_queenslandica	genome		24115			Opisthokonta	0.97
+lineage	Metazoa	Metazoa	Semaeostomeae	eukprot_v3	EP00794	128131	Sanderia_malayensis	genome		21484		0	Opisthokonta	0.97
+lineage	Metazoa	Metazoa		eukprot_v3	EP00107		Lottia_gigantea	genome		23340			Opisthokonta	0.99
+lineage	Metazoa	Metazoa		eukprot_v3	EP00114	10227	Trichoplax_sp_H2	genome		12174			Opisthokonta	0.98
+lineage	Metazoa	Metazoa	Lobata	eukprot_v3	EP00115	27923	Mnemiopsis_leidyi	genome		16058		0	Opisthokonta	0.9
+lineage	Metazoa	Metazoa		eukprot_v3	EP00109		Schistosoma_mansoni	genome		11713			Opisthokonta	0.9
+lineage	Metazoa	Metazoa		eukprot_v3	EP00081		Caenorhabditis_elegans	genome		28420			Opisthokonta	0.89
+lineage	Metazoa	Metazoa		eukprot_v3	EP00059		Ciona_intestinalis	genome		21096			Opisthokonta	0.98
+lineage	Metazoa	Metazoa		eukprot_v3	EP00058		Branchiostoma_floridae	genome		28623			Opisthokonta	0.97
+lineage	Metazoa	Metazoa		eukprot_v3	EP00057		Strongylocentrotus_purpuratus	genome		35786			Opisthokonta	0.98
+lineage	Metazoa	Metazoa		eukprot_v3	EP00103		Capitella_teleta	genome		31978			Opisthokonta	0.98
+lineage	Metazoa	Metazoa		eukprot_v3	EP00104		Lingula_anatina	genome		41392			Opisthokonta	1.0
+lineage	Fungi	Fungi		eukprot_v3	EP00870		Mitosporidium_daphniae	genome		3322			Opisthokonta	0.62
+lineage	Fungi	Fungi		eukprot_v3	EP00867		Encephalitozoon_hellem	genome		1847			Opisthokonta	0.4
+lineage	Fungi	Fungi		eukprot_v3	EP00869		Nematocida_parisii	genome		2661			Opisthokonta	0.37
+lineage	Fungi	Fungi		eukprot_v3	EP00155		Edhazardia_aedis	genome		4190			Opisthokonta	0.37
+lineage	Fungi	Fungi		eukprot_v3	EP00133		Fusarium_graminearum	genome		13313			Opisthokonta	0.92
+lineage	Fungi	Fungi		eukprot_v3	EP00131		Spizellomyces_punctatus	genome		9422			Opisthokonta	0.99
+lineage	Fungi	Fungi		eukprot_v3	EP00146		Coprinopsis_cinerea	genome		13356			Opisthokonta	0.94
+lineage	Fungi	Fungi		eukprot_v3	EP00863		Basidiobolus_meristosporus	genome		16110			Opisthokonta	0.98
+lineage	Fungi	Fungi		eukprot_v3	EP00861		Lobosporangium_transversale	genome		11822			Opisthokonta	0.98
+lineage	Fungi	Fungi		eukprot_v3	EP00129		Allomyces_macrogynus	genome		19447			Opisthokonta	0.92
+lineage	Fungi	Fungi		eukprot_v3	EP00157		Rozella_allomycis	genome		6350			Opisthokonta	0.85
+lineage	Fungi	Fungi		eukprot_v3	EP00158	1886674	Paraphelidium_tribonemae	transcriptome		10439		4	Opisthokonta	0.83
+lineage	Fungi	Fungi		eukprot_v3	EP00145		Schizosaccharomyces_pombe	genome		5132			Opisthokonta	0.89
+lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00799		Chlamydomonas_eustigma	genome		14161			Chloroplastida	0.95
+lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00888		Micractinium_conductrix	genome		10070			Chloroplastida	0.94
+lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00229		Micromonas_commoda	genome		10137			Chloroplastida	0.92
+lineage	Chlorophyta	Viridiplantae	Ulvales	eukprot_v3	EP00892	498180	Ulva_mutabilis	genome		12920		10	Chloroplastida	0.85
+lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00241	36894	Pyramimonas_parkeae	transcriptome		24782			Chloroplastida	0.91
