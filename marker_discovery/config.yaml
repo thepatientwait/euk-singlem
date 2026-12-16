@@ -49,15 +49,26 @@ mapping:
   threads:        8
   cpu_s_per_pair: 2.8e-8      # measured 2026-11-27: two ~10k-protein proteomes against 2.1M references, ~12 CPU-min each
 
-# marker candidates among OrthoFinder's groups: in >= min_kingdom of the species of every kingdom in species_table (Metazoa,
-# Fungi, Viridiplantae, and all others together), one copy in >= min_single of the species they are in, more than max_copies
-# in <= max_over of them. 2026-12-15: the trial's rule below gave 132 groups at n50 and 67 at n150 (its cap on every
-# species tightens as species are added, and its 80% is mostly animals and fungi); this one 309 and 277
+# the marker set, chosen without looking at taxonomy (2026-12-15; marker_lib)
 markers:
-  min_kingdom: 0.4
-  min_single:  0.9
-  max_copies:  2
-  max_over:    0.05
+  # usable groups: in >= min_species, one copy in >= min_single of them, more than max_copies in <= max_over of them
+  usable:
+    min_species: 4
+    min_single:  0.9
+    max_copies:  2
+    max_over:    0.05
+  max_risk:       0.25      # share of members that a paralog hits better than their median ortholog does
+  rival_share:    0.25      # two groups are not both markers if this share of one's members is confused with the other
+  # share of the group's clade (OrthoFinder's species tree) that has it. Without it 102 of the 105 markers in < 15
+  # species were scattered over the tree at n150 (contamination, gene transfer, split families)
+  min_clade_fill: 0.5
+  # greedy cover: the group that helps most species still short of target comes next, so broad ones go first. Relatives
+  # within ~weight_scale of tree distance share their weight, and species that have enough count against a group, so
+  # well-sampled clades (animals, fungi) are not over-covered
+  target:         100       # markers per species
+  weight_scale:   0.5
+  penalty:        0.5
+  min_need:       4         # a marker must help at least this many species that are short
 
 # homology trial only: universal single-copy (USC) groups, in >= min_species of the species, one copy in >= min_single
 # of those, and no species with more than max_copies (2026-12-09: without it a trial group passed with 41 Arabidopsis

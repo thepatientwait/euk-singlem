@@ -5,8 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
-from homology_lib import (attach, components, dominant, foldseek_pairs, group_risk, merge_and_attach,
-                         marker_candidates, merge_cores, orthofinder_groups, pair_scores, universal_single_copy)
+from homology_lib import (attach, components, dominant, foldseek_pairs, merge_and_attach, merge_cores,
+                         orthofinder_groups, pair_scores, universal_single_copy)
 
 
 class TestAttach(unittest.TestCase):
@@ -88,21 +88,6 @@ class TestScores(unittest.TestCase):
         within = {'a:1': 'x', 'b:1': 'y', 'a:2': 'z', 'b:2': 'z'}
         self.assertEqual(dominant(self.labels, within, 0.9), {'og2': 'z'})
 
-    def test_marker_candidates(self):
-        # 20 animals and 2 protists
-        kingdom = {f'a{i}': 'Metazoa' for i in range(20)} | {'p0': 'other', 'p1': 'other'}
-        rule    = dict(min_kingdom=0.5, min_single=0.9, max_copies=2, max_over=0.05)
-        whole   = {f'{species}:g': 'whole' for species in kingdom}
-        self.assertEqual(marker_candidates(whole, kingdom, **rule), {'whole'})
-        # one species with many copies is within max_over, two are not
-        extra   = {f'a0:x{i}': 'whole' for i in range(5)}
-        self.assertEqual(marker_candidates(whole | extra, kingdom, **rule), {'whole'})
-        more    = {f'a1:x{i}': 'whole' for i in range(5)}
-        self.assertEqual(marker_candidates(whole | extra | more, kingdom, **rule), set())
-        # in every animal but no protist: 91% of the species, still not a candidate
-        animals = {f'a{i}:g': 'animals' for i in range(20)}
-        self.assertEqual(marker_candidates(animals, kingdom, **rule), set())
-
     def test_universal_single_copy(self):
         clustering = {'a:1': 'c1', 'b:1': 'c1', 'a:2': 'c2', 'a:3': 'c2', 'b:2': 'c2', 'a:4': 'c3'}
         # c2 has two copies in a; c3 is in one of two species
@@ -113,18 +98,6 @@ class TestScores(unittest.TestCase):
         clustering = {f's{i}:1': 'c' for i in range(10)} | {'s0:2': 'c', 's0:3': 'c'}
         self.assertEqual(universal_single_copy(clustering, 10, 0.8, 0.9, 3), {'c'})
         self.assertEqual(universal_single_copy(clustering, 10, 0.8, 0.9, 2), set())
-
-
-class TestGroupRisk(unittest.TestCase):
-    def test_paralog_above_the_median_ortholog(self):
-        # a:1's orthologs score 50 and 20 of its 100 self bits; paralog a:9 (same species, another group) scores 60
-        members = ['a:1', 'b:1', 'c:1']
-        group   = {'a:1': 'g', 'b:1': 'g', 'c:1': 'g', 'a:9': 'p'}
-        hits    = {'a:1': {'a:1': 100, 'b:1': 50, 'c:1': 20, 'a:9': 60},
-                   'b:1': {'b:1': 100, 'a:1': 50, 'c:1': 40}, 'c:1': {'c:1': 100, 'a:1': 20, 'b:1': 40}}
-        risk    = group_risk(members, hits, group)
-        self.assertEqual((risk['outsider_above_weakest'], risk['outsider_above_median']), (1, 1))
-        self.assertEqual((risk['closest_outsider'], risk['outsider'], risk['outsider_same_species']), (0.6, 'a:9', True))
 
 
 if __name__ == '__main__':

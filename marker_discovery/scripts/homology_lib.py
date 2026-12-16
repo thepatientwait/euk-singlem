@@ -214,32 +214,6 @@ def universal_single_copy(
             and max(per_species.values()) <= max_copies}
 
 
-def marker_candidates(
-    clustering:     dict,
-    kingdom_of:     dict,
-    min_kingdom:    float,
-    min_single:     float,
-    max_copies:     int,
-    max_over:       float,
-    ) ->            set:
-    """Clusters in >= min_kingdom of the species of every kingdom in kingdom_of ({species: kingdom}), with one copy in
-    >= min_single of the species they are in and more than max_copies in <= max_over of them. Unlike
-    universal_single_copy, neither a well-sampled kingdom nor the number of species decides the result."""
-
-    sizes   = collections.Counter(kingdom_of.values())
-    copies  = collections.defaultdict(collections.Counter)
-    for gene, cluster in clustering.items():
-        copies[cluster][species_of(gene)] += 1
-    chosen  = set()
-    for cluster, per_species in copies.items():
-        present = collections.Counter(kingdom_of[species] for species in per_species)
-        if (all(present[kingdom] >= min_kingdom * size for kingdom, size in sizes.items())
-                and sum(n == 1 for n in per_species.values()) >= min_single * len(per_species)
-                and sum(n > max_copies for n in per_species.values()) <= max_over * len(per_species)):
-            chosen.add(cluster)
-    return chosen
-
-
 def orthofinder_groups(
     lines,
     ) ->    dict:
@@ -255,32 +229,3 @@ def orthofinder_groups(
             for gene in filter(None, cell.split(', ')):
                 groups[gene] = fields[0]
     return groups
-
-
-def group_risk(
-    members:    list,
-    hits:       dict,
-    group_of:   dict,
-    ) ->        dict:
-    """Paralog risk of one group from all-vs-all hits ({gene: {other: bits}}, both directions, self hits included).
-
-    Per member, scores are shares of its self-hit bits: its orthologs' (members in other species; no hit = 0) and its
-    closest outsider's (any gene of another group). An outsider above a member's median ortholog means a read of that
-    paralog can look more like the marker than the marker's own typical ortholog does."""
-
-    rows = []
-    for gene in members:
-        own     = hits[gene].get(gene) or max(hits[gene].values(), default=1.0)
-        orth    = sorted(hits[gene].get(o, 0.0) / own for o in members if species_of(o) != species_of(gene))
-        out     = max(((bits / own, other) for other, bits in hits[gene].items() if group_of.get(other) != group_of[gene]),
-                      default=(0.0, ''))
-        rows.append((gene, orth[0], orth[len(orth) // 2], *out))
-    gene, _, _, closest, outsider = max(rows, key=lambda row: row[3])
-    return {'members':                  len(members),
-            'outsider_above_weakest':   sum(row[3] > row[1] for row in rows),
-            'outsider_above_median':    sum(row[3] > row[2] for row in rows),
-            'weakest_ortholog':         round(min(row[1] for row in rows), 3),
-            'median_ortholog':          round(sorted(row[2] for row in rows)[len(rows) // 2], 3),
-            'closest_outsider':         round(closest, 3),
-            'outsider':                 outsider,
-            'outsider_same_species':    bool(outsider) and species_of(outsider) == species_of(gene)}

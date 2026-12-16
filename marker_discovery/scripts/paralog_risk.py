@@ -1,18 +1,22 @@
 """
-Paralog risk of the marker candidates (OrthoFinder groups chosen by homology_lib.marker_candidates), from
-OrthoFinder's own DIAMOND all-vs-all (homology_lib.group_risk): a group is risky when a gene outside it hits a member
-about as well as the member's orthologs do, so reads of that paralog could be counted, or placed, as the marker.
+Paralog risk of every usable OrthoFinder group (marker_lib.usable_groups), from OrthoFinder's own DIAMOND all-vs-all.
+
+Per member, scores are shares of its self-hit bits. A member is at risk when a gene outside the group hits it better
+than its median ortholog (members in other species; no hit = 0) does, so reads of that gene could be counted, or
+placed, as the marker. Outside genes of the group's own species are paralogs (paralog_risk); those of species the group
+lacks can also be orthologs that OrthoFinder put elsewhere (outside_risk).
 """
 # imports
 # -------
 import collections
 import csv
+import multiprocessing
 import os
 import re
 import subprocess
-import tempfile
 
-from homology_lib import group_risk, marker_candidates, orthofinder_groups
+from homology_lib import orthofinder_groups
+from marker_lib import usable_groups
 
 
 # logging init
@@ -24,11 +28,18 @@ logger = configure_logger(os.path.splitext(os.path.basename(__file__))[0])
 # snakefile parameters
 # --------------------
 ORTHOGROUPS     = snakemake.input['orthogroups']
-SPECIES         = snakemake.input['species']
 WORKING         = snakemake.params['working']
-MARKERS         = snakemake.params['markers']
+USABLE          = snakemake.params['usable']
+RIVAL_SHARE     = snakemake.params['rival_share']
 THREADS         = snakemake.threads
 OUT             = snakemake.output['risk']
+
+# constants
+# ---------
+# filled by main before the workers fork
+GROUP_OF        = []        # GROUP_OF[species][gene]: its group, or None
+COPIES          = collections.defaultdict(collections.Counter)
+USABLE_GROUPS   = set()
 
 
 # functions
@@ -39,71 +50,95 @@ def safe(name: str) -> str:
     return re.sub(r'[^\w.\-]', '_', name)
 
 
-def main():
-    # OrthoFinder's internal ids ('<species>_<gene>'), as '<species>:<gene>' so species_of reads them
-    internal, name_of = {}, {}
+def read_groups():
+    """Fill GROUP_OF, COPIES and USABLE_GROUPS, with OrthoFinder's internal ids ('<species>_<gene>')."""
+    with open(ORTHOGROUPS) as handle:
+        group = {safe(name): group for name, group in orthofinder_groups(handle).items()}
+    found = 0
     with open(f'{WORKING}/SequenceIDs.txt') as handle:
         for line in handle:
-            iid, name = line.rstrip('\n').split(': ', 1)
-            iid                 = iid.replace('_', ':', 1)
+            iid, name       = line.rstrip('\n').split(': ', 1)
+            species, gene   = map(int, iid.split('_'))
+            if species == len(GROUP_OF):
+                GROUP_OF.append([])
+            assert (species, gene) == (len(GROUP_OF) - 1, len(GROUP_OF[-1])), f'{iid} is out of order'
             # the tables carry only the header's first word (EukProt headers go on with a description)
-            name                 = name.split()[0]
-            internal[safe(name)] = iid
-            name_of[iid]         = name
-    with open(f'{WORKING}/SpeciesIDs.txt') as handle:
-        # 'index: <id>.faa'
-        species = {index: file.rsplit('.', 1)[0] for index, file in (line.split(': ') for line in handle if line.strip())}
-    with open(SPECIES) as handle:
-        kingdom = {row['id']: row['kingdom'] or 'other' for row in csv.DictReader(handle, delimiter='\t')}
-    kingdom_of = {index: kingdom[organism] for index, organism in species.items()}
-    with open(ORTHOGROUPS) as handle:
-        named = orthofinder_groups(handle)
-    missing = [name for name in named if safe(name) not in internal]
-    assert not missing, f'{len(missing)} orthogroup genes not in SequenceIDs.txt, e.g. {missing[:3]}'
-    group_of = {internal[safe(name)]: group for name, group in named.items()}
-    chosen   = marker_candidates(group_of, kingdom_of, **MARKERS)
-    members  = collections.defaultdict(list)
-    for gene, group in group_of.items():
-        if group in chosen:
-            members[group].append(gene)
-    logger.info('%d species, %d orthogroup genes, %d candidate groups (%d genes)',
-                len(species), len(group_of), len(chosen), sum(map(len, members.values())))
+            GROUP_OF[species].append(group.get(safe(name.split()[0])))
+            if GROUP_OF[species][gene] is not None:
+                COPIES[GROUP_OF[species][gene]][species] += 1
+                found += 1
+    assert found == len(group), f'{len(group) - found} orthogroup genes not in SequenceIDs.txt'
+    USABLE_GROUPS.update(usable_groups(COPIES, **USABLE))
 
-    # hits touching a candidate gene, from every Blast<i>_<j>.txt.gz in parallel (awk keeps query, target, bits)
-    hits = collections.defaultdict(dict)
-    with tempfile.TemporaryDirectory() as tmp:
-        with open(f'{tmp}/chosen.ids', 'w') as ids:
-            ids.writelines(f"{gene.replace(':', '_', 1)}\n" for genes in members.values() for gene in genes)
-        with open(f'{tmp}/filter.awk', 'w') as awk:
-            awk.write('BEGIN {FS = OFS = "\\t"} NR == FNR {s[$1]; next} ($1 in s) || ($2 in s) {print $1, $2, $12}\n')
-        # one output per file: parallel writers into one pipe interleave their lines
-        subprocess.run(f'ls {WORKING} | grep -E "^Blast[0-9]+_[0-9]+\\.txt\\.gz$" | xargs -P {THREADS} -I@ '
-                       f'sh -c "zcat {WORKING}/@ | awk -f {tmp}/filter.awk {tmp}/chosen.ids - > {tmp}/@.tsv"',
-                       shell=True, check=True)
-        for path in (entry.path for entry in os.scandir(tmp) if entry.name.endswith('.gz.tsv')):
-            with open(path) as handle:
-                for line in handle:
-                    query, target, bits = line.rstrip('\n').split('\t')
-                    query, target, bits = query.replace('_', ':', 1), target.replace('_', ':', 1), float(bits)
-                    for gene, other in ((query, target), (target, query)):
-                        if group_of.get(gene) in chosen and bits > hits[gene].get(other, 0.0):
-                            hits[gene][other] = bits
-    logger.info('%d hits of candidate genes', sum(map(len, hits.values())))
 
-    columns = ['group', 'members', 'outsider_above_weakest', 'outsider_above_median', 'weakest_ortholog',
-               'median_ortholog', 'closest_outsider', 'outsider', 'outsider_group', 'outsider_same_species']
-    rows    = []
-    for group, genes in members.items():
-        risk = group_risk(genes, hits, group_of)
-        rows.append(dict(risk, group=group, outsider=name_of.get(risk['outsider'], ''),
-                         outsider_group=group_of.get(risk['outsider'], '')))
-    rows.sort(key=lambda row: (-row['outsider_above_median'] / row['members'], -row['closest_outsider']))
+def species_risk(species: int) -> list:
+    """(group, paralog beats median ortholog, other outsider does, groups of the outsiders that do) per member gene."""
+    own, top, orthologs     = {}, {}, collections.defaultdict(list)
+    paralog, other          = {}, {}
+    for target_species in range(len(GROUP_OF)):
+        hits    = {}        # best bits per pair: DIAMOND can report several HSPs
+        process = subprocess.Popen(['zcat', f'{WORKING}/Blast{species}_{target_species}.txt.gz'],
+                                   stdout=subprocess.PIPE, text=True)
+        for line in process.stdout:
+            fields  = line.split('\t')
+            query   = int(fields[0].split('_')[1])
+            group   = GROUP_OF[species][query]
+            if group not in USABLE_GROUPS:
+                continue
+            target, bits    = int(fields[1].split('_')[1]), float(fields[11])
+            target_group    = GROUP_OF[target_species][target]
+            top[query]      = max(bits, top.get(query, 0.0))
+            if target_group == group:
+                if target_species != species:
+                    hits[query, target] = max(bits, hits.get((query, target), 0.0))
+                elif target == query:
+                    own[query] = max(bits, own.get(query, 0.0))
+            else:
+                best = paralog if target_species in COPIES[group] else other
+                if bits > best.get(query, (0.0, None))[0]:
+                    best[query] = (bits, target_group)
+        assert process.wait() == 0, f'Blast{species}_{target_species}.txt.gz'
+        for (query, _), bits in hits.items():
+            orthologs[query].append(bits)
+
+    rows = []
+    for query, group in enumerate(GROUP_OF[species]):
+        if group not in USABLE_GROUPS:
+            continue
+        n_orthologs = sum(COPIES[group].values()) - COPIES[group][species]
+        scores      = sorted(orthologs[query] + [0.0] * (n_orthologs - len(orthologs[query])))
+        self_bits   = own.get(query) or top.get(query, 1.0)
+        median      = scores[len(scores) // 2] / self_bits
+        beats       = [best[query][1] if query in best and best[query][0] / self_bits > median else False
+                       for best in (paralog, other)]
+        rows.append((group, beats[0] is not False, beats[1] is not False, {g for g in beats if g}))
+    return rows
+
+
+def main():
+    read_groups()
+    logger.info('%d species, %d groups, %d usable', len(GROUP_OF), len(COPIES), len(USABLE_GROUPS))
+
+    members, at_paralog, at_other = collections.Counter(), collections.Counter(), collections.Counter()
+    rivals = collections.defaultdict(collections.Counter)
+    with multiprocessing.get_context('fork').Pool(THREADS) as pool:
+        for rows in pool.imap_unordered(species_risk, range(len(GROUP_OF))):
+            for group, by_paralog, by_other, outsiders in rows:
+                members[group]      += 1
+                at_paralog[group]   += by_paralog
+                at_other[group]     += by_other
+                rivals[group].update(outsiders)
+
     with open(OUT, 'w', newline='') as handle:
-        writer = csv.DictWriter(handle, columns, delimiter='\t')
-        writer.writeheader()
-        writer.writerows(rows)
-    logger.info('%d of %d groups with a member whose closest outsider beats its median ortholog',
-                sum(row['outsider_above_median'] > 0 for row in rows), len(rows))
+        writer = csv.writer(handle, delimiter='\t')
+        writer.writerow(['group', 'species', 'members', 'paralog_risk', 'outside_risk', 'rivals'])
+        for group in sorted(USABLE_GROUPS):
+            # rivals: groups that >= rival_share of the members would be confused with
+            close = sorted(g for g, n in rivals[group].items() if n >= RIVAL_SHARE * members[group])
+            writer.writerow([group, len(COPIES[group]), members[group], round(at_paralog[group] / members[group], 4),
+                             round(at_other[group] / members[group], 4), ','.join(close)])
+    logger.info('%d of %d usable groups with paralog_risk < 0.25',
+                sum(at_paralog[g] < 0.25 * members[g] for g in USABLE_GROUPS), len(USABLE_GROUPS))
 
 
 if __name__ == '__main__':
