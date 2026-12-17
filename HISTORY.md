@@ -534,3 +534,26 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
   prepare_search's outputs as links. n50 dry run: 67 jobs.
 - A rule that rewrites an undeclared file in place after the sweep needs `rm -f` first (bucket is read-only on
   compute nodes): `search` if it reruns without `prepare_search`.
+
+## 40. n150, taxonomy-blind markers, protist-rich species set, foreign proteins (Dec 10-17, deigo)
+
+- **n150 failures:** "Too many open files" in dendroblast (Slurm copies tmux's soft limit of 1,024; peak need 8,984), fixed
+  with `ulimit -n $(ulimit -Hn)`. Then finished: OrthoFinder 6.3 h, 217 GB, search 645 CPU-h, 122,778 orthogroups.
+- **`select_markers`:** greedy cover with a target of 100 per species, tree-based species weights, an over-coverage penalty
+  and a clade-fill check. n150: 196 markers. Stricter clade fill for large clades lowers protists (85 -> 75 at 80%).
+- **Genes in 2-3 species** are not markers (no branching signal) but listed in `private.tsv` (n150: 2,327 in 49 clades,
+  not cleaned of contamination). Counting them as markers: 320 markers, protist median 90.
+- **`species_scaling/protist_rich.tsv`:** rarest lineages first, <= 45,000 proteins per set; expected ~1,300 CPU-h search,
+  ~14 h and ~340 GB for OrthoFinder.
+- **Foreign proteins** (`contamination/`): 87,577 of 3.92M in the 212 species. Worst: *Lenisia* 32%, *Ancoracysta* 22%,
+  *Fabomonas* 21%, *Pigoraptor* 20%, *Lapot* 18% (*Bodo*). Dropped: *Alexandrium tamarense* EP00970 (two thirds diatom),
+  *Sorites* EP00490 (a third dinoflagellate), so Foraminifera have 3 species.
+- **Symbiodinium KB8** replaces *Alexandrium*; 10% foreign (*Cafeteria*), 103 of its 105 broad markers left after cleaning.
+  *Amphidinium massartii* EP00403 is cleaner (12 foreign proteins, 103 markers) but has 49,756 proteins.
+- **Cutoff test:** gene trees of 126 broad markers (175 EukProt species). Nearest reference is the source for 38-53% of
+  copies at >= 85% identity without a hit in their own group, against 52% for genuine genes and their own group; 10% at
+  50-60%. Weak for copies that also match their own group (12-29%). Not confirmed: *Pigoraptor*, *Mantamonas*-*Fabomonas*.
+  The test scripts are not in the repo (deigo /flash `tmp/contam/trees.py`, `near.py`).
+- **Our genomes** (`inputs/our_genomes_priority.tsv`, upper limits): protist/algal lineages with >= 4 species 31 -> 34 of 69,
+  subgroups 50 -> 61 of 179; 367 have proteins already, 869 need gene prediction. Bin Chicken and unresolved P10K genomes
+  are not counted.

@@ -36,9 +36,6 @@ They go out before the search: left in, they make single-copy genes look multi-c
 source and look like private genes. *Alexandrium tamarense* (EP00970, two thirds diatom) and *Sorites* (EP00490, a third
 dinoflagellate) were taken off the species table. The list only covers the species in `contamination/summary.tsv`.
 
-**Pending (2026-12-17):** `contamination/foreign_proteins.txt.gz` and `summary.tsv` are still being computed; `all` cannot
-run until they are committed. *Symbiodinium* sp. KB8, the replacement for *Alexandrium*, is checked in the same job.
-
 ### Marker choice (`markers` in config.yaml, `scripts/marker_lib.py`)
 
 1. Filter: >= 4 species, one copy in >= 90% of them, > 2 copies in <= 5%, paralog risk < 0.25, and in >= 50% of its clade
