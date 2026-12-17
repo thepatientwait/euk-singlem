@@ -14,6 +14,14 @@ import re
 # functions
 # ---------
 
+def safe(
+    name:   str,
+    ) ->    str:
+    """A gene name as OrthoFinder's tables write it (':' and other non-word characters become '_')."""
+
+    return re.sub(r'[^\w.\-]', '_', name)
+
+
 def usable_groups(
     copies:         dict,
     min_species:    int,
@@ -28,6 +36,17 @@ def usable_groups(
             if len(per_species) >= min_species
             and sum(n == 1 for n in per_species.values()) >= min_single * len(per_species)
             and sum(n > max_copies for n in per_species.values()) <= max_over * len(per_species)}
+
+
+def with_foreign(
+    copies:     dict,
+    foreign:    dict,
+    ) ->        dict:
+    """copies with one more copy for each species in foreign ({group: species that a foreign protein of the group was
+    left out of}); one only, as transcriptomes hold a gene in many pieces."""
+
+    return {group: per_species | {s: per_species.get(s, 0) + 1 for s in foreign.get(group, ())}
+            for group, per_species in copies.items()}
 
 
 def read_tree(

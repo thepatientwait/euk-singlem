@@ -21,6 +21,7 @@ SEQUENCES       = snakemake.input['sequences']
 FOREIGN         = snakemake.input.get('foreign')      # not in the homology trial
 ORGANISMS       = snakemake.params['organisms']
 OUT_DIR         = snakemake.params['out_dir']
+FOREIGN_DIR     = snakemake.params.get('foreign_dir')
 OUTPUTS         = snakemake.output['proteomes']
 
 
@@ -31,12 +32,14 @@ def split_proteomes(
     sequences:  str,
     organisms:  list,
     out_dir:    str,
-    foreign:    set,
+    foreign:    set = frozenset(),
+    foreign_dir: str = None,
     ) ->        dict:
-    """Write {out_dir}/{organism}.faa for each organism, without the foreign proteins; returns the proteins written per
-    organism."""
+    """Write {out_dir}/{organism}.faa for each organism, with the foreign proteins in {foreign_dir} instead; returns the
+    proteins written per organism."""
 
     handles     = {organism: open(f'{out_dir}/{organism}.faa', 'w') for organism in organisms}
+    removed     = {organism: open(f'{foreign_dir}/{organism}.faa', 'w') for organism in organisms} if foreign else {}
     written     = {organism: 0 for organism in organisms}
     seen        = set()
     current     = None
@@ -47,15 +50,15 @@ def split_proteomes(
                 gene     = line[1:].split(None, 1)[0]
                 organism = gene.split(':')[0]
                 # a gene listed twice would be two proteins to OrthoFinder
-                current  = handles.get(organism) if gene not in seen and gene not in foreign else None
+                current  = (removed if gene in foreign else handles).get(organism) if gene not in seen else None
                 if current:
                     seen.add(gene)
-                    written[organism] += 1
+                    written[organism] += gene not in foreign
                     current.write(f'>{gene}\n')
             elif current:
                 current.write(line)
 
-    for handle in handles.values():
+    for handle in [*handles.values(), *removed.values()]:
         handle.close()
     return written
 
@@ -66,8 +69,9 @@ def main():
     if FOREIGN:
         with gzip.open(FOREIGN, 'rt') as handle:
             foreign = set(handle.read().split())
+        os.makedirs(FOREIGN_DIR, exist_ok=True)
     logger.info('Splitting %d proteomes out of %s...', len(ORGANISMS), SEQUENCES)
-    written = split_proteomes(SEQUENCES, ORGANISMS, OUT_DIR, foreign)
+    written = split_proteomes(SEQUENCES, ORGANISMS, OUT_DIR, foreign, FOREIGN_DIR)
 
     empty = [organism for organism, count in written.items() if count == 0]
     if empty:

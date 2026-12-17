@@ -11,7 +11,8 @@ import os
 import statistics
 
 from homology_lib import orthofinder_groups
-from marker_lib import clade_fill, private_groups, read_tree, select_markers, species_weights
+from marker_lib import (clade_fill, private_groups, read_tree, safe, select_markers, species_weights, usable_groups,
+                        with_foreign)
 
 
 # logging init
@@ -25,7 +26,9 @@ logger = configure_logger(os.path.splitext(os.path.basename(__file__))[0])
 ORTHOGROUPS     = snakemake.input['orthogroups']
 TREE            = snakemake.input['tree']
 RISK            = snakemake.input['risk']
+FOREIGN         = snakemake.input['foreign']
 SPECIES         = snakemake.input['species']
+USABLE          = snakemake.params['usable']
 MIN_SPECIES     = snakemake.params['min_species']
 MAX_RISK        = snakemake.params['max_risk']
 MIN_FILL        = snakemake.params['min_clade_fill']
@@ -53,6 +56,20 @@ def read_copies(wanted: set) -> tuple:
     return species, copies
 
 
+def read_foreign() -> dict:
+    """{group: species that a foreign protein was left out of}: the group of the protein's closest clustered protein."""
+    species_at = collections.defaultdict(set)
+    with open(FOREIGN) as handle:
+        for line in handle:
+            query, member = line.split('\t')[:2]
+            species_at[safe(member)].add(query.split('|')[0])
+    foreign = collections.defaultdict(set)
+    with open(ORTHOGROUPS) as handle:
+        for gene, group in orthofinder_groups(handle).items():
+            foreign[group] |= species_at.get(safe(gene), set())
+    return foreign
+
+
 def write_private(private: dict, risk: dict, distance: dict, info: dict):
     """The side list, deepest clades first. They show that a clade is there, not where it belongs."""
     depth = {clade: max(distance[a, b] for a in clade for b in clade if a != b) for clade in private.values()}
@@ -73,6 +90,12 @@ def main():
         distance, clades = read_tree(handle.read())
     low             = {group for group, row in risk.items() if float(row['paralog_risk']) < MAX_RISK}
     species, copies = read_copies(low)
+
+    # a gene must also be single-copy with the foreign proteins counted: a real transfer is a second copy in the genome
+    foreign = read_foreign()
+    hidden  = set(copies) - usable_groups(with_foreign(copies, foreign), **USABLE)
+    copies  = {group: per_species for group, per_species in copies.items() if group not in hidden}
+    logger.info('%d low-risk groups left out: not single-copy with the foreign proteins counted', len(hidden))
     weight          = species_weights(species, distance, SCALE)
 
     # private also means that no species outside the clade has a closer gene than the clade's own (outside_risk): those
@@ -95,10 +118,11 @@ def main():
     with open(MARKERS, 'w', newline='') as handle:
         writer = csv.writer(handle, delimiter='\t')
         writer.writerow(['rank', 'group', 'species', 'single_copy', 'short_species', 'gain', 'clade_fill',
-                         'paralog_risk', 'outside_risk'])
+                         'paralog_risk', 'outside_risk', 'foreign_copies'])
         for rank, (group, gain, need) in enumerate(picked, 1):
             writer.writerow([rank, group, len(copies[group]), len(single[group]), need, round(gain, 2),
-                             round(fill[group], 3), risk[group]['paralog_risk'], risk[group]['outside_risk']])
+                             round(fill[group], 3), risk[group]['paralog_risk'], risk[group]['outside_risk'],
+                             len(foreign[group])])
     with open(COVERAGE, 'w', newline='') as handle:
         writer = csv.writer(handle, delimiter='\t')
         writer.writerow(['id', 'name', 'kingdom', 'data_type', 'weight', 'markers', 'candidates', 'nearest_distance'])

@@ -12,11 +12,10 @@ import collections
 import csv
 import multiprocessing
 import os
-import re
 import subprocess
 
 from homology_lib import orthofinder_groups
-from marker_lib import usable_groups
+from marker_lib import safe, usable_groups
 
 
 # logging init
@@ -44,11 +43,6 @@ USABLE_GROUPS   = set()
 
 # functions
 # ---------
-
-def safe(name: str) -> str:
-    """A gene name as OrthoFinder's tables write it (':' and other non-word characters become '_')."""
-    return re.sub(r'[^\w.\-]', '_', name)
-
 
 def read_groups():
     """Fill GROUP_OF, COPIES and USABLE_GROUPS, with OrthoFinder's internal ids ('<species>_<gene>')."""

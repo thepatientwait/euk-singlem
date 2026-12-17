@@ -24,6 +24,7 @@ SCRIPTS         = Path(workflow.basedir) / 'scripts'
 ORTHODB         = Path(config['orthodb_dir'])
 EUKPROT         = Path(config['eukprot_dir'])
 PROTEOMES       = f'{OUT}/proteomes'
+FOREIGN         = f'{OUT}/foreign'         # the proteins left out of them
 OF_RESULTS      = f'{OUT}/orthofinder/Results_discovery'
 OF_WORKING      = f'{OF_RESULTS}/WorkingDirectory'
 SEARCH          = config['search']
@@ -235,10 +236,12 @@ rule orthodb_proteomes:
         sequences = ORTHODB / 'odb12v2_og_aa_fasta.gz',
         foreign   = config['foreign_proteins']
     output:
-        proteomes = expand(f'{PROTEOMES}/{{organism}}.faa', organism=SPECIES['orthodb_v12'])
+        proteomes = expand(f'{PROTEOMES}/{{organism}}.faa', organism=SPECIES['orthodb_v12']),
+        foreign   = expand(f'{FOREIGN}/{{organism}}.faa', organism=SPECIES['orthodb_v12'])
     params:
-        organisms = SPECIES['orthodb_v12'],
-        out_dir   = PROTEOMES
+        organisms   = SPECIES['orthodb_v12'],
+        out_dir     = PROTEOMES,
+        foreign_dir = FOREIGN
     log:
         'logs/orthodb_proteomes.log'
     retries: RETRIES
@@ -256,7 +259,8 @@ rule eukprot_proteome:
         archive = EUKPROT / 'EukProt_proteins.v03.2021_11_22.tgz',
         foreign = config['foreign_proteins']
     output:
-        proteome = f'{PROTEOMES}/{{eukprot}}.faa'
+        proteome = f'{PROTEOMES}/{{eukprot}}.faa',
+        foreign  = f'{FOREIGN}/{{eukprot}}.faa'
     params:
         identity = config['cdhit']['identity'],
         word     = config['cdhit']['word']
@@ -277,8 +281,10 @@ rule eukprot_proteome:
         # stop codons as '*' break some tools
         zcat {input.foreign} > $tmp/foreign.txt
         sed 's/\\*$//' $tmp/proteins/{wildcards.eukprot}_*.fasta \
-            | awk 'FILENAME != "-" {{foreign[$1]; next}} /^>/ {{on = !(substr($1, 2) in foreign)}} on' \
+            | awk -v removed={output.foreign} 'FILENAME != "-" {{foreign[$1]; next}}
+                /^>/ {{out = substr($1, 2) in foreign ? removed : "/dev/stdout"}} {{print > out}}' \
                 $tmp/foreign.txt - > $tmp/in.faa
+        touch {output.foreign}
         echo "$(grep -c '^>' $tmp/in.faa) proteins without the foreign ones"
         cd-hit -i $tmp/in.faa -o $tmp/out.faa -c {params.identity} -n {params.word} -M 0 -T {threads} -d 0
         mv $tmp/out.faa {output.proteome}
@@ -414,6 +420,38 @@ rule paralog_risk:
         'scripts/paralog_risk.py'
 
 
+rule foreign_copies:
+    """The closest clustered protein of each protein that was left out as foreign. A real transfer is still a second
+    copy in the genome, so select_markers counts them again."""
+    input:
+        proteomes = expand(f'{PROTEOMES}/{{id}}.faa', id=ALL_IDS),
+        foreign   = expand(f'{FOREIGN}/{{id}}.faa', id=ALL_IDS)
+    output:
+        hits = f'{OUT}/markers/foreign_hits.tsv'
+    threads: 32
+    log:
+        'logs/foreign_copies.log'
+    conda:
+        env('orthofinder')
+    retries: RETRIES
+    resources:
+        mem_mb  = lambda wildcards, attempt: retry_memory(64000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(120, attempt)
+    shell:
+        """
+        exec > {log} 2>&1
+        set -euo pipefail
+        tmp=$(mktemp -d)
+        cat {input.proteomes} | diamond makedb -d $tmp/db -p {threads}
+        for file in {input.foreign}; do
+            awk -v species=$(basename $file .faa) '/^>/ {{print ">" species "|" substr($1, 2); next}} 1' $file
+        done > $tmp/foreign.faa
+        diamond blastp -q $tmp/foreign.faa -d $tmp/db -p {threads} --sensitive -k 1 --evalue 1e-10 --query-cover 50 \
+            --outfmt 6 qseqid sseqid pident bitscore -o {output.hits}
+        rm -r $tmp
+        """
+
+
 rule select_markers:
     """The marker set: the broadest low-risk orthogroups first, then smaller ones where species are still short of
     config['markers']['target']; blind to taxonomy. private.tsv lists the genes of clades too small for markers."""
@@ -421,12 +459,14 @@ rule select_markers:
         orthogroups = rules.orthofinder.output.orthogroups,
         tree        = rules.orthofinder.output.species_tree,
         risk        = rules.paralog_risk.output.risk,
+        foreign     = rules.foreign_copies.output.hits,
         species     = config['species_table']
     output:
         markers  = f'{OUT}/markers/markers.tsv',
         coverage = f'{OUT}/markers/coverage.tsv',
         private  = f'{OUT}/markers/private.tsv'
     params:
+        usable         = config['markers']['usable'],
         min_species    = config['markers']['min_species'],
         max_risk       = config['markers']['max_risk'],
         min_clade_fill = config['markers']['min_clade_fill'],

@@ -25,6 +25,7 @@ fills those (euk-singlem `MEMORY.md`, 2026-11-26).
 | `search` | one query species against all databases (OrthoFinder's commands, `-p` raised to `search.threads`) | 212 |
 | `orthofinder` | `orthofinder -b ... -M dendroblast -y`: orthogroups, gene trees, species tree, HOGs | 1 |
 | `paralog_risk` | per near-single-copy orthogroup, the share of members that a gene outside it hits better than their median ortholog does (from the same search) | 1 |
+| `foreign_copies` | the closest clustered protein of each foreign protein that was left out | 1 |
 | `select_markers` | the marker set, and a side list of genes private to clades of 2-3 species | 1 |
 | `onsuccess` (deigo) | moves the rest of `out_dir` to /bucket; declared outputs already moved job by job | - |
 
@@ -43,7 +44,10 @@ dinoflagellate) were taken off the species table. The list only covers the speci
 2. Greedy cover: next comes the group that helps the most species still short of 100 markers. Close relatives share
    weight and species that have enough count against a group, so well-sampled clades are not over-covered.
 3. Two groups that are confused with each other are not both markers.
-4. Genes in every species of a 2-3 species clade and nowhere else go to `private.tsv`: they carry no branching signal
+4. The foreign proteins are counted again (one extra copy per species, in the family of their closest clustered protein):
+   a real transfer is a second copy in the genome. A family that is then no longer single-copy is not a marker. n150:
+   catches 14 of the 19 families in >= 75 species that looked single-copy only because proteins were left out.
+5. Genes in every species of a 2-3 species clade and nowhere else go to `private.tsv`: they carry no branching signal
    (fewer than 4 tips), but can show that the clade is there.
 
 `pick_species` is not part of `all`: the run reads `discovery_species.tsv` (copied from

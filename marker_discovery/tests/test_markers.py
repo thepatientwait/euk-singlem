@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
-from marker_lib import clade_fill, private_groups, read_tree, select_markers, species_weights, usable_groups
+from marker_lib import (clade_fill, private_groups, read_tree, select_markers, species_weights, usable_groups,
+                        with_foreign)
 
 
 class TestTree(unittest.TestCase):
@@ -33,6 +34,14 @@ class TestUsable(unittest.TestCase):
         copies = {'one': one, 'one species over': one | {0: 9}, 'two over': one | {0: 9, 1: 3},
                   'multi-copy': one | {0: 2, 1: 2, 2: 2}, 'small': {0: 1, 1: 1}}
         self.assertEqual(usable_groups(copies, 4, 0.9, 2, 0.05), {'one', 'one species over'})
+
+
+class TestForeign(unittest.TestCase):
+    def test_hidden_second_copies_count(self):
+        copies = {'hidden': dict.fromkeys(range(10), 1), 'clean': dict.fromkeys(range(10), 1)}
+        both   = with_foreign(copies, {'hidden': {0, 1, 99}})
+        self.assertEqual((both['hidden'][0], both['hidden'][2], both['hidden'][99]), (2, 1, 1))
+        self.assertEqual(usable_groups(both, 4, 0.9, 2, 0.05), {'clean'})
 
 
 class TestPrivate(unittest.TestCase):
