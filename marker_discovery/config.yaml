@@ -4,6 +4,10 @@ out_dir:        outputs
 # picked species the run uses; pick_species writes outputs/species/discovery_species.proposed.tsv to copy here
 species_table:  discovery_species.tsv
 
+# proteins left out of the proteomes: they belong to another group (contamination, sample mix-ups, recent transfers).
+# Only covers the species of contamination/summary.tsv; run contamination/check.sh when one is added
+foreign_proteins: contamination/foreign_proteins.txt.gz
+
 # inputs downloaded 2026-11-26: OrthoDB v12 (odb12v2; v13's eukaryote OGs are split by kingdom) and EukProt v3
 orthodb_dir:    /mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/annotation_workflow/outputs/orthodb/raw_v12
 eukprot_dir:    /mnt/hpccs01/work/microbiome/msingle/josh/euk-singlem/annotation_workflow/outputs/eukprot_v3
@@ -53,10 +57,13 @@ mapping:
 markers:
   # usable groups: in >= min_species, one copy in >= min_single of them, more than max_copies in <= max_over of them
   usable:
-    min_species: 4
+    min_species: 2
     min_single:  0.9
     max_copies:  2
     max_over:    0.05
+  # groups in fewer species carry no branching signal: never markers, only in the side list of private genes
+  # (private.tsv: in every species of a clade this small and nowhere else, at low paralog and outside risk)
+  min_species:    4
   max_risk:       0.25      # share of members that a paralog hits better than their median ortholog does
   rival_share:    0.25      # two groups are not both markers if this share of one's members is confused with the other
   # share of the group's clade (OrthoFinder's species tree) that has it. Without it 102 of the 105 markers in < 15

@@ -66,7 +66,6 @@ lineage	Euglenida		Euglenales	eukprot_v3	EP00667	3039	Euglena_gracilis	genome		3
 lineage	Foraminifera			orthodb_v12	46433_0	46433	Reticulomyxa_filosa	genome	GCA_000512085.1	13113	0.817	4	Rhizaria	
 lineage	Foraminifera		Rotaliida	eukprot_v3	EP00485	933848	Elphidium_margaritaceum	transcriptome		25181		14	Rhizaria	0.79
 lineage	Foraminifera		Rotaliida	eukprot_v3	EP00484	29189	Ammonia_sp_Unknown	transcriptome		31218		14	Rhizaria	0.79
-lineage	Foraminifera		Miliolida	eukprot_v3	EP00490	87143	Sorites_sp_Unknown	transcriptome		30399		1	Rhizaria	0.51
 lineage	Pavlovales		Pavlovales	orthodb_v12	2081491_0	2081491	Diacronema_lutheri	genome	GCA_019448385.1	9453	0.881	13	Haptophyta	
 lineage	Pavlovales		Pavlovales	orthodb_v12	483367_0	483367	Pavlovales_sp._CCMP2436	genome	GCA_026770615.1	10533	0.817	13	Haptophyta	
 lineage	Pavlovales			eukprot_v3	EP00303	119497	Exanthemachrysis_gayraliae	transcriptome		17205			Haptophyta	0.61
@@ -135,7 +134,7 @@ lineage	Sagenista			eukprot_v3	EP00513		Hondaea_fermentalgiana	genome		11853			S
 lineage	Sagenista			eukprot_v3	EP00942	421189	MAST-04A_sp_MAST-4A-sp1	single-cell genome		15508			Stramenopiles	0.79
 lineage	Sagenista			eukprot_v3	EP00946	421189	MAST-07B_sp_MAST-7B-sp1	single-cell genome		5425			Stramenopiles	0.5
 lineage	Sagenista			eukprot_v3	EP00512	87102	Aurantiochytrium_limacinum	transcriptome		14860			Stramenopiles	0.92
-lineage	Dinoflagellata			eukprot_v3	EP00970	2926	Alexandrium_tamarense	genome		20916			Alveolata	0.89
+lineage	Dinoflagellata		Suessiales	orthodb_v12	230985_0	230985	Symbiodinium_sp._KB8	genome	GCA_905221625.1	22299	0.843	57	Alveolata	
 lineage	Dinoflagellata		Syndiniales	orthodb_v12	2202890_0	2202890	Amoebophrya_sp._A120	genome	GCA_905178155.1	7438	0.711	6	Alveolata	
 lineage	Dinoflagellata		Abediniales	eukprot_v3	EP00811	2713251	Abedinium_folium	single-cell transcriptome		37381		0	Alveolata	0.61
 lineage	Dinoflagellata		Noctilucales	eukprot_v3	EP00450	2966	Noctiluca_scintillans	transcriptome		40667		1	Alveolata	0.83

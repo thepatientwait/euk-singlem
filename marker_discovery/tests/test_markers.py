@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
-from marker_lib import clade_fill, read_tree, select_markers, species_weights, usable_groups
+from marker_lib import clade_fill, private_groups, read_tree, select_markers, species_weights, usable_groups
 
 
 class TestTree(unittest.TestCase):
@@ -33,6 +33,14 @@ class TestUsable(unittest.TestCase):
         copies = {'one': one, 'one species over': one | {0: 9}, 'two over': one | {0: 9, 1: 3},
                   'multi-copy': one | {0: 2, 1: 2, 2: 2}, 'small': {0: 1, 1: 1}}
         self.assertEqual(usable_groups(copies, 4, 0.9, 2, 0.05), {'one', 'one species over'})
+
+
+class TestPrivate(unittest.TestCase):
+    def test_whole_small_clades_only(self):
+        clades = [set('ab'), set('cd'), set('cde'), set('abcde')]
+        copies = {'whole': dict.fromkeys('ab', 1), 'part': dict.fromkeys('ce', 1), 'three': dict.fromkeys('cde', 1),
+                  'across': dict.fromkeys('ac', 1), 'large': dict.fromkeys('abcde', 1)}
+        self.assertEqual(private_groups(copies, clades, 4), {'whole': ('a', 'b'), 'three': ('c', 'd', 'e')})
 
 
 class TestSelect(unittest.TestCase):

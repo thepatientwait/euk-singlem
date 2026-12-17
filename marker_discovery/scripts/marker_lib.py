@@ -83,6 +83,19 @@ def clade_fill(
     return len(clade & present) / len(clade)
 
 
+def private_groups(
+    copies:         dict,
+    clades:         list,
+    min_species:    int,
+    ) ->            dict:
+    """{group: its clade, as a sorted tuple} of the groups in every species of a clade of < min_species and in no other
+    species."""
+
+    small   = {frozenset(clade) for clade in clades if 1 < len(clade) < min_species}
+    return {group: tuple(sorted(per_species)) for group, per_species in copies.items()
+            if frozenset(per_species) in small}
+
+
 def select_markers(
     groups:     dict,
     weight:     dict,

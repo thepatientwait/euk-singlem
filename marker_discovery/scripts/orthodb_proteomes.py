@@ -18,6 +18,7 @@ logger = configure_logger(os.path.splitext(os.path.basename(__file__))[0])
 # snakefile parameters
 # --------------------
 SEQUENCES       = snakemake.input['sequences']
+FOREIGN         = snakemake.input.get('foreign')      # not in the homology trial
 ORGANISMS       = snakemake.params['organisms']
 OUT_DIR         = snakemake.params['out_dir']
 OUTPUTS         = snakemake.output['proteomes']
@@ -30,8 +31,10 @@ def split_proteomes(
     sequences:  str,
     organisms:  list,
     out_dir:    str,
+    foreign:    set,
     ) ->        dict:
-    """Write {out_dir}/{organism}.faa for each organism; returns the proteins written per organism."""
+    """Write {out_dir}/{organism}.faa for each organism, without the foreign proteins; returns the proteins written per
+    organism."""
 
     handles     = {organism: open(f'{out_dir}/{organism}.faa', 'w') for organism in organisms}
     written     = {organism: 0 for organism in organisms}
@@ -44,7 +47,7 @@ def split_proteomes(
                 gene     = line[1:].split(None, 1)[0]
                 organism = gene.split(':')[0]
                 # a gene listed twice would be two proteins to OrthoFinder
-                current  = handles.get(organism) if gene not in seen else None
+                current  = handles.get(organism) if gene not in seen and gene not in foreign else None
                 if current:
                     seen.add(gene)
                     written[organism] += 1
@@ -59,8 +62,12 @@ def split_proteomes(
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
+    foreign = set()
+    if FOREIGN:
+        with gzip.open(FOREIGN, 'rt') as handle:
+            foreign = set(handle.read().split())
     logger.info('Splitting %d proteomes out of %s...', len(ORGANISMS), SEQUENCES)
-    written = split_proteomes(SEQUENCES, ORGANISMS, OUT_DIR)
+    written = split_proteomes(SEQUENCES, ORGANISMS, OUT_DIR, foreign)
 
     empty = [organism for organism, count in written.items() if count == 0]
     if empty:

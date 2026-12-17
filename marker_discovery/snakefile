@@ -230,9 +230,10 @@ rule pick_species:
 #############
 
 rule orthodb_proteomes:
-    """All picked OrthoDB organisms in one pass over the sequence file (tens of GB)."""
+    """All picked OrthoDB organisms in one pass over the sequence file (tens of GB), without their foreign proteins."""
     input:
-        sequences = ORTHODB / 'odb12v2_og_aa_fasta.gz'
+        sequences = ORTHODB / 'odb12v2_og_aa_fasta.gz',
+        foreign   = config['foreign_proteins']
     output:
         proteomes = expand(f'{PROTEOMES}/{{organism}}.faa', organism=SPECIES['orthodb_v12'])
     params:
@@ -249,9 +250,11 @@ rule orthodb_proteomes:
 
 
 rule eukprot_proteome:
-    """One EukProt set made non-redundant: transcriptomes carry isoforms and fragments that look like paralogs."""
+    """One EukProt set without its foreign proteins, made non-redundant: transcriptomes carry isoforms and fragments
+    that look like paralogs."""
     input:
-        archive = EUKPROT / 'EukProt_proteins.v03.2021_11_22.tgz'
+        archive = EUKPROT / 'EukProt_proteins.v03.2021_11_22.tgz',
+        foreign = config['foreign_proteins']
     output:
         proteome = f'{PROTEOMES}/{{eukprot}}.faa'
     params:
@@ -272,7 +275,11 @@ rule eukprot_proteome:
         tmp=$(mktemp -d)
         tar xzf {input.archive} -C $tmp --wildcards 'proteins/{wildcards.eukprot}_*'
         # stop codons as '*' break some tools
-        sed 's/\\*$//' $tmp/proteins/{wildcards.eukprot}_*.fasta > $tmp/in.faa
+        zcat {input.foreign} > $tmp/foreign.txt
+        sed 's/\\*$//' $tmp/proteins/{wildcards.eukprot}_*.fasta \
+            | awk 'FILENAME != "-" {{foreign[$1]; next}} /^>/ {{on = !(substr($1, 2) in foreign)}} on' \
+                $tmp/foreign.txt - > $tmp/in.faa
+        echo "$(grep -c '^>' $tmp/in.faa) proteins without the foreign ones"
         cd-hit -i $tmp/in.faa -o $tmp/out.faa -c {params.identity} -n {params.word} -M 0 -T {threads} -d 0
         mv $tmp/out.faa {output.proteome}
         rm -r $tmp
@@ -409,7 +416,7 @@ rule paralog_risk:
 
 rule select_markers:
     """The marker set: the broadest low-risk orthogroups first, then smaller ones where species are still short of
-    config['markers']['target']; blind to taxonomy."""
+    config['markers']['target']; blind to taxonomy. private.tsv lists the genes of clades too small for markers."""
     input:
         orthogroups = rules.orthofinder.output.orthogroups,
         tree        = rules.orthofinder.output.species_tree,
@@ -417,8 +424,10 @@ rule select_markers:
         species     = config['species_table']
     output:
         markers  = f'{OUT}/markers/markers.tsv',
-        coverage = f'{OUT}/markers/coverage.tsv'
+        coverage = f'{OUT}/markers/coverage.tsv',
+        private  = f'{OUT}/markers/private.tsv'
     params:
+        min_species    = config['markers']['min_species'],
         max_risk       = config['markers']['max_risk'],
         min_clade_fill = config['markers']['min_clade_fill'],
         weight_scale   = config['markers']['weight_scale'],

@@ -1,6 +1,7 @@
 """
 The marker set: usable OrthoFinder groups with a low paralog risk, picked greedily until every species has enough
-markers (marker_lib.select_markers). Taxonomy is not used; the kingdom column is only for the summary in the log.
+markers (marker_lib.select_markers), and a side list of genes private to clades too small for markers. Taxonomy is not
+used; the kingdom column is only for the summary in the log.
 """
 # imports
 # -------
@@ -10,7 +11,7 @@ import os
 import statistics
 
 from homology_lib import orthofinder_groups
-from marker_lib import clade_fill, read_tree, select_markers, species_weights
+from marker_lib import clade_fill, private_groups, read_tree, select_markers, species_weights
 
 
 # logging init
@@ -25,6 +26,7 @@ ORTHOGROUPS     = snakemake.input['orthogroups']
 TREE            = snakemake.input['tree']
 RISK            = snakemake.input['risk']
 SPECIES         = snakemake.input['species']
+MIN_SPECIES     = snakemake.params['min_species']
 MAX_RISK        = snakemake.params['max_risk']
 MIN_FILL        = snakemake.params['min_clade_fill']
 SCALE           = snakemake.params['weight_scale']
@@ -33,6 +35,7 @@ PENALTY         = snakemake.params['penalty']
 MIN_NEED        = snakemake.params['min_need']
 MARKERS         = snakemake.output['markers']
 COVERAGE        = snakemake.output['coverage']
+PRIVATE         = snakemake.output['private']
 
 
 # functions
@@ -50,6 +53,17 @@ def read_copies(wanted: set) -> tuple:
     return species, copies
 
 
+def write_private(private: dict, risk: dict, distance: dict, info: dict):
+    """The side list, deepest clades first. They show that a clade is there, not where it belongs."""
+    depth = {clade: max(distance[a, b] for a in clade for b in clade if a != b) for clade in private.values()}
+    with open(PRIVATE, 'w', newline='') as handle:
+        writer = csv.writer(handle, delimiter='\t')
+        writer.writerow(['group', 'species', 'ids', 'names', 'clade_depth', 'paralog_risk', 'outside_risk'])
+        for group, clade in sorted(private.items(), key=lambda item: (-depth[item[1]], item[1], item[0])):
+            writer.writerow([group, len(clade), ','.join(clade), ','.join(info[s]['name'] for s in clade),
+                             round(depth[clade], 3), risk[group]['paralog_risk'], risk[group]['outside_risk']])
+
+
 def main():
     with open(RISK) as handle:
         risk = {row['group']: row for row in csv.DictReader(handle, delimiter='\t')}
@@ -61,13 +75,21 @@ def main():
     species, copies = read_copies(low)
     weight          = species_weights(species, distance, SCALE)
 
+    # private also means that no species outside the clade has a closer gene than the clade's own (outside_risk): those
+    # are pieces of split families
+    private = private_groups({group: per_species for group, per_species in copies.items()
+                              if float(risk[group]['outside_risk']) < MAX_RISK}, clades, MIN_SPECIES)
+    write_private(private, risk, distance, info)
+    logger.info('%d private genes in %d clades of < %d species', len(private), len(set(private.values())), MIN_SPECIES)
+    copies  = {group: per_species for group, per_species in copies.items() if len(per_species) >= MIN_SPECIES}
+
     # a group is a marker only for the species that have one copy
     single  = {group: {s for s, n in per_species.items() if n == 1} for group, per_species in copies.items()}
     fill    = {group: clade_fill(present, clades) for group, present in single.items()}
     groups  = {group: sorted(present) for group, present in single.items() if fill[group] >= MIN_FILL}
     rivals  = {group: [g for g in risk[group]['rivals'].split(',') if g] for group in groups}
-    logger.info('%d usable groups, %d with paralog risk < %s, %d of those fill >= %s of their clade',
-                len(risk), len(low), MAX_RISK, len(groups), MIN_FILL)
+    logger.info('%d usable groups, %d with paralog risk < %s; %d of those in >= %d species, %d fill >= %s of a clade',
+                len(risk), len(low), MAX_RISK, len(copies), MIN_SPECIES, len(groups), MIN_FILL)
 
     picked, n_markers = select_markers(groups, weight, rivals, TARGET, PENALTY, MIN_NEED)
     with open(MARKERS, 'w', newline='') as handle:
