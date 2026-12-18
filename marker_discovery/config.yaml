@@ -76,6 +76,9 @@ markers:
   weight_scale:   0.5
   penalty:        0.5
   min_need:       4         # a marker must help at least this many species that are short
+  # mis_hits (a report, drops nothing): reads are mimicked by pieces of proteins, 50 residues = 150 bases
+  piece:          50
+  min_bits:       40        # a piece counts as a hit from here
 
 # homology trial only: universal single-copy (USC) groups, in >= min_species of the species, one copy in >= min_single
 # of those, and no species with more than max_copies (2026-12-09: without it a trial group passed with 41 Arabidopsis

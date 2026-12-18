@@ -31,7 +31,7 @@ lineage	Hemimastigophora			eukprot_v3	EP00697	2489521	Spironema_sp_BW2	single-ce
 lineage	Hemimastigophora		Hemimastigida	eukprot_v3	EP00696	2027451	Hemimastix_kukwesjijk	single-cell transcriptome		20372		0	Hemimastigophora	0.71
 lineage	Jakobida			eukprot_v3	EP00762		Andalucia_godoyi	genome		8891			Jakobida	0.85
 lineage	Jakobida		Jakobida	eukprot_v3	EP01028	1712417	Stygiella_incarcerata	transcriptome		14673		2	Jakobida	0.8
-lineage	Oxymonadida			eukprot_v3	EP00770		Monocercomonoides_exilis	genome		16767			Preaxostyla	0.71
+lineage	Oxymonadida		Oxymonadida	orthodb_v12	2049356_0	2049356	Monocercomonoides_exilis	genome	GCA_001643675.2	6079	0.671	5	Preaxostyla	
 lineage	Oxymonadida		Oxymonadida	orthodb_v12	222440_0	222440	Streblomastix_strix	genome	GCA_008636045.1	10846	0.634	5	Preaxostyla	
 lineage	Perkinsea		Perkinsida	orthodb_v12	423536_0	423536	Perkinsus_marinus_ATCC_50983	genome	GCF_000006405.1	10883	0.738	15	Alveolata	
 lineage	Perkinsea		Perkinsida	orthodb_v12	32597_0	32597	Perkinsus_olseni	genome	GCA_013115115.1	6028	0.678	15	Alveolata	
@@ -134,7 +134,7 @@ lineage	Sagenista			eukprot_v3	EP00513		Hondaea_fermentalgiana	genome		11853			S
 lineage	Sagenista			eukprot_v3	EP00942	421189	MAST-04A_sp_MAST-4A-sp1	single-cell genome		15508			Stramenopiles	0.79
 lineage	Sagenista			eukprot_v3	EP00946	421189	MAST-07B_sp_MAST-7B-sp1	single-cell genome		5425			Stramenopiles	0.5
 lineage	Sagenista			eukprot_v3	EP00512	87102	Aurantiochytrium_limacinum	transcriptome		14860			Stramenopiles	0.92
-lineage	Dinoflagellata		Suessiales	orthodb_v12	230985_0	230985	Symbiodinium_sp._KB8	genome	GCA_905221625.1	22299	0.843	57	Alveolata	
+lineage	Dinoflagellata			eukprot_v3	EP00403		Amphidinium_massartii	transcriptome		49756			Alveolata	
 lineage	Dinoflagellata		Syndiniales	orthodb_v12	2202890_0	2202890	Amoebophrya_sp._A120	genome	GCA_905178155.1	7438	0.711	6	Alveolata	
 lineage	Dinoflagellata		Abediniales	eukprot_v3	EP00811	2713251	Abedinium_folium	single-cell transcriptome		37381		0	Alveolata	0.61
 lineage	Dinoflagellata		Noctilucales	eukprot_v3	EP00450	2966	Noctiluca_scintillans	transcriptome		40667		1	Alveolata	0.83
@@ -142,7 +142,7 @@ lineage	Opalozoa			eukprot_v3	EP00938	2683630	MAST-03A_sp_MAST-3A-sp1	single-cel
 lineage	Opalozoa		Bicosoecida	eukprot_v3	EP01138	357350	Halocafeteria_seosinensis	transcriptome		16521		15	Stramenopiles	0.87
 lineage	Opalozoa			eukprot_v3	EP00503	12967	Blastocystis_sp_subtype4-isolateWR1	genome		5707			Stramenopiles	0.74
 lineage	Opalozoa		Placidida	eukprot_v3	EP00499	2893282	Haloplacidia_sp_CaronLabIsolate	transcriptome		16032		0	Stramenopiles	0.81
-lineage	Flabellinia			eukprot_v3	EP00011	1485085	Vannellida_sp_DIVA3-517-6-12	transcriptome		15269		6	Amoebozoa	0.82
+lineage	Flabellinia			eukprot_v3	EP01095	218664	Lingulamoeba_sp_RSL-Kostka	transcriptome		18302			Amoebozoa	0.84
 lineage	Flabellinia			eukprot_v3	EP01103	343530	Thecamoeba_quadrilineata	transcriptome		21621			Amoebozoa	0.9
 lineage	Flabellinia		Dactylopodida	eukprot_v3	EP00007	1654807	Cunea_sp_BSH-02190019	transcriptome		10384		6	Amoebozoa	0.78
 lineage	Flabellinia		Longamoebia	eukprot_v3	EP01098	1072175	Paradermamoeba_levis	transcriptome		17385		40	Amoebozoa	0.65
@@ -209,5 +209,5 @@ lineage	Fungi	Fungi		eukprot_v3	EP00145		Schizosaccharomyces_pombe	genome		5132	
 lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00799		Chlamydomonas_eustigma	genome		14161			Chloroplastida	0.95
 lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00888		Micractinium_conductrix	genome		10070			Chloroplastida	0.94
 lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00229		Micromonas_commoda	genome		10137			Chloroplastida	0.92
-lineage	Chlorophyta	Viridiplantae	Ulvales	eukprot_v3	EP00892	498180	Ulva_mutabilis	genome		12920		10	Chloroplastida	0.85
+lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00738		Chloropicon_primus	genome		8639			Chloroplastida	0.95
 lineage	Chlorophyta	Viridiplantae		eukprot_v3	EP00241	36894	Pyramimonas_parkeae	transcriptome		24782			Chloroplastida	0.91

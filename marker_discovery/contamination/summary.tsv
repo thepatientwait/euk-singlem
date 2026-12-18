@@ -1,186 +1,186 @@
 id	name	group	proteins	foreign	foreign_pct	sources	datasets
 EP01086	Lenisia_limosa	Breviatea	18279	5839	31.94	Bacteria 5399; Opisthokonta 92; Fornicata 63	Acinetobacter_baumannii 2659; Alteromonas_macleodii 1029; Cutibacterium_acnes 351
 EP00164	Ancoracysta_twista	Ancoracysta	38623	8454	21.89	Telonemia 6350; Bacteria 850; Alveolata 299	Telonema_sp_P-2 5723; Telonema_subtile 555; Voromonas_pontica 172
-EP00163	Fabomonas_tropica	Ancyromonadida	34935	7503	21.48	Bacteria 5163; Mantamonas 1209; Ochrophyta 360	Mantamonas_plastica 1209; Klebsiella_oxytoca 1114; Raoultella_terrigena 914
+EP00163	Fabomonas_tropica	Ancyromonadida	34935	7504	21.48	Bacteria 5163; Mantamonas 1209; Ochrophyta 360	Mantamonas_plastica 1209; Klebsiella_oxytoca 1114; Raoultella_terrigena 914
 EP01137	Pigoraptor_chileana	Opisthokonta	37783	7496	19.84	Bacteria 5546; Alveolata 1119; Ochrophyta 557	Paucibacter_sp._KCTC_42545 908; Colpodella_angusta 742; Arcicella_aurantiaca 368
 EP00455	Lapot_gusevi	Rhizaria	57919	10374	17.91	Euglenozoa 9190; Alveolata 625; Ciliophora 250	Bodo_saltans 9165; Colponema_vietnamica 602; Platyophrya_macrostoma 221
 EP00003	Mantamonas_plastica	Mantamonas	33889	5785	17.07	Bacteria 3245; Ancyromonadida 952; Amoebozoa 831	Fabomonas_tropica 945; Thalassospira_lucentensis 919; Celeribacter_halophilus 775
 EP01028	Stygiella_incarcerata	Jakobida	14673	2218	15.12	Bacteria 1954; Anaeramoebidae 53; Metazoa 36	Arcobacter_nitrofigilis_DSM_7299 1511; Labilibaculum_antarcticum 164; Celeribacter_halophilus 55
-EP00276	Gloeochaete_wittrockiana	Glaucophyta	25339	3195	12.61	Amoebozoa 3146; Bacteria 12; Chloroplastida 12	Ripella_sp_DP13-Kostka 3137; Mesostigma_viride 3; Colponema_vietnamica 3
-EP00128	Syssomonas_multiformis	Opisthokonta	19135	2391	12.5	Ochrophyta 1771; Alveolata 421; Dinoflagellata 68	Pedospumella_elongata 1000; Pedospumella_encystans 715; Colpodella_angusta 392
-230985_0	Symbiodinium_sp._KB8	Dinoflagellata	22299	2307	10.35	Stramenopiles 1859; Bacteria 344; Chloroplastida 56	Cafeteria_burkhardae 1218; Cafeteria_roenbergensis 532; Ilumatobacter_fluminis 261
+EP00276	Gloeochaete_wittrockiana	Glaucophyta	25339	3195	12.61	Amoebozoa 3145; Bacteria 12; Chloroplastida 12	Ripella_sp_DP13-Kostka 3137; Mesostigma_viride 3; Colponema_vietnamica 3
+EP00128	Syssomonas_multiformis	Opisthokonta	19135	2391	12.5	Ochrophyta 1771; Alveolata 85; Dinoflagellata 68	Pedospumella_elongata 1000; Pedospumella_encystans 715; Colpodella_angusta 56
 2918883_0	Aduncisulcus_paluster	Fornicata	5344	519	9.71	Bacteria 453; Anaeramoebidae 27; Ciliophora 17	Maridesulfovibrio_ferrireducens 98; Mycobacteroides_chelonae 67; [Mycobacterium]_stephanolepidis 55
-EP00160	Parvularia_atlantis	Opisthokonta	22303	2152	9.65	Bacteria 1752; Amoebozoa 96; Ochrophyta 80	Pseudoxanthomonas_mexicana 571; Achromobacter_denitrificans 295; Ralstonia_solanacearum 207
+EP00160	Parvularia_atlantis	Opisthokonta	22303	2152	9.65	Bacteria 1752; Amoebozoa 96; Ochrophyta 68	Pseudoxanthomonas_mexicana 571; Achromobacter_denitrificans 295; Ralstonia_solanacearum 207
 EP00300	Choanocystis_sp_HF-7	Centroplasthelida	43441	3937	9.06	Bacteria 1547; Apusomonadida 1379; Alveolata 511	Manchomonas_bermudensis 1334; Colponemidia_sp_Colp-15 330; Methyloversatilis_universalis_EHg5 256
 EP00792	Barthelona_sp_PAP020	Barthelona	14291	1242	8.69	Bacteria 985; Stramenopiles 100; Anaeramoebidae 72	Staphylococcus_aureus 477; Cantina_marsupialis 98; Halarcobacter_bivalviorum 76
-EP00685	Perkinsela_sp_CCAP1560-4	Euglenozoa	5252	451	8.59	Amoebozoa 451	Paramoeba_aestuarina 449; Paramoeba_atlantica 2
-EP00103	Capitella_teleta	Metazoa	31978	1884	5.89	Apicomplexa 1491; Bacteria 389; Ochrophyta 1	Ancora_sagittata 1478; Endozoicomonas_montiporae_CL-33 157; Oceanospirillales_bacterium 112
+EP00685	Perkinsela_sp_CCAP1560-4	Euglenozoa	5252	451	8.59	Amoebozoa 16	Paramoeba_aestuarina 14; Paramoeba_atlantica 2
+EP00103	Capitella_teleta	Metazoa	31978	1884	5.89	Bacteria 389; Apicomplexa 20; Ochrophyta 1	Endozoicomonas_montiporae_CL-33 157; Oceanospirillales_bacterium 112; Parendozoicomonas_haliclonae 18
 EP00768	Dysnectes_brevis	Fornicata	9689	502	5.18	Bacteria 381; Stramenopiles 37; Anaeramoebidae 28	Terasakiella_pusilla_DSM_6293 98; Pseudoalteromonas_espejiana 89; Alteromonadales_bacterium_TW-7 65
 EP01114	Cavostelium_apophysatum	Amoebozoa	24947	1169	4.69	Bacteria 1139; Euglenozoa 17; Ochrophyta 11	Massilia_aurea 701; Serratia_marcescens 214; Chania_multitudinisentens_RB-25 33
-EP00744	Colponema_vietnamica	Alveolata	43388	2028	4.67	Bacteria 713; Euglenozoa 400; Apusomonadida 355	Manchomonas_bermudensis 355; Apiculatamorpha_spiralis 266; Pigoraptor_vietnamica 246
-EP00004	Rigifila_ramosa	Rigifilida	28882	1317	4.56	Bacteria 667; Collodictyonidae 184; Amoebozoa 178	Janthinobacterium_lividum 500; Diphylleia_rotans 180; Synstelium_polycarpum 71
-EP00011	Vannellida_sp_DIVA3-517-6-12	Amoebozoa	15269	650	4.26	Rhodophyta 295; Ciliophora 230; Cryptophyceae 62	Porphyra_purpurea 295; Euplotes_focardii 228; Goniomonas_pacifica 62
-EP00033	Pygsuia_biforma	Breviatea	9511	352	3.7	Bacteria 186; Amoebozoa 34; Fungi 17	Draconibacterium_orientale 102; Halarcobacter_bivalviorum 32; Marinifilum_flexuosum 13
+EP00744	Colponema_vietnamica	Alveolata	43388	2028	4.67	Bacteria 713; Euglenozoa 400; Apusomonadida 355	Manchomonas_bermudensis 355; Apiculatamorpha_spiralis 266; Arcicella_aurantiaca 124
+EP00004	Rigifila_ramosa	Rigifilida	28882	1317	4.56	Bacteria 667; Collodictyonidae 184; Amoebozoa 179	Janthinobacterium_lividum 500; Diphylleia_rotans 180; Synstelium_polycarpum 71
+EP00033	Pygsuia_biforma	Breviatea	9511	352	3.7	Bacteria 186; Amoebozoa 33; Fungi 17	Draconibacterium_orientale 102; Halarcobacter_bivalviorum 32; Marinifilum_flexuosum 13
 EP00697	Spironema_sp_BW2	Hemimastigophora	18118	658	3.63	Amoebozoa 325; Bacteria 144; Rhizaria 41	Cochliopodium_minus 262; Flamella_aegyptia 36; Vaucheria_litorea 24
 EP01107	Rhizomastix_libera	Amoebozoa	18706	633	3.38	Bacteria 612; Ciliophora 11; Anaeramoebidae 5	Azospira_oryzae_PS 406; Dysgonomonas_capnocytophagoides 50; Bacteroides_fragilis 44
 EP00494	Astrolonche_serrata	Rhizaria	34654	1019	2.94	Chloroplastida 869; Bacteria 72; Archaea 15	Hordeum_vulgare 741; Brachypodium_distachyon 93; Pseudoalteromonas_espejiana 15
-EP01098	Paradermamoeba_levis	Amoebozoa	17385	481	2.77	Bacteria 418; Euglenozoa 21; Opisthokonta 10	Spirosoma_rigui 172; Fibrisoma_limi_BUZ_3 73; Dyadobacter_koreensis 30
+EP01098	Paradermamoeba_levis	Amoebozoa	17385	481	2.77	Bacteria 418; Euglenozoa 21; Ciliophora 8	Spirosoma_rigui 172; Fibrisoma_limi_BUZ_3 73; Dyadobacter_koreensis 30
 EP00802	Teleaulax_amphioxeia	Cryptophyceae	36989	951	2.57	Apicomplexa 830; Haptophyta 25; Collodictyonidae 19	Siedleckia_nematoides 830; Collodictyon_triciliatum 19; Mesodinium_rubrum 8
 EP00038	Savillea_parva	Opisthokonta	32055	798	2.49	Bacteria 501; Amoebozoa 99; Ochrophyta 68	Tritonibacter_scottomollicae 171; Pseudoalteromonas_espejiana 90; Parvamoeba_rugata 89
-EP00161	Ancyromonas_sigmoides	Ancyromonadida	27616	675	2.44	Ochrophyta 463; Preaxostyla 76; Malawimonadida 31	Ochromonadales_sp_CCMP2298 458; Trimastix_marina 76; Gefionella_okellyi 30
-EP01108	Squamamoeba_japonica	Amoebozoa	10332	250	2.42	Bacteria 162; Euglenozoa 31; Rhodophyta 14	Vibrio_alginolyticus 53; Marinoscillum_furvescens_DSM_4134 22; Neometanema_parovale 22
+EP00161	Ancyromonas_sigmoides	Ancyromonadida	27616	675	2.44	Ochrophyta 463; Preaxostyla 77; Malawimonadida 31	Ochromonadales_sp_CCMP2298 458; Trimastix_marina 77; Gefionella_okellyi 30
+EP01108	Squamamoeba_japonica	Amoebozoa	10332	250	2.42	Bacteria 162; Euglenozoa 25; Opisthokonta 13	Vibrio_alginolyticus 53; Marinoscillum_furvescens_DSM_4134 22; Neometanema_parovale 22
 EP00696	Hemimastix_kukwesjijk	Hemimastigophora	20372	459	2.25	Amoebozoa 66; Bacteria 59; Opisthokonta 56	Pigoraptor_vietnamica 31; Cyanoptyche_gloeocystis 26; Gloeochaete_wittrockiana 21
 EP00771	Trimastix_marina	Preaxostyla	4251	82	1.93	Ancyromonadida 33; Amoebozoa 8; Malawimonadida 8	Ancyromonas_sigmoides 33; Gefionella_okellyi 8; Cavostelium_apophysatum 3
 EP00158	Paraphelidium_tribonemae	Fungi	10439	191	1.83	Ochrophyta 99; Amoebozoa 38; Stramenopiles 18	Tribonema_minus 59; Mycamoeba_gemmipara 32; Tribonema_gayanum 20
 EP00162	Nutomonas_longa	Ancyromonadida	25316	449	1.77	Bacteria 239; Opisthokonta 92; Amoebozoa 36	Flectobacillus_major_DSM_103 127; Sphaerothecum_destruens 70; Niveispirillum_irakense_DSM_11586 42
 EP00897	Mesotaenium_endlicherianum	Chloroplastida	11080	188	1.7	Bacteria 188	Asinibacterium_sp._OR53 179; Lacibacter_cauensis 3; Terrimonas_ferruginea_DSM_30193 2
-EP01088	Endostelium_zonatum	Amoebozoa	22689	333	1.47	Bacteria 281; Ochrophyta 37; Euglenozoa 9	Hephaestia_caeni 101; Sphingomonadaceae_bacterium 46; Stakelama_pacifica 31
-EP00002	Diphylleia_rotans	Collodictyonidae	41305	591	1.43	Rigifilida 185; Amoebozoa 94; Glaucophyta 54	Rigifila_ramosa 185; Gloeochaete_wittrockiana 23; Cyanophora_paradoxa 21
-EP00297	Palpitomonas_bilix	Palpitomonas	26331	347	1.32	Chloroplastida 51; Cryptophyceae 48; Amoebozoa 31	Cyanophora_paradoxa 12; Ancoracysta_twista 11; Roombia_truncata 11
+EP01088	Endostelium_zonatum	Amoebozoa	22689	333	1.47	Bacteria 281; Ochrophyta 37; Euglenozoa 8	Hephaestia_caeni 101; Sphingomonadaceae_bacterium 46; Stakelama_pacifica 31
+EP00002	Diphylleia_rotans	Collodictyonidae	41305	591	1.43	Rigifilida 185; Amoebozoa 94; Glaucophyta 54	Rigifila_ramosa 185; Cyanophora_paradoxa 22; Gloeochaete_wittrockiana 22
+EP00297	Palpitomonas_bilix	Palpitomonas	26331	347	1.32	Chloroplastida 50; Cryptophyceae 48; Amoebozoa 31	Cyanophora_paradoxa 13; Ancoracysta_twista 11; Roombia_truncata 11
 EP00867	Encephalitozoon_hellem	Fungi	1847	23	1.25	Apicomplexa 23	Gregarina_sp_Poly1 23
 EP00656	Telonema_subtile	Telonemia	58668	716	1.22	Bacteria 215; Fornicata 120; Euglenozoa 72	Aduncisulcus_paluster 120; Neptuniibacter_caesariensis 73; Cryptobia_borreli 39
 EP00823	Brevimastigomonas_motovehiculus	Rhizaria	10046	122	1.21	Amoebozoa 82; Fornicata 15; Bacteria 11	Copromyxa_protea 81; Carpediemonas_membranifera 15; Acetobacteroides_hydrogenigenes 7
-EP01066	Platyproteum_vivax	Alveolata	21698	260	1.2	Bacteria 125; Apicomplexa 117; Fungi 6	Simkania_negevensis_Z 109; Selenidium_serpulae 93; Fastidiosibacter_lacustris 5
 EP00698	Gefionella_okellyi	Malawimonadida	26350	315	1.2	Bacteria 65; Amoebozoa 57; Preaxostyla 41	Cloacibacterium_normanense 38; Trimastix_marina 37; Ancyromonas_sigmoides 22
-EP00735	Rhodelphis_limneticus	Rhodelphidia	15672	183	1.17	Alveolata 95; Amoebozoa 20; Opisthokonta 14	Colponema_vietnamica 58; Colponemidia_sp_Colp-15 16; Colponemidia_sp_Colp-10 11
-EP00916	Digyalum_oweni	Alveolata	27586	290	1.05	Metazoa 133; Bacteria 70; Apicomplexa 34	Lottia_gigantea 63; Crassostrea_gigas 35; Lingula_anatina 14
+EP01066	Platyproteum_vivax	Alveolata	21698	260	1.2	Bacteria 125; Apicomplexa 117; Fungi 6	Simkania_negevensis_Z 109; Selenidium_serpulae 93; Fastidiosibacter_lacustris 5
+EP00735	Rhodelphis_limneticus	Rhodelphidia	15672	183	1.17	Alveolata 94; Amoebozoa 20; Opisthokonta 14	Colponema_vietnamica 58; Colponemidia_sp_Colp-15 16; Colponemidia_sp_Colp-10 11
+EP01095	Lingulamoeba_sp_RSL-Kostka	Amoebozoa	18302	203	1.11	Bacteria 183; Alveolata 7; Stramenopiles 3	Cellulophaga_fucicola 144; Galbibacter_marinus 10; Voromonas_pontica 7
+EP00916	Digyalum_oweni	Alveolata	27586	291	1.05	Metazoa 131; Bacteria 70; Apicomplexa 32	Lottia_gigantea 62; Crassostrea_gigas 34; Lingula_anatina 14
 EP01111	Echinosteliopsis_oligospora	Amoebozoa	20065	208	1.04	Bacteria 181; Rhizaria 13; Fungi 7	Escherichia_coli 78; Ezakiella_peruensis 10; Lagierella_massiliensis 7
 EP01027	Heterolobosea_sp_BB2	Heterolobosea	28431	282	0.99	Amoebozoa 78; Bacteria 31; Glaucophyta 27	Cyanophora_paradoxa 13; Diphylleia_rotans 10; Paradermamoeba_levis 9
 EP00753	Platysulcus_tardus	Stramenopiles	22795	221	0.97	Fungi 156; Bacteria 18; Ochrophyta 9	Laccaria_bicolor 78; Coprinopsis_cinerea 71; Alteromonas_macleodii 10
 EP00466	Bigelowiella_natans	Rhizaria	21708	199	0.92	Dinoflagellata 191; Ochrophyta 2; Chloroplastida 1	Lingulodinium_polyedra 105; Karenia_brevis 69; Prorocentrum_lima 15
-EP00908	Phaeocystis_cordata	Haptophyta	27428	230	0.84	Fungi 155; Ochrophyta 36; Dinoflagellata 13	Aspergillus_niger 67; Aspergillus_oryzae 58; Rhizosolenia_setigera 29
 EP01063	Lacrimia_lanifica	Euglenozoa	42107	353	0.84	Bacteria 282; Jakobida 26; Ochrophyta 9	Bacillus_amyloliquefaciens 265; Seculamonas_sp_ecuadoriensis 20; Colwellia_psychrerythraea 5
-EP00229	Micromonas_commoda	Chloroplastida	10137	82	0.81	Apicomplexa 47; Alveolata 19; Ochrophyta 8	Siedleckia_nematoides 47; Chromeraceae_sp_WS-2016 17; Pelagococcus_subviridis 8
-EP00742	Colponemidia_sp_Colp-10	Alveolata	35749	285	0.8	Centroplasthelida 89; Euglenozoa 59; Bacteria 46	Acanthocystis_sp_HF-20 64; Choanocystis_sp_HF-7 24; Cryptobia_borreli 20
-EP00906	Rhabdomonas_costata	Euglenozoa	39456	311	0.79	Bacteria 268; Ciliophora 11; Ochrophyta 5	Burkholderia_cepacia 108; Paramagnetospirillum_magnetotacticum_MS-1 17; Azonexus_fungiphilus 13
+EP00908	Phaeocystis_cordata	Haptophyta	27428	230	0.84	Fungi 155; Ochrophyta 36; Dinoflagellata 13	Aspergillus_niger 67; Aspergillus_oryzae 58; Rhizosolenia_setigera 29
+EP00229	Micromonas_commoda	Chloroplastida	10137	82	0.81	Apicomplexa 47; Alveolata 19; Dinoflagellata 3	Siedleckia_nematoides 47; Chromeraceae_sp_WS-2016 17; Digyalum_oweni 2
+EP00742	Colponemidia_sp_Colp-10	Alveolata	35749	285	0.8	Centroplasthelida 89; Bacteria 46; Euglenozoa 37	Acanthocystis_sp_HF-20 64; Choanocystis_sp_HF-7 24; Telonema_sp_P-2 19
 EP00762	Andalucia_godoyi	Jakobida	8891	70	0.79	Heterolobosea 11; Chloroplastida 9; Glaucophyta 6	Heterolobosea_sp_BB2 7; Parvularia_atlantis 5; Gloeochaete_wittrockiana 3
+EP00906	Rhabdomonas_costata	Euglenozoa	39456	311	0.79	Bacteria 268; Ciliophora 11; Ochrophyta 5	Burkholderia_cepacia 108; Paramagnetospirillum_magnetotacticum_MS-1 17; Azonexus_fungiphilus 13
 EP01128	Nolandella_sp_AFSM9	Amoebozoa	13099	102	0.78	Bacteria 76; Rhizaria 16; Fungi 7	Escherichia_coli 34; Nonionella_stella 10; Bolivina_argentea 6
 EP00474	Spongospora_subterranea	Rhizaria	12716	81	0.64	Fungi 43; Stramenopiles 23; Chloroplastida 6	Coprinopsis_cinerea 21; Laccaria_bicolor 13; [Pythium]_brassicae_(nom._inval.) 11
 EP00457	Paulinella_chromatophora	Rhizaria	33355	210	0.63	Bacteria 179; Cryptophyceae 9; Dinoflagellata 7	Vulcanococcus_limneticus_LL 104; Cyanobium_sp._PCC_7001 57; cyanobiont_of_Ornithocercus_magnificus 12
 EP00499	Haloplacidia_sp_CaronLabIsolate	Stramenopiles	16032	95	0.59	Chloroplastida 78; Opisthokonta 4; Amoebozoa 3	Acetabularia_acetabulum 42; Neomeris_dumetosa 20; Chloroclados_australasicus 13
 EP00310	Coccolithus_braarudii	Haptophyta	26201	148	0.56	Euglenozoa 37; Rhizaria 28; Dinoflagellata 23	Ploeotia_vitrea 33; Gracilaria_changii 14; Kryptoperidinium_foliaceum 13
 EP00820	Chromera_velia	Alveolata	31799	171	0.54	Bacteria 82; Dinoflagellata 43; Ochrophyta 14	Roseitalea_porphyridii 69; Prorocentrum_lima 25; Algiphilus_aromaticivorans_DG1253 7
-EP01039	Chlorochromonas_danica	Ochrophyta	22381	116	0.52	Bacteria 108; Ciliophora 6; Amoebozoa 2	Candidatus_Finniella_inopinata 29; Mucilaginibacter_lappiensis 19; Caulobacteraceae_bacterium_PMMR1 10
+EP01039	Chlorochromonas_danica	Ochrophyta	22381	116	0.52	Bacteria 108; Amoebozoa 1	Candidatus_Finniella_inopinata 29; Mucilaginibacter_lappiensis 19; Caulobacteraceae_bacterium_PMMR1 10
 EP00298	Acanthocystis_sp_HF-20	Centroplasthelida	30723	151	0.49	Alveolata 105; Opisthokonta 16; Ochrophyta 6	Colponemidia_sp_Colp-10 38; Colponemidia_sp_Colp-15 26; Colponema_vietnamica 23
-EP00029	Vermamoeba_vermiformis	Amoebozoa	14884	71	0.48	Bacteria 54; Ochrophyta 10; Alveolata 2	Flavobacterium_flevense 38; Poterioochromonas_sp_BG-1 9; Flavicella_marina 1
+EP00029	Vermamoeba_vermiformis	Amoebozoa	14884	71	0.48	Bacteria 54; Ochrophyta 9; Alveolata 2	Flavobacterium_flevense 38; Poterioochromonas_sp_BG-1 9; Flavicella_marina 1
 EP00055	Hartaetosiga_balthica	Opisthokonta	18816	89	0.47	Bacteria 83; Chloroplastida 3; Ochrophyta 1	Aliiglaciecola_lipolytica_E3 56; Phaeodactylibacter_xiamenensis 11; Paraglaciecola_mesophila 6
-EP00736	Rhodelphis_marinus	Rhodelphidia	14585	67	0.46	Telonemia 11; Chloroplastida 7; Amoebozoa 6	Telonema_sp_P-2 10; Ancoracysta_twista 6; Gloeochaete_wittrockiana 3
 EP00133	Fusarium_graminearum	Fungi	13313	61	0.46	Ochrophyta 52; Bacteria 7; Stramenopiles 1	Aureoumbra_lagunensis 52; Phytopythium_vexans 1; Acidomonas_methanolica_NBRC_104435 1
+EP00736	Rhodelphis_marinus	Rhodelphidia	14585	67	0.46	Telonemia 11; Chloroplastida 7; Amoebozoa 6	Telonema_sp_P-2 10; Ancoracysta_twista 6; Gloeochaete_wittrockiana 3
 EP00119	Amphimedon_queenslandica	Metazoa	24115	108	0.45	Bacteria 106; Opisthokonta 1; Ochrophyta 1	Thiohalobacter_thiocyanaticus 4; alpha_proteobacterium_BAL199 4; Pseudoponticoccus_marisrubri 4
 EP00039	Didymoeca_costata	Opisthokonta	33705	150	0.45	Bacteria 97; Ochrophyta 14; Stramenopiles 10	Balneola_vulgaris_DSM_17893 40; Maritalea_mobilis 20; Thalassiosira_antarctica 11
 697907_0	Cryptophyta_sp._CCMP2293	Cryptophyceae	12321	53	0.43	Bacteria 39; Amoebozoa 3; Haptophyta 2	Cognaticolwellia_aestuarii 18; Thalassomonas_viridans 6; Colwellia_psychrerythraea 4
 EP00743	Colponemidia_sp_Colp-15	Alveolata	26889	113	0.42	Bacteria 34; Fungi 26; Apicomplexa 12	Malassezia_sympodialis 18; Ferrovibrio_terrae 7; Methylophilus_methylotrophus 7
-EP00462	Mataza_sp_D1	Rhizaria	28402	112	0.39	Stramenopiles 24; Opisthokonta 22; Ochrophyta 13	Salpingoeca_kvevrii 5; Acanthoecidae_sp_10tr 4; Telonema_subtile 4
 EP01135	Chromosphaera_perkinsii	Opisthokonta	12463	49	0.39	Bacteria 35; Stramenopiles 5; Metazoa 4	Brachybacterium_alimentarium 25; Mucochytrium_quahogii 5; Raphidocelis_subcapitata 1
+EP00462	Mataza_sp_D1	Rhizaria	28402	112	0.39	Stramenopiles 24; Opisthokonta 22; Ochrophyta 13	Salpingoeca_kvevrii 5; Acanthoecidae_sp_10tr 4; Telonema_subtile 4
 EP00670	Eutreptiella_braarudii	Euglenozoa	30135	116	0.38	Dinoflagellata 51; Ochrophyta 18; Chloroplastida 16	Alexandrium_margalefii 6; Gymnodinium_smaydae 5; Pelagodinium_beii 4
 EP00761	Pharyngomonas_kirbyi	Heterolobosea	15010	56	0.37	Chloroplastida 9; Amoebozoa 8; Fungi 5	Cyanoptyche_gloeocystis 2; Luapelamoeba_hula 2; Nematostella_vectensis 1
-EP00294	Goniomonas_avonlea	Cryptophyceae	18028	67	0.37	Ciliophora 16; Opisthokonta 13; Stramenopiles 5	Tiarina_fusa 16; Dinoflagellata_sp_TGD 2; Roombia_truncata 2
+EP00294	Goniomonas_avonlea	Cryptophyceae	18028	67	0.37	Opisthokonta 13; Stramenopiles 5; Amoebozoa 5	Dinoflagellata_sp_TGD 2; Tiarina_fusa 2; Roombia_truncata 2
 EP01080	Neovahlkampfia_damariscottae	Heterolobosea	14070	43	0.31	Bacteria 9; Amoebozoa 7; Fungi 5	Parablepharisma_sp_SALTPOND 3; Coemansia_reversa 2; Nematostella_vectensis 2
-EP01087	Luapelamoeba_hula	Amoebozoa	25338	64	0.25	Bacteria 44; Ochrophyta 14; Chloroplastida 3	Hephaestia_caeni 14; Dinobryon_pediforme 10; Paenibacillus_lautus 6
 135588_0	Histomonas_meleagridis	Parabasalia	6802	17	0.25	Bacteria 15; Ciliophora 1; Fungi 1	Mediterranea_massiliensis 2; Eubacteriaceae_bacterium_CHKCI004 2; Faecalicatena_orotica 2
-EP00830	Metopus_es	Ciliophora	22453	54	0.24	Amoebozoa 24; Bacteria 20; Archaea 8	Mastigella_eilhardi 14; Zoogloea_ramigera 6; Mastigamoeba_balamuthi 5
+EP01087	Luapelamoeba_hula	Amoebozoa	25338	64	0.25	Bacteria 44; Ochrophyta 14; Chloroplastida 3	Hephaestia_caeni 14; Dinobryon_pediforme 10; Paenibacillus_lautus 6
+EP00127	Corallochytrium_limacisporum	Opisthokonta	7535	18	0.24	Bacteria 6; Ochrophyta 4; Metazoa 3	Rhopilema_esculentum 2; Nitzschia_sp_RCC80 1; Pyruvatibacter_mobilis 1
 EP00946	MAST-07B_sp_MAST-7B-sp1	Stramenopiles	5425	13	0.24	Ochrophyta 3; Dinoflagellata 3; Chloroplastida 2	Cymbomonas_tetramitiformis 1; Mataza_sp_D1 1; Cyclotella_meneghiniana 1
-EP00129	Allomyces_macrogynus	Fungi	19447	45	0.23	Opisthokonta 44; Cryptophyceae 1	Amoebidium_parasiticum 42; Rhodomonas_sp_CCMP768 1; Choanoeca_flexa 1
+EP00830	Metopus_es	Ciliophora	22453	54	0.24	Amoebozoa 24; Bacteria 20; Archaea 8	Mastigella_eilhardi 14; Mastigamoeba_balamuthi 6; Zoogloea_ramigera 6
 EP01116	Phalansterium_solitarium	Amoebozoa	25764	59	0.23	Bacteria 35; Euglenozoa 6; Cryptophyceae 6	Burkholderia_cepacia 14; Goniomonas_avonlea 6; Achromobacter_denitrificans 4
-EP00127	Corallochytrium_limacisporum	Opisthokonta	7535	17	0.23	Bacteria 6; Ochrophyta 4; Metazoa 3	Rhopilema_esculentum 2; Nitzschia_sp_RCC80 1; Pyruvatibacter_mobilis 1
+EP00129	Allomyces_macrogynus	Fungi	19447	45	0.23	Opisthokonta 2; Cryptophyceae 1	Rhodomonas_sp_CCMP768 1; Choanoeca_flexa 1; Parvularia_atlantis 1
 EP00958	Prasinococcus_capsulatus	Chloroplastida	30562	68	0.22	Ochrophyta 63; Euglenozoa 2; Apicomplexa 1	Ditylum_brightwellii 60; Flectonema_neradi 1; Siedleckia_nematoides 1
 EP00811	Abedinium_folium	Dinoflagellata	37381	77	0.21	Bacteria 24; Fungi 24; Euglenozoa 15	Malassezia_sympodialis 23; Rhodoglobus_vestalii 8; Artemidia_motanka 7
 EP00299	Pterocystis_sp_00344	Centroplasthelida	20396	41	0.2	Fungi 13; Chloroplastida 6; Bacteria 4	Fusarium_graminearum 4; Coprinopsis_cinerea 3; Laccaria_bicolor 2
 1746091_0	Anaeramoeba_flamelloides	Anaeramoebidae	18484	35	0.19	Chloroplastida 31; Rhodelphidia 2; Stramenopiles 1	Chlamydomonas_sp_ICE-L 31; Rhodelphis_marinus 2; MAST-03F_sp_MAST-3F-sp1 1
 EP00870	Mitosporidium_daphniae	Fungi	3322	6	0.18	Metazoa 3; Opisthokonta 2; Chloroplastida 1	Pompholyxophrys_sp_LG126 1; Latimeria_chalumnae 1; Daphnia_pulex 1
 EP00187	Rhodella_violacea	Rhodophyta	20674	35	0.17	Ochrophyta 14; Chloroplastida 6; Bacteria 5	Phaeodactylum_tricornutum 2; Mantoniella_beaufortii 2; Chroomonas_sp_CCMP1168 2
-EP01138	Halocafeteria_seosinensis	Stramenopiles	16521	27	0.16	Bacteria 5; Dinoflagellata 4; Heterolobosea 3	Pharyngomonas_kirbyi 3; Paraphelidium_tribonemae 2; Paragymnodinium_shiwhaense 2
-EP00126	Sphaerothecum_destruens	Opisthokonta	15930	26	0.16	Bacteria 15; Metazoa 7; Ancyromonadida 2	Acholeplasma_oculi 12; Salmo_salar 3; Gallus_gallus 2
 EP00741	Cyanophora_paradoxa	Glaucophyta	25831	42	0.16	Chloroplastida 10; Bacteria 8; Amoebozoa 7	Gefionella_okellyi 4; Rhizorhabdus_wittichii 2; Chlamydomonas_sp_ICE-L 2
 EP00704	Kipferlia_bialata	Fornicata	17389	28	0.16	Euglenozoa 5; Glaucophyta 4; Rhizaria 3	Olkasia_polycarbonata 3; Bolivina_argentea 3; Cyanophora_paradoxa 2
-EP01103	Thecamoeba_quadrilineata	Amoebozoa	21621	32	0.15	Bacteria 16; Chloroplastida 3; Fungi 3	Bolivina_argentea 2; Pigoraptor_chileana 2; Porphyridium_purpureum 2
+EP00126	Sphaerothecum_destruens	Opisthokonta	15930	26	0.16	Bacteria 15; Metazoa 7; Ancyromonadida 2	Acholeplasma_oculi 12; Salmo_salar 3; Gallus_gallus 2
+EP01138	Halocafeteria_seosinensis	Stramenopiles	16521	27	0.16	Bacteria 5; Dinoflagellata 4; Heterolobosea 3	Pharyngomonas_kirbyi 3; Paraphelidium_tribonemae 2; Paragymnodinium_shiwhaense 2
 EP00170	Pyropia_yezoensis	Rhodophyta	10327	15	0.15	Bacteria 13; Ochrophyta 2	Achromobacter_denitrificans 5; Maritimibacter_alkaliphilus_HTCC2654 2; Pseudomonas_fluorescens 2
-EP00019	Armaparvus_languidus	Amoebozoa	14143	20	0.14	Rhodophyta 16; Rhodelphidia 2; Ciliophora 2	Gracilaria_changii 11; Madagascaria_erythrocladioides 3; Rhodelphis_limneticus 2
-EP00131	Spizellomyces_punctatus	Fungi	9422	13	0.14	Opisthokonta 10; Metazoa 1; Apicomplexa 1	Amoebidium_parasiticum 9; Xenopus_tropicalis 1; Pigoraptor_chileana 1
+EP01103	Thecamoeba_quadrilineata	Amoebozoa	21621	32	0.15	Bacteria 16; Chloroplastida 3; Fungi 3	Bolivina_argentea 2; Pigoraptor_chileana 2; Porphyridium_purpureum 2
 EP00942	MAST-04A_sp_MAST-4A-sp1	Stramenopiles	15508	21	0.14	Chloroplastida 6; Ochrophyta 5; Bacteria 3	Bathycoccus_prasinos 5; Chrysophyceae_sp_TOSAG23-4 4; Pirum_gemmata 1
+EP00019	Armaparvus_languidus	Amoebozoa	14143	20	0.14	Rhodophyta 4; Rhodelphidia 2	Rhodelphis_limneticus 2; Gracilaria_changii 2; Palmaria_palmata 2
+EP00131	Spizellomyces_punctatus	Fungi	9422	13	0.14	Metazoa 1; Opisthokonta 1; Apicomplexa 1	Xenopus_tropicalis 1; Pigoraptor_chileana 1; Blabericola_migrator 1
 EP00301	Raphidiophrys_heterophryoidea	Centroplasthelida	28138	37	0.13	Amoebozoa 7; Opisthokonta 5; Ochrophyta 4	Phytopythium_vexans 3; Planoprotostelium_fungivorum 3; Acetabularia_acetabulum 3
-EP00863	Basidiobolus_meristosporus	Fungi	16110	20	0.12	Bacteria 14; Opisthokonta 2; Amoebozoa 2	Mediterranea_massiliensis 7; Hazenella_coriacea 2; Syssomonas_multiformis 2
 1746090_0	Anaeramoeba_ignava	Anaeramoebidae	9109	11	0.12	Amoebozoa 3; Rhizaria 2; Cryptophyceae 1	Proteomonas_sulcata 1; Physarum_polycephalum 1; Phyllostaurus_siculus 1
-EP00616	Rhizochromulina_sp_CCMP1243	Ochrophyta	20070	23	0.11	Ciliophora 14; Bacteria 3; Rhizaria 2	Fabrea_salina 14; Marinobacter_nauticus 1; Gymnochlora_sp_CCMP2014 1
+EP00863	Basidiobolus_meristosporus	Fungi	16110	20	0.12	Bacteria 14; Opisthokonta 2; Amoebozoa 2	Mediterranea_massiliensis 7; Hazenella_coriacea 2; Syssomonas_multiformis 2
 EP01119	Soliformovum_irregulare	Amoebozoa	26282	30	0.11	Bacteria 20; Rhizaria 7; Ancyromonadida 1	Escherichia_coli 14; Bolivina_argentea 5; Nonionella_stella 2
-EP00869	Nematocida_parisii	Fungi	2661	3	0.11	Apicomplexa 1; Amoebozoa 1; Metazoa 1	Trichotokara_eunicae 1; Ceratiomyxa_fruticulosa 1; Amphimedon_queenslandica 1
 EP00681	Trypanosoma_brucei	Euglenozoa	9822	11	0.11	Metazoa 11	Schistosoma_mansoni 11
-EP00169	Porphyra_umbilicalis	Rhodophyta	13567	14	0.1	Bacteria 10; Chloroplastida 2; Haptophyta 1	Ostreobium_quekettii 2; Cuspidothrix_issatschenkoi_CHARLIE-1 1; Desertifilum_tharense_IPPAS_B-1220 1
+EP00869	Nematocida_parisii	Fungi	2661	3	0.11	Apicomplexa 1; Amoebozoa 1; Metazoa 1	Trichotokara_eunicae 1; Ceratiomyxa_fruticulosa 1; Amphimedon_queenslandica 1
+EP00616	Rhizochromulina_sp_CCMP1243	Ochrophyta	20070	23	0.11	Bacteria 3; Rhizaria 2; Dinoflagellata 2	Marinobacter_nauticus 1; Gymnochlora_sp_CCMP2014 1; Alkalilacustris_brevis 1
 EP01091	Cochliopodium_minus	Amoebozoa	21604	22	0.1	Bacteria 7; Chloroplastida 6; Rhizaria 4	Escherichia_coli 4; Volvox_carteri 4; Bolivina_argentea 3
 EP00727	Mastigamoeba_balamuthi	Amoebozoa	14858	15	0.1	Jakobida 6; Bacteria 3; Stramenopiles 1	Reclinomonas_americana 6; Phytopythium_vexans 1; Alexandrium_minutum 1
+EP00169	Porphyra_umbilicalis	Rhodophyta	13567	14	0.1	Bacteria 10; Chloroplastida 2; Haptophyta 1	Ostreobium_quekettii 2; Cuspidothrix_issatschenkoi_CHARLIE-1 1; Desertifilum_tharense_IPPAS_B-1220 1
 EP00793	Prasinoderma_coloniale	Chloroplastida	7139	7	0.1	Dinoflagellata 3; Bacteria 1; Stramenopiles 1	Ornatilinea_apprima 1; Dinoflagellata_sp_TGD 1; MAST-04C_sp_MAST-4C-sp1 1
 1890364_0	Planoprotostelium_fungivorum	Amoebozoa	10053	9	0.09	Metazoa 3; Fungi 2; Stramenopiles 2	Phytophthora_ramorum 2; Takifugu_rubripes 1; Nutomonas_longa 1
-EP00892	Ulva_mutabilis	Chloroplastida	12920	11	0.09	Rhodophyta 10; Ochrophyta 1	Eucheuma_denticulatum 9; Palmaria_palmata 1; Odontella_aurita 1
 EP01134	Creolimax_fragrantissima	Opisthokonta	8694	7	0.08	Bacteria 4; Ochrophyta 1; Amoebozoa 1	Gedaniella_sp_CCMP2646 1; Gynuella_sunshinyii_YC6258 1; Oceanococcus_atlanticus 1
 EP00938	MAST-03A_sp_MAST-3A-sp1	Stramenopiles	7540	6	0.08	Ochrophyta 3; Euglenozoa 2; Chloroplastida 1	Peranema_trichophorum 1; Pedinella_sp_CCMP2098 1; Attheya_septentrionalis 1
-EP00157	Rozella_allomycis	Fungi	6350	5	0.08	Metazoa 3; Ochrophyta 2	Oscarella_pearsei 3; Vaucheria_litorea 1; Chaetoceros_debilis 1
-EP00146	Coprinopsis_cinerea	Fungi	13356	10	0.07	Apicomplexa 8; Ochrophyta 1; Bacteria 1	Ancora_sagittata 7; Siedleckia_nematoides 1; Skeletonema_grethae 1
+EP00157	Rozella_allomycis	Fungi	6350	5	0.08	Metazoa 3; Ochrophyta 2	Sanderia_malayensis 3; Vaucheria_litorea 1; Chaetoceros_debilis 1
 EP00669	Euglena_mutabilis	Euglenozoa	14803	10	0.07	Rhizaria 3; Bacteria 2; Chloroplastida 2	Leptophrys_vorax 3; Methyloterricola_oryzae 1; Gedaniella_sp_CCMP2646 1
-EP00671	Bodo_saltans	Euglenozoa	18190	12	0.07	Ciliophora 12	Platyophrya_macrostoma 12
 483370_0	Pelagophyceae_sp._CCMP2097	Ochrophyta	10759	7	0.07	Dinoflagellata 4; Haptophyta 3	Polarella_glacialis 1; Diacronema_lutheri 1; Gymnodinium_catenatum 1
-EP00450	Noctiluca_scintillans	Dinoflagellata	40667	26	0.06	Ochrophyta 6; Haptophyta 5; Chloroplastida 5	Strombidinopsis_acuminata 3; Stephanopyxis_turris 1; Neobodo_designis 1
-EP00485	Elphidium_margaritaceum	Rhizaria	25181	16	0.06	Ochrophyta 9; Haptophyta 3; Dinoflagellata 2	Seminavis_robusta 2; Azadinium_spinosum 1; Thalassiosira_antarctica 1
-EP00649	Plasmopara_halstedii	Stramenopiles	15469	9	0.06	Bacteria 7; Opisthokonta 1; Chloroplastida 1	Klebsiella_oxytoca 2; Pantoea_agglomerans 2; Gibbsiella_quercinecans 1
+EP00738	Chloropicon_primus	Chloroplastida	8639	6	0.07	Stramenopiles 2; Haptophyta 1; Euglenozoa 1	Calcidiscus_leptoporus 1; Hemistasia_phaeocysticola 1; MAST-04E_sp_MAST-4E-sp1 1
+EP00146	Coprinopsis_cinerea	Fungi	13356	10	0.07	Apicomplexa 1; Ochrophyta 1; Bacteria 1	Siedleckia_nematoides 1; Skeletonema_grethae 1; Nonomuraea_polychroma 1
+EP00671	Bodo_saltans	Euglenozoa	18190	12	0.07		
 342808_0	Paratrimastix_pyriformis	Preaxostyla	5224	3	0.06	Malawimonadida 1; Chloroplastida 1; Bacteria 1	Gefionella_okellyi 1; Picochlorum_soloecismus 1; Vogesella_perlucida 1
-EP01120	Amphizonella_sp_Union-15-10	Amoebozoa	17782	10	0.06	Fungi 2; Bacteria 2; Chloroplastida 2	Klebsormidium_nitens 2; Neurospora_crassa 1; Flavilitoribacter_nigricans_DSM_23189_=_NBRC_102662 1
-EP00057	Strongylocentrotus_purpuratus	Metazoa	35786	20	0.06	Bacteria 13; Breviatea 4; Alveolata 3	Lenisia_limosa 4; Alkanindiges_illinoisensis 3; Piridium_sociabile 3
 222440_0	Streblomastix_strix	Preaxostyla	10846	6	0.06	Amoebozoa 2; Metazoa 1; Chloroplastida 1	Luapelamoeba_hula 2; Aurelia_sp_Birch-Aquarium-sp1 1; Chlorokybus_atmophyticus 1
+EP00485	Elphidium_margaritaceum	Rhizaria	25181	16	0.06	Ochrophyta 9; Haptophyta 3; Dinoflagellata 2	Seminavis_robusta 2; Azadinium_spinosum 1; Thalassiosira_antarctica 1
+EP01120	Amphizonella_sp_Union-15-10	Amoebozoa	17782	10	0.06	Fungi 2; Bacteria 2; Chloroplastida 2	Klebsormidium_nitens 2; Neurospora_crassa 1; Flavilitoribacter_nigricans_DSM_23189_=_NBRC_102662 1
+EP00450	Noctiluca_scintillans	Dinoflagellata	40667	26	0.06	Ochrophyta 6; Haptophyta 5; Chloroplastida 5	Strombidinopsis_acuminata 3; Stephanopyxis_turris 1; Neobodo_designis 1
+EP00649	Plasmopara_halstedii	Stramenopiles	15469	9	0.06	Bacteria 7; Opisthokonta 1; Chloroplastida 1	Klebsiella_oxytoca 2; Pantoea_agglomerans 2; Gibbsiella_quercinecans 1
+EP00057	Strongylocentrotus_purpuratus	Metazoa	35786	20	0.06	Bacteria 13; Breviatea 4; Alveolata 3	Lenisia_limosa 4; Alkanindiges_illinoisensis 3; Piridium_sociabile 3
 EP00109	Schistosoma_mansoni	Metazoa	11713	6	0.05	Euglenozoa 5; Amoebozoa 1	Trypanosoma_brucei 5; Entamoeba_histolytica 1
-EP00181	Compsopogon_caeruleus	Rhodophyta	6830	3	0.04	Fungi 1; Bacteria 1; Ciliophora 1	Thamnocephalis_sphaerospora 1; Aminobacter_aminovorans 1; Parablepharisma_sp_SALTPOND 1
-EP00898	Chlorokybus_atmophyticus	Chloroplastida	9300	4	0.04	Bacteria 2; Alveolata 1; Metazoa 1	Thermobispora_bispora_DSM_43833 1; Colponemidia_sp_Colp-10 1; Tigriopus_kingsejongensis 1
 EP00020	Sapocribrum_chincoteaguense	Amoebozoa	14146	6	0.04	Ochrophyta 3; Metazoa 1; Bacteria 1	Ephydatia_muelleri 1; Pedinella_sp_CCMP2098 1; Seminavis_robusta 1
-EP00799	Chlamydomonas_eustigma	Chloroplastida	14161	6	0.04	Ochrophyta 3; Dinoflagellata 1; Euglenozoa 1	Pyrodinium_bahamense 1; Pedospumella_elongata 1; Spumella_vulgaris 1
-91374_0	Diplonema_papillatum	Euglenozoa	12683	5	0.04	Bacteria 5	Labrenzia_sp._OB1 2; Thalassococcus_halodurans 1; Woeseia_oceani 1
-EP00145	Schizosaccharomyces_pombe	Fungi	5132	2	0.04	Bacteria 2	Affinibrenneria_salicis 1; Tatumella_citrea 1
 EP00667	Euglena_gracilis	Euglenozoa	36526	14	0.04	Chloroplastida 7; Bacteria 2; Ochrophyta 2	Picochlorum_soloecismus 2; Tetradesmus_deserticola 1; Dolichomastix_sp_CCMP3274 1
+91374_0	Diplonema_papillatum	Euglenozoa	12683	5	0.04	Bacteria 5	Labrenzia_sp._OB1 2; Thalassococcus_halodurans 1; Woeseia_oceani 1
+EP00181	Compsopogon_caeruleus	Rhodophyta	6830	3	0.04	Fungi 1; Bacteria 1; Ciliophora 1	Thamnocephalis_sphaerospora 1; Aminobacter_aminovorans 1; Parablepharisma_sp_SALTPOND 1
 EP00281	Chroomonas_sp_CCMP1168	Cryptophyceae	36099	13	0.04	Ochrophyta 6; Bacteria 3; Chloroplastida 2	Pavlova_sp_CCMP459 2; Thalassiosira_antarctica 1; Pterosperma_sp_CCMP1384 1
-EP00755	Sulcionema_specki	Euglenozoa	40309	14	0.03	Bacteria 5; Dinoflagellata 2; Amoebozoa 1	Scrippsiella_acuminata 1; Paramoeba_aestuarina 1; Vitrella_brassicaformis 1
-EP00094	Tigriopus_californicus	Metazoa	14536	5	0.03	Bacteria 5	Subsaximicrobium_wynnwilliamsii 2; Salinihabitans_flavidus 1; Planktotalea_frisia 1
-EP00021	Heterostelium_album	Amoebozoa	12336	4	0.03	Bacteria 4	Hafnia_alvei 2; Paraburkholderia_phenazinium 1; Cedecea_neteri 1
-EP01071	Lankesteria_metandrocarpae	Apicomplexa	15696	5	0.03	Bacteria 4; Rhizaria 1	Pelomicrobium_methylotrophicum 1; Vibrio_alginolyticus 1; Nonionella_stella 1
-101924_0	Rhodosorus_marinus	Rhodophyta	6482	2	0.03	Chloroplastida 2	Micractinium_conductrix 2
-EP00303	Exanthemachrysis_gayraliae	Haptophyta	17205	5	0.03	Bacteria 3; Dinoflagellata 1; Chloroplastida 1	Ansanella_granifera 1; Roseimicrobium_gellanilyticum 1; Microscilla_marina_ATCC_23134 1
+EP00898	Chlorokybus_atmophyticus	Chloroplastida	9300	4	0.04	Bacteria 2; Alveolata 1; Metazoa 1	Thermobispora_bispora_DSM_43833 1; Colponemidia_sp_Colp-10 1; Tigriopus_kingsejongensis 1
+EP00145	Schizosaccharomyces_pombe	Fungi	5132	2	0.04	Bacteria 2	Affinibrenneria_salicis 1; Tatumella_citrea 1
+EP00799	Chlamydomonas_eustigma	Chloroplastida	14161	6	0.04	Ochrophyta 3; Dinoflagellata 1; Euglenozoa 1	Pyrodinium_bahamense 1; Pedospumella_elongata 1; Spumella_vulgaris 1
 483367_0	Pavlovales_sp._CCMP2436	Haptophyta	10533	3	0.03	Chloroplastida 1; Ochrophyta 1; Fungi 1	Chlorella_variabilis 1; Pedinella_sp_CCMP2098 1; Rhizopus_delemar 1
-EP00058	Branchiostoma_floridae	Metazoa	28623	8	0.03	Dinoflagellata 2; Bacteria 2; Amoebozoa 1	Nematostelium_gracile 1; Pythium_oligandrum 1; Micractinium_conductrix 1
+EP00303	Exanthemachrysis_gayraliae	Haptophyta	17205	5	0.03	Bacteria 3; Dinoflagellata 1; Chloroplastida 1	Ansanella_granifera 1; Roseimicrobium_gellanilyticum 1; Microscilla_marina_ATCC_23134 1
+EP00755	Sulcionema_specki	Euglenozoa	40309	14	0.03	Bacteria 5; Dinoflagellata 2; Amoebozoa 1	Scrippsiella_acuminata 1; Paramoeba_aestuarina 1; Vitrella_brassicaformis 1
+101924_0	Rhodosorus_marinus	Rhodophyta	6482	2	0.03	Chloroplastida 2	Micractinium_conductrix 2
+EP00021	Heterostelium_album	Amoebozoa	12336	4	0.03	Bacteria 4	Hafnia_alvei 2; Paraburkholderia_phenazinium 1; Cedecea_neteri 1
 EP00760	Papus_ankaliazontas	Euglenozoa	40187	11	0.03	Telonemia 3; Rhizaria 3; Amoebozoa 2	Telonema_sp_P-2 3; Nonionella_stella 3; Paramoeba_atlantica 2
-EP00390	Vitrella_brassicaformis	Alveolata	23034	6	0.03	Dinoflagellata 4; Apicomplexa 1; Chloroplastida 1	Gymnodinium_catenatum 1; Rhytidocystis_sp_ex-Travisia-forbesii 1; Crypthecodinium_cohnii 1
+EP01071	Lankesteria_metandrocarpae	Apicomplexa	15696	5	0.03	Bacteria 4; Rhizaria 1	Pelomicrobium_methylotrophicum 1; Vibrio_alginolyticus 1; Nonionella_stella 1
+EP00094	Tigriopus_californicus	Metazoa	14536	5	0.03	Bacteria 5	Subsaximicrobium_wynnwilliamsii 2; Salinihabitans_flavidus 1; Planktotalea_frisia 1
+EP00058	Branchiostoma_floridae	Metazoa	28623	8	0.03	Dinoflagellata 2; Bacteria 2; Amoebozoa 1	Nematostelium_gracile 1; Pythium_oligandrum 1; Micractinium_conductrix 1
 EP00861	Lobosporangium_transversale	Fungi	11822	3	0.03	Chloroplastida 3	Physcomitrium_patens 2; Chlorokybus_atmophyticus 1
-EP00081	Caenorhabditis_elegans	Metazoa	28420	7	0.02	Rhizaria 2; Parabasalia 2; Apicomplexa 1	Nonionella_stella 2; Tritrichomonas_foetus 2; Rhytidocystis_pertsovi 1
-EP00379	Toxoplasma_gondii	Apicomplexa	8318	2	0.02	Metazoa 2	Pristionchus_pacificus 2
-EP00155	Edhazardia_aedis	Fungi	4190	1	0.02	Amoebozoa 1	Flabellula_baltica 1
-1481888_0	Blepharisma_stoltei	Ciliophora	17043	4	0.02	Bacteria 2; Rhizaria 1; Dinoflagellata 1	Amorphochlora_amoebiformis 1; Caedimonas_varicaedens 1; Protoceratium_reticulatum 1
-2690220_0	Cyanidiococcus_yangmingshanensis	Rhodophyta	4503	1	0.02	Dinoflagellata 1	Abedinium_dasypus 1
-EP00901	Cardiosporidium_cionae	Apicomplexa	4566	1	0.02	Metazoa 1	Ciona_intestinalis 1
-EP01060	Flectonema_neradi	Euglenozoa	41746	9	0.02	Jakobida 3; Bacteria 2; Rhizaria 2	Reclinomonas_americana 3; Roseibium_denhamense 1; Bolivina_argentea 1
-EP00900	Chrysochromulina_parva	Haptophyta	28185	6	0.02	Bacteria 1; Opisthokonta 1; Cryptophyceae 1	Uliginosibacterium_gangwonense_DSM_18521 1; Bicosta_minor 1; Teleaulax_amphioxeia 1
-2081491_0	Diacronema_lutheri	Haptophyta	9453	2	0.02	Chloroplastida 2	Sarcandra_glabra 1; Chloropicon_primus 1
-EP00006	Acanthamoeba_castellanii	Amoebozoa	14974	3	0.02	Ciliophora 3	Pseudokeronopsis_sp_Brazil 3
-1580589_0	Pelomyxa_schiedti	Amoebozoa	11049	2	0.02	Bacteria 1; Archaea 1	Verrucomicrobiota_bacterium 1; Methanoregula_boonei_6A8 1
-EP00770	Monocercomonoides_exilis	Preaxostyla	16767	3	0.02	Bacteria 3	Clostridiales_bacterium_1_7_47FAA 1; Blautia_coccoides 1; Hungateiclostridiaceae_bacterium_KB18 1
-EP00896	Chara_braunii	Chloroplastida	35665	6	0.02	Bacteria 5; Stramenopiles 1	Escherichia_coli 2; Chitinimonas_koreensis_DSM_17726 2; Rhodopseudomonas_palustris 1
-EP00648	Phytopythium_vexans	Stramenopiles	11958	2	0.02	Opisthokonta 1; Euglenozoa 1	Pigoraptor_chileana 1; Rhynchopus_humris 1
+EP00390	Vitrella_brassicaformis	Alveolata	23034	6	0.03	Dinoflagellata 4	Gymnodinium_catenatum 1; Crypthecodinium_cohnii 1; Dinoflagellata_sp_TGD 1
 32597_0	Perkinsus_olseni	Alveolata	6028	1	0.02	Dinoflagellata 1	Oxyrrhis_marina 1
-EP00104	Lingula_anatina	Metazoa	41392	6	0.01	Stramenopiles 5; Alveolata 1	Mucochytrium_quahogii 5; Piridium_sociabile 1
-EP00059	Ciona_intestinalis	Metazoa	21096	3	0.01	Apicomplexa 2; Fungi 1	Cardiosporidium_cionae 2; Basidiobolus_meristosporus 1
-83374_0	Galdieria_partita	Rhodophyta	7196	1	0.01	Chloroplastida 1	Coleochaete_scutata 1
-EP00813	Pythium_oligandrum	Stramenopiles	14954	2	0.01	Glaucophyta 1; Chloroplastida 1	Gloeochaete_wittrockiana 1; Arabidopsis_lyrata 1
-EP00115	Mnemiopsis_leidyi	Metazoa	16058	2	0.01	Ochrophyta 1; Euglenozoa 1	Proboscia_alata 1; Hemistasia_phaeocysticola 1
-EP01112	Ceratiomyxa_fruticulosa	Amoebozoa	24383	3	0.01	Bacteria 2; Ochrophyta 1	Methylorubrum_populi 2; Dinobryon_pediforme 1
-EP00248	Marchantia_polymorpha	Chloroplastida	24674	3	0.01	Stramenopiles 2; Fungi 1	Taphrina_deformans 1; Hyaloperonospora_arabidopsidis 1; Aphanomyces_astaci 1
-EP00241	Pyramimonas_parkeae	Chloroplastida	24782	3	0.01	Haptophyta 1; Picozoa 1; Dinoflagellata 1	Isochrysis_galbana 1; Picozoa_sp_SAG31 1; Prorocentrum_cordatum 1
-EP00306	Pavlova_sp_CCMP459	Haptophyta	24842	3	0.01	Cryptophyceae 2; Opisthokonta 1	Geminigera_cryophila 1; Cryptomonas_paramecium 1; Pigoraptor_vietnamica 1
-EP00007	Cunea_sp_BSH-02190019	Amoebozoa	10384	1	0.01	Bacteria 1	Hyalangium_minutum 1
-EP00794	Sanderia_malayensis	Metazoa	21484	2	0.01	Apicomplexa 2	Selenidium_pygospionis 2
-EP00069	Balaena_mysticetus	Metazoa	22672	2	0.01	Euglenozoa 2	Chasmostoma_nieuportense 1; Artemidia_motanka 1
-EP01125	Pyxidicula_operculata	Amoebozoa	23297	2	0.01	Metazoa 2	Calanus_glacialis 1; Homo_sapiens 1
-EP00114	Trichoplax_sp_H2	Metazoa	12174	1	0.01	Alveolata 1	Chromeraceae_sp_WS-2016 1
-EP00512	Aurantiochytrium_limacinum	Stramenopiles	14860	1	0.01	Rhizaria 1	Leptophrys_vorax 1
+2081491_0	Diacronema_lutheri	Haptophyta	9453	2	0.02	Chloroplastida 2	Sarcandra_glabra 1; Chloropicon_primus 1
+2690220_0	Cyanidiococcus_yangmingshanensis	Rhodophyta	4503	1	0.02	Dinoflagellata 1	Abedinium_dasypus 1
+EP01060	Flectonema_neradi	Euglenozoa	41746	9	0.02	Jakobida 3; Bacteria 2; Rhizaria 2	Reclinomonas_americana 3; Roseibium_denhamense 1; Bolivina_argentea 1
+1580589_0	Pelomyxa_schiedti	Amoebozoa	11049	2	0.02	Bacteria 1; Archaea 1	Verrucomicrobiota_bacterium 1; Methanoregula_boonei_6A8 1
+EP00900	Chrysochromulina_parva	Haptophyta	28185	6	0.02	Bacteria 1; Opisthokonta 1; Cryptophyceae 1	Uliginosibacterium_gangwonense_DSM_18521 1; Bicosta_minor 1; Teleaulax_amphioxeia 1
+EP00403	Amphidinium_massartii	Dinoflagellata	49756	12	0.02	Ochrophyta 4; Stramenopiles 3; Haptophyta 3	Phaeomonas_parva 3; MAST-03C_sp_MAST-3C-sp2 2; Okeania_hirsuta 1
+1481888_0	Blepharisma_stoltei	Ciliophora	17043	4	0.02	Bacteria 2; Rhizaria 1; Dinoflagellata 1	Amorphochlora_amoebiformis 1; Caedimonas_varicaedens 1; Protoceratium_reticulatum 1
+EP00648	Phytopythium_vexans	Stramenopiles	11958	2	0.02	Opisthokonta 1; Euglenozoa 1	Pigoraptor_chileana 1; Rhynchopus_humris 1
+EP00379	Toxoplasma_gondii	Apicomplexa	8318	2	0.02	Metazoa 2	Pristionchus_pacificus 2
+EP00901	Cardiosporidium_cionae	Apicomplexa	4566	1	0.02	Metazoa 1	Ciona_intestinalis 1
+EP00896	Chara_braunii	Chloroplastida	35665	6	0.02	Bacteria 5; Stramenopiles 1	Escherichia_coli 2; Chitinimonas_koreensis_DSM_17726 2; Rhodopseudomonas_palustris 1
+EP00081	Caenorhabditis_elegans	Metazoa	28420	7	0.02	Rhizaria 2; Parabasalia 2; Apicomplexa 1	Nonionella_stella 2; Tritrichomonas_foetus 2; Rhytidocystis_pertsovi 1
+EP00155	Edhazardia_aedis	Fungi	4190	1	0.02	Amoebozoa 1	Flabellula_baltica 1
+EP00006	Acanthamoeba_castellanii	Amoebozoa	14974	3	0.02		
 EP00484	Ammonia_sp_Unknown	Rhizaria	31218	2	0.01	Ochrophyta 1; Chloroplastida 1	Detonula_confervacea 1; Ginkgo_biloba 1
+EP00306	Pavlova_sp_CCMP459	Haptophyta	24842	3	0.01	Cryptophyceae 2; Opisthokonta 1	Geminigera_cryophila 1; Cryptomonas_paramecium 1; Pigoraptor_vietnamica 1
+83374_0	Galdieria_partita	Rhodophyta	7196	1	0.01	Chloroplastida 1	Coleochaete_scutata 1
+EP01112	Ceratiomyxa_fruticulosa	Amoebozoa	24383	3	0.01	Bacteria 2; Ochrophyta 1	Methylorubrum_populi 2; Dinobryon_pediforme 1
+EP01125	Pyxidicula_operculata	Amoebozoa	23297	2	0.01	Metazoa 2	Calanus_glacialis 1; Homo_sapiens 1
+EP00512	Aurantiochytrium_limacinum	Stramenopiles	14860	1	0.01	Rhizaria 1	Leptophrys_vorax 1
+EP00007	Cunea_sp_BSH-02190019	Amoebozoa	10384	1	0.01	Bacteria 1	Hyalangium_minutum 1
+EP00813	Pythium_oligandrum	Stramenopiles	14954	2	0.01	Glaucophyta 1; Chloroplastida 1	Gloeochaete_wittrockiana 1; Arabidopsis_lyrata 1
+EP00248	Marchantia_polymorpha	Chloroplastida	24674	3	0.01	Stramenopiles 2; Fungi 1	Taphrina_deformans 1; Hyaloperonospora_arabidopsidis 1; Aphanomyces_astaci 1
 EP00895	Klebsormidium_nitens	Chloroplastida	16283	1	0.01	Ochrophyta 1	Tribonema_minus 1
+EP00794	Sanderia_malayensis	Metazoa	21484	2	0.01	Apicomplexa 2	Selenidium_pygospionis 2
+EP00114	Trichoplax_sp_H2	Metazoa	12174	1	0.01	Alveolata 1	Chromeraceae_sp_WS-2016 1
+EP00115	Mnemiopsis_leidyi	Metazoa	16058	2	0.01	Ochrophyta 1; Euglenozoa 1	Proboscia_alata 1; Hemistasia_phaeocysticola 1
+EP00059	Ciona_intestinalis	Metazoa	21096	3	0.01	Apicomplexa 2; Fungi 1	Cardiosporidium_cionae 2; Basidiobolus_meristosporus 1
+EP00241	Pyramimonas_parkeae	Chloroplastida	24782	3	0.01	Haptophyta 1; Picozoa 1; Dinoflagellata 1	Isochrysis_galbana 1; Picozoa_sp_SAG31 1; Prorocentrum_cordatum 1
+EP00069	Balaena_mysticetus	Metazoa	22672	2	0.01	Euglenozoa 1	Chasmostoma_nieuportense 1
+EP00104	Lingula_anatina	Metazoa	41392	6	0.01	Alveolata 1	Piridium_sociabile 1
 461836_0	Thecamonas_trahens_ATCC_50062	Apusomonadida	7304	0	0.0		
 EP00030	Apusomonadida_sp_AF-17	Apusomonadida	8975	0	0.0		
 EP00473	Plasmodiophora_brassicae	Rhizaria	9727	0	0.0		
 595528_0	Capsaspora_owczarzaki_ATCC_30864	Opisthokonta	6907	0	0.0		
+2049356_0	Monocercomonoides_exilis	Preaxostyla	6079	0	0.0		
 423536_0	Perkinsus_marinus_ATCC_50983	Alveolata	10883	0	0.0		
 691883_0	Fonticula_alba	Opisthokonta	3978	0	0.0		
 412133_0	Trichomonas_vaginalis_G3	Parabasalia	13273	0	0.0		

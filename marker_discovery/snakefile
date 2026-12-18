@@ -113,7 +113,8 @@ rule all:
     input:
         f'{OF_RESULTS}/Orthogroups/Orthogroups.tsv',
         f'{OF_RESULTS}/Species_Tree/SpeciesTree_rooted_node_labels.txt',
-        f'{OUT}/markers/markers.tsv'
+        f'{OUT}/markers/markers.tsv',
+        f'{OUT}/markers/mis_hits.tsv'
 
 
 ###########
@@ -483,6 +484,36 @@ rule select_markers:
         runtime = 60
     script:
         'scripts/select_markers.py'
+
+
+rule mis_hits:
+    """Read-sized pieces of other genes (paralogs, look-alikes in other species, prokaryotes) that would be taken for a
+    marker, before and after adding the genes they come from as decoys."""
+    input:
+        orthogroups = rules.orthofinder.output.orthogroups,
+        markers     = rules.select_markers.output.markers,
+        proteomes   = expand(f'{PROTEOMES}/{{id}}.faa', id=ALL_IDS),
+        foreign     = expand(f'{FOREIGN}/{{id}}.faa', id=ALL_IDS),
+        orthodb     = ORTHODB / 'odb12v2_og_aa_fasta.gz',
+        datasets    = 'contamination/datasets.tsv'
+    output:
+        mis_hits = f'{OUT}/markers/mis_hits.tsv',
+        decoys   = f'{OUT}/markers/decoys.faa'
+    params:
+        diamond  = f"{env('orthofinder')}/bin/diamond",
+        piece    = config['markers']['piece'],
+        min_bits = config['markers']['min_bits']
+    threads: 48
+    log:
+        'logs/mis_hits.log'
+    benchmark:
+        'benchmarks/mis_hits.tsv'
+    retries: RETRIES
+    resources:
+        mem_mb  = lambda wildcards, attempt: retry_memory(120000, attempt),
+        runtime = lambda wildcards, attempt: retry_runtime(480, attempt)
+    script:
+        'scripts/mis_hits.py'
 
 
 # mapping extra proteomes onto OrthoDB OGs (uses rules above, so included last)

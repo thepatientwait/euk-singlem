@@ -15,6 +15,10 @@ Last updated: 2026-12-17. Mark items done (move to `HISTORY.md` with a line) rat
    the marker set per species, build alignment-based gene trees of the chosen markers (hidden paralogs, contamination),
    and add our own genomes that fill short lineages (those with proteins first). Any new species needs
    `contamination/check.sh` first. The homology trial (former item 5) is superseded.
+   For the genome database (user, 2026-12-17): per marker, leave out a species with more than one copy or with a copy
+   removed as foreign, the real one included; our genomes need the foreign-protein check too.
+   Read-level mis-hits (`mis_hits`) as a penalty in the greedy pick, on all candidate families; then a cutoff.
+   Formalise the trials (`marker_discovery/trials/README.md`) as benchmarks.
 
 The ordered list of commands to run is in `RUNBOOK.md`.
 

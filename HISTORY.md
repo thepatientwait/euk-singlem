@@ -557,3 +557,23 @@ OrthoDB v13's eukaryote-level OGs are split by kingdom, so OG-based coverage is 
 - **Our genomes** (`inputs/our_genomes_priority.tsv`, upper limits): protist/algal lineages with >= 4 species 31 -> 34 of 69,
   subgroups 50 -> 61 of 179; 367 have proteins already, 869 need gene prediction. Bin Chicken and unresolved P10K genomes
   are not counted.
+
+## 41. Species screen, swaps, read-level mis-hits, trials list (Dec 17-18, deigo)
+
+- **Screen of 877 candidates** (<= 60,000 proteins, `contamination/check.sh` on all, 7 h on 64 cores): 1.8% of 17.7M
+  proteins foreign. Ranked by broad markers left after cleaning, then foreign share, then extra copies; the current
+  list was near the best (median 104 broad markers either way). Swaps (user): *Symbiodinium* KB8 -> *Amphidinium
+  massartii* EP00403 (103 markers, 0.02% foreign vs 10%), *Ulva* -> *Chloropicon primus* EP00738 (120 vs 107),
+  *Vannellida* EP00011 -> *Lingulamoeba* EP01095 (106 vs 102, 1.1% vs 2.3%), *Monocercomonoides* EP00770 -> OrthoDB
+  2049356_0 (94 vs 89).
+- **Foreign list** is the union of the 212-species run and the screen (84,830 proteins). The screen turned 2,736 calls
+  around, as more datasets show which side is contaminated: 1,471 *Capitella* proteins are in its parasite *Ancora*,
+  435 *Perkinsela* proteins are shared with its host *Paramoeba*.
+- **Mis-hits** (`mis_hits` rule, a report): 50-residue pieces against the 191 n150 markers (1 h, 48 cores). Without
+  decoys: paralogs 46 and look-alikes 12 wrong pieces per 100 right ones; prokaryote genera hit 2.4% (> 95% for the
+  worst markers). With 379k decoys: 1.7, 1.9, 0%; right pieces 76% -> 72%. Whole-protein paralog risk predicts this
+  weakly (rank correlation 0.2-0.38), so read-level mis-hits should become a selection criterion (TODO).
+- User: genes with few or no paralogs are the aim; off-target sequences will be added too. For the genome database,
+  leave out a species from a marker if it has more than one copy or a removed copy.
+- **Trials** listed in `marker_discovery/trials/README.md` (17 tests, scripts copied from scratch), to formalise as
+  benchmarks.

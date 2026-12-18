@@ -27,6 +27,7 @@ fills those (euk-singlem `MEMORY.md`, 2026-11-26).
 | `paralog_risk` | per near-single-copy orthogroup, the share of members that a gene outside it hits better than their median ortholog does (from the same search) | 1 |
 | `foreign_copies` | the closest clustered protein of each foreign protein that was left out | 1 |
 | `select_markers` | the marker set, and a side list of genes private to clades of 2-3 species | 1 |
+| `mis_hits` | a report: read-sized pieces of other genes that would be taken for a marker, with and without decoys | 1 |
 | `onsuccess` (deigo) | moves the rest of `out_dir` to /bucket; declared outputs already moved job by job | - |
 
 ### Foreign proteins

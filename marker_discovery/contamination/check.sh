@@ -2,7 +2,10 @@
 # Proteins of a species table that belong to another group: contamination, sample mix-ups, recent gene transfer.
 # Every proteome is searched against EukProt, OrthoDB's protists and one prokaryote per genus (datasets.tsv: the
 # reference and the group of each dataset); foreign_proteins.py applies the rule and writes foreign_proteins.txt.gz,
-# which the workflow drops (config foreign_proteins), and summary.tsv. Run it again when a species is added:
+# which the workflow drops (config foreign_proteins), and summary.tsv. Run it again when a species is added. Which side
+# of two near-identical datasets is contaminated depends on the datasets searched, so a run on more candidates can
+# turn calls around (2026-12-18: the 877-candidate screen kept 1,471 Capitella proteins found in its parasite Ancora);
+# the committed list for protist_rich is the union of the 212-species run and that screen (strict):
 #   sbatch contamination/check.sh species_scaling/protist_rich.tsv <work dir on /flash>      (from marker_discovery)
 #SBATCH -p compute -A allstudents -c 128 --mem 400G -t 24:00:00 -J contamination
 #SBATCH -o logs/contamination.log
